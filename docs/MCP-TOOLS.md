@@ -4,7 +4,7 @@
 
 | Tool | Purpose |
 | --- | --- |
-| `open_presence` | Open Aion (embedded or companion); `display: "immersive"` for "Open Aion". Reports the mode, the immersive path, whether hooks are active, and `greeting.due` once per newly opened Presence. |
+| `open_presence` | Open Aion (embedded or companion); `display: "immersive"` for "Open Aion". Reports the mode, the immersive path, whether hooks are active, `greeting.due` once per newly opened Presence, and (v0.10) the `profile`; `profile: "learning"` switches it for the next conversation ([PROFILES.md](PROFILES.md)). |
 | `set_presence_state` | `idle listening thinking working reading editing testing building responding presenting complete error`. |
 | `set_body_form` | `sphere`, `eyes` or `figure`: the persistent body. |
 | `express` | An expression (neutral, attentive, thinking, curious, happy, surprised, confused, sleepy, concerned) or a gesture (wave, nod, point, shrug, surprise, jump, step, turn, look-around, think): the eyes wear it, the figure acts it out. |
@@ -301,3 +301,18 @@ v0.9.1 left 14 B under the target, so nothing could be added without raising it 
 The old names are no longer listed or callable. Not verified here: how a real Codex session chooses `show_glyph` from
 natural language ("What time is it?", "Show me 42%") — the Skill's examples and the description teach it and the unit
 tests hold both, but `npm run scene:eval`-style real-Codex runs need the owner's Codex.
+
+## v0.10: profiles
+
+A profile gives a conversation only some groups of tools ([PROFILES.md](PROFILES.md)), so the budget is no longer one
+number. `open_presence` gained one parameter, `profile` (+212 B); nothing else changed in Full.
+
+| Profile | Tools | Codex's measure |
+| --- | --- | --- |
+| `full` | 32 | **57,650 B** — all exposed, 9.9 % inside 64,000 B |
+| `focus` | 12 | 18,688 B |
+| `learning` | 30 | 55,631 B |
+| `engineering` | 25 | 41,263 B |
+
+The target (60,000 B) holds for every profile (`tests/v010-profiles.test.ts`). A tool that only one setting needs can now
+be added to that setting's group without costing the others; Full remains the sum.

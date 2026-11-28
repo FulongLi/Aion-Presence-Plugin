@@ -52,7 +52,7 @@ build behind).
 ## The Skill and its references
 
 `plugins/aion-presence/skills/aion-presence/SKILL.md` is in Codex's context whenever the skill is active, so it is kept
-small (v0.9.3: 42 KB, was 59 KB; a test holds it under 44,000 B). What goes where:
+small (v0.9.3: 42 KB, was 59 KB; v0.10: 43 KB; a test holds it under 44,000 B). What goes where:
 
 | In `SKILL.md` | In `references/<domain>.md` |
 | --- | --- |
@@ -62,7 +62,7 @@ small (v0.9.3: 42 KB, was 59 KB; a test holds it under 44,000 B). What goes wher
 | "Read `references/<domain>.md` the first time" | |
 
 References: `routes`, `music`, `sound`, `writing`, `animations`, `storytelling`, `cards`, `models`, `freecad`,
-`simulation`, `scene-ir`, `scene-examples`. A first request must work from `SKILL.md` alone; a rule that must never be
+`simulation`, `scene-ir`, `scene-examples`, and one per profile (`profile-focus`, `profile-learning`, `profile-engineering`). A first request must work from `SKILL.md` alone; a rule that must never be
 missed stays in `SKILL.md` even when its reference repeats it. `tests/skill.test.ts` checks the bound, that every
 reference is linked, that each domain's first request and honesty rules are in the main file, and that every request
 row in either place passes the tool's real schema; `plugin:validate` refuses an unlinked or missing reference.
@@ -71,7 +71,8 @@ row in either place passes the tool's real schema; `plugin:validate` refuses an 
 
 `AION_PRESENCE_SURFACE=companion|embedded` (v0.6: companion is the default; embedded restores v0.5's choice where the host
 renders MCP Apps), `AION_PRESENCE_BROWSER=default|chrome|none`, `AION_PRESENCE_PORT` (47231),
-`AION_PRESENCE_HOME`, `AION_PRESENCE_AUTO_OPEN=first-run|always|never`, `AION_PRESENCE_DEBUG=1` (open the companion with
+`AION_PRESENCE_HOME`, `AION_PRESENCE_AUTO_OPEN=first-run|always|never`, `AION_PROFILE=full|focus|learning|engineering`
+(v0.10: fixes the profile for this installation; see [PROFILES.md](PROFILES.md)), `AION_PRESENCE_DEBUG=1` (open the companion with
 diagnostics; `npm run diagnose` prints them). On the companion URL: `&debug=1` for diagnostics (surface, fullscreen,
 microphone, VAD, host → effective activity, route, card, hooks), `&renderer=canvas` for the fallback, `&mic=0` to skip
 listening.

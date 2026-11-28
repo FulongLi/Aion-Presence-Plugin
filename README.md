@@ -7,7 +7,7 @@ or as interactive 3D scenes generated from what you describe.
 
 Aion is not another AI model. It makes **no model API calls and needs no API key**; everything Aion says, Codex says.
 
-*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.9.3** (in review) ·
+*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.10.0** (in review) ·
 [Changelog](CHANGELOG.md)
 
 ```text
@@ -38,6 +38,8 @@ to you:   one presence, speaking in the first person — "Here's Nikola Tesla."
   system, a gear train or a converter and Codex writes it as validated Scene IR; you turn it, select parts, move them by
   hand, and change it by asking — every change a revision you can undo.
 - **Moves with sound** — your voice, the music you play and, on macOS with permission, Codex's own voice.
+- **Fits where you use it** — profiles give a conversation only the tools its setting needs: *full*, *focus* (a quiet body
+  beside your work), *learning* (for learners and children) or *engineering*. "Switch to the learning profile."
 - **Honest** — illustrations say they are illustrations; fields come only from a solver's results; analyses Aion does
   not support (transient, AC, stress…) are refused plainly, never estimated.
 
@@ -99,6 +101,7 @@ and for the full body a browser with WebGPU (others get a canvas fallback). Fall
 | [Model library](docs/MODEL-LIBRARY.md) | Aion becomes 3D models as particles: conversion, morphing, colours, animation, rights, your own models folder · [catalogue](docs/MODEL-CATALOGUE.md) |
 | [Simulation](docs/SIMULATION.md) | FEM with Gmsh and Elmer on the FreeCAD model: studies, faces, validation, results, verification · [Simulation Card](docs/SIMULATION-CARD.md) |
 | [Route Explorer](docs/ROUTE-EXPLORER.md) | Routes on the terrain and in their card: providers, elevation, tiles, limits |
+| [Profiles](docs/PROFILES.md) | Full, focus, learning, engineering: which tools each gives a conversation, how to switch, limits |
 | [Architecture](docs/architecture.md) | How Codex, the hub, the surface and the renderer fit together |
 | [MCP tools](docs/MCP-TOOLS.md) · [Host](docs/HOST.md) | Tool reference and discovery · what each host and browser allows, lifecycle hooks |
 | [Privacy and security](docs/PRIVACY.md) | What stays local, what is fetched, and from where |

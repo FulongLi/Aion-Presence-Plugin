@@ -17,6 +17,9 @@ document. Release-by-release changes are in [CHANGELOG.md](../CHANGELOG.md).
   answering. [HOST.md](HOST.md)
 - **Immersive mode**: "Open Aion" gives the cleanest Aion-only view the environment permits.
 - **Your colours**, remembered. [COLORS.md](COLORS.md)
+- **Profiles** (v0.10): one Aion set up for where it is used — *full*, *focus* (a quiet body beside the work), *learning*
+  (for learners and children) or *engineering*; a conversation is given only its profile's tools. "Switch to the learning
+  profile" (it applies from the next conversation). [PROFILES.md](PROFILES.md)
 
 ```text
 "Open Aion."                         → Aion comes to the foreground, waves once and says hello

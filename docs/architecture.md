@@ -40,6 +40,7 @@ The whole, end to end:
 | `state.ts` | Activity: `idle listening thinking working reading editing testing building responding presenting complete error`; gestures `greeting` and `acknowledging`; `speaking` only from real host audio. Deterministic. |
 | `signal.ts` | `PresenceEngine` (SCF's engine, transport replaced): the host's activity is the base; local voice → `listening` (short pauses between phrases keep the turn open); a finished turn → a short inferred `thinking`; real host audio → `speaking`; a bounded echo guard (while Codex answers and while that sound continues, never for a stale state). The user's loudness reaches the renderer whenever Aion really listens, also while a visual is formed. Diagnostics: the latest frame and the echo reason. |
 | `listening/` | SCF's `VoiceActivityDetector` and `EmphasisDetector` (unchanged), `MicFrame`, `rms`. Pure numbers. |
+| `profiles.ts` (v0.10) | Profiles: the core tools, the tool groups and what each needs, and the built-in profiles (full, focus, learning, engineering). Pure policy; the MCP server registers a profile's groups. See [PROFILES.md](PROFILES.md). |
 | `guidance.ts` | The greeting (from the identity), onboarding examples backed by real tools, SCF's greeting gate (waits for the body and a quiet moment). |
 | `body.ts` | Persistent body: sphere, figure or eyes, each layer with its own eased weight, so any change is one particle transition. |
 | `figure/` | Figure 3.0 (v0.4.4): limbs drawn as continuous curves through the skeleton's anchors (`layout.ts limbCurve`), a chest anchor for a bending torso, and restrained secondary motion (`secondary.ts`). Figure 2.0: skeleton, the clean particle layout (strokes, head ring, joint beads), poses with two-bone IK (`pose.ts`), and the Expressive Motion System (`motion.ts`: eased keyframe clips, per-state tracks, gestures, the explanation cue). See [FIGURE.md](FIGURE.md). |
@@ -172,6 +173,8 @@ Codex hooks ──► aion-hook.mjs ──loopback HTTP──► PresenceHub
   Writing Education Core's lookup (`resolve.ts`): text → a writing source (Chinese characters with their data, simplified ↔
   traditional; English letters and words; curated symbols), with the dictionary's facts for Codex.
 - **Music** (`music.ts`, v0.4.2): tool arguments → validated scores, note facts, lesson moves, answers.
+- **Profile** (`profile.ts`, v0.10): which profile this server runs in — `AION_PROFILE` (fixed by the installation), else the
+  user's choice in `settings.json`, else Full — and saving a switch for the next conversation.
 - **First run** (`firstRun.ts`): a marker in plugin data; the first session after installation opens the
   companion window once (`autoOpen`: first-run | always | never). v0.6: Aion's own window is the default surface
   everywhere (`surface.ts`; embedded only on request); the hub carries a launch guard so several conversations open one

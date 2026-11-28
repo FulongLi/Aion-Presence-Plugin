@@ -4,6 +4,31 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request). Only **v0.4.5** is a tagged GitHub release; the other versions were merged as
 development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.10.0] — Unreleased (in review)
+
+Profiles: one Aion, set up for where it is used. Docs: [PROFILES.md](docs/PROFILES.md).
+
+### Added
+- **Profiles.** A conversation is given only the groups of tools its setting needs: **full** (everything, the default,
+  32 tools, 57,650 B by Codex's measure), **focus** (a quiet body beside the work: 12 tools, 18,688 B), **learning** (for
+  learners and children: no CAD or simulation, 30 tools) and **engineering** (CAD, simulation, models, scenes, pictures:
+  25 tools, 41,263 B). Every tool is in the core or in exactly one of eight groups (`src/core/profiles.ts`).
+- **Switching**: "Switch to the learning profile" → `open_presence` with `profile`, saved in `settings.json`; it applies
+  from the next conversation and Aion says so. `AION_PROFILE` fixes the profile for an installation (`profile-fixed` when
+  asked to change it). `open_presence` reports the profile, what it leaves out, and the next conversation's profile.
+- **Skill**: a *Profiles* section and one reference per profile (how to speak and what to choose there, what is off, how
+  to switch). The Learning guidance covers speaking to a child, suitability and not asking for personal details — and
+  says plainly that Aion has no content filter of its own.
+- `npm run mcp:budget` lists every profile's size. `tests/v010-profiles.test.ts` (6).
+
+### Changed
+- `set_audio_visualizer` is registered on its own (sound is part of every profile); Full's tool list and order are
+  unchanged apart from `open_presence`'s new `profile` parameter (+212 B).
+
+### Notes
+- A profile is not a safety boundary, and the window's first-run welcome is not yet profile-aware (see the limits in
+  PROFILES.md). Not verified against a real Codex session.
+
 ## [0.9.3] — Unreleased (in review)
 
 Room in the tool budget, and housekeeping. Docs: [MCP-TOOLS.md](docs/MCP-TOOLS.md#v093-room-in-the-budget).
