@@ -7,12 +7,12 @@ it is the room in which tools for one setting can be added without costing every
 
 | Profile | For | Tool groups | Tools | Codex's measure |
 | --- | --- | --- | --- | --- |
-| `full` (default) | Everything Aion can do | all | 32 | 57,561 B |
-| `focus` | A quiet body beside the work: it reflects what Codex is doing and shows results, code and changes | none (the core only) | 12 | 18,659 B |
-| `learning` | Learners and children: writing, music, maps, pictures, stories, models, scenes | pictures, geography, objects, music, animation, cards | 30 | 55,548 B |
-| `engineering` | Design work: CAD, simulation, 3D models, generated scenes, reference pictures | pictures, objects, animation, cards, cad, simulation | 25 | 41,195 B |
+| `full` (default) | Everything Aion can do | all | 32 | 58,953 B |
+| `focus` | A quiet body beside the work: it reflects what Codex is doing and shows results, code and changes | none (the core only) | 12 | 20,051 B |
+| `learning` | Learners and children: writing, music, maps, pictures, stories, models, scenes | pictures, geography, objects, music, animation, cards | 30 | 56,940 B |
+| `engineering` | Design work: CAD, simulation, 3D models, generated scenes, reference pictures | pictures, objects, animation, cards, cad, simulation | 25 | 42,587 B |
 
-Measured by `npm run mcp:budget` at v0.11 (its last lines list every profile).
+Measured by `npm run mcp:budget` at v0.12 (its last lines list every profile).
 
 ## The core and the groups
 

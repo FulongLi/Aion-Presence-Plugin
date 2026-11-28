@@ -7,7 +7,7 @@ or as interactive 3D scenes generated from what you describe.
 
 Aion is not another AI model. It makes **no model API calls and needs no API key**; everything Aion says, Codex says.
 
-*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.11.0** (in review) ·
+*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.12.0** ·
 [Changelog](CHANGELOG.md)
 
 ```text
@@ -21,7 +21,8 @@ to you:   one presence, speaking in the first person — "Here's Nikola Tesla."
 - **Presence** — three bodies (a particle sphere, expressive eyes, a gesturing figure) that follow Codex's real state:
   listening, thinking, reading, editing, testing, answering.
 - **Shows things** — portraits and pictures from open sources, maps with marked places, real terrain, symbols,
-  constellations, 3D objects, and concise views of Codex's work (results, code, file changes).
+  constellations, 3D objects, and concise views of the work in progress: results and test tallies, a plan that updates as
+  steps finish, charts of real numbers, code and file changes.
 - **Plans journeys** — real walking, cycling and hiking routes on the particle terrain, with an exact map and an
   elevation profile beside it: "Plan a cycling route from Glasgow to Edinburgh."
 - **Teaches** — about 9,500 Chinese characters written stroke by stroke (offline), English handwriting, music notation
@@ -104,6 +105,7 @@ and for the full body a browser with WebGPU (others get a canvas fallback). Fall
 | [Model library](docs/MODEL-LIBRARY.md) | Aion becomes 3D models as particles: conversion, morphing, colours, animation, rights, your own models folder · [catalogue](docs/MODEL-CATALOGUE.md) |
 | [Simulation](docs/SIMULATION.md) | FEM with Gmsh and Elmer on the FreeCAD model: studies, faces, validation, results, verification · [Simulation Card](docs/SIMULATION-CARD.md) |
 | [Route Explorer](docs/ROUTE-EXPLORER.md) | Routes on the terrain and in their card: providers, elevation, tiles, limits |
+| [Views of work](docs/WORK-VIEWS.md) | A plan, a chart, a test tally: what the host gives, how Aion draws it, the colours, limits |
 | [Profiles](docs/PROFILES.md) | Full, focus, learning, engineering: which tools each gives a conversation, how to switch, limits |
 | [Architecture](docs/architecture.md) | How Codex, the hub, the surface and the renderer fit together |
 | [MCP tools](docs/MCP-TOOLS.md) · [Host](docs/HOST.md) | Tool reference and discovery · what each host and browser allows, lifecycle hooks |

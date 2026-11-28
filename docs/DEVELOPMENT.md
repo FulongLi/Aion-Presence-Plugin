@@ -52,7 +52,7 @@ build behind).
 ## The Skill and its references
 
 `plugins/aion-presence/skills/aion-presence/SKILL.md` is in Codex's context whenever the skill is active, so it is kept
-small (v0.9.3: 42 KB, was 59 KB; v0.11: 43.7 KB; a test holds it under 44,000 B). What goes where:
+small (v0.9.3: 42 KB, was 59 KB; v0.12: 43.9 KB; a test holds it under 44,000 B). What goes where:
 
 | In `SKILL.md` | In `references/<domain>.md` |
 | --- | --- |
@@ -62,7 +62,7 @@ small (v0.9.3: 42 KB, was 59 KB; v0.11: 43.7 KB; a test holds it under 44,000 B)
 | "Read `references/<domain>.md` the first time" | |
 
 References: `routes`, `music`, `sound`, `writing`, `animations`, `storytelling`, `cards`, `models`, `freecad`,
-`simulation`, `scene-ir`, `scene-examples`, and one per profile (`profile-focus`, `profile-learning`, `profile-engineering`). A first request must work from `SKILL.md` alone; a rule that must never be
+`simulation`, `scene-ir`, `scene-examples`, `work`, and one per profile (`profile-focus`, `profile-learning`, `profile-engineering`). A first request must work from `SKILL.md` alone; a rule that must never be
 missed stays in `SKILL.md` even when its reference repeats it. `tests/skill.test.ts` checks the bound, that every
 reference is linked, that each domain's first request and honesty rules are in the main file, and that every request
 row in either place passes the tool's real schema; `plugin:validate` refuses an unlinked or missing reference.

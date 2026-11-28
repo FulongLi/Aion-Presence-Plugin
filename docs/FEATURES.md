@@ -28,6 +28,11 @@ document. Release-by-release changes are in [CHANGELOG.md](../CHANGELOG.md).
 "Explain a² + b² = c²."              → the figure looks at the equation, points at c² and explains with its hands
 ```
 
+- **Views of work** (v0.12): a **plan** whose steps tick off in place as the work goes on, **charts** drawn from real
+  numbers (bar, line, or one whole's shares — with a legend, a hover read-out and a table of every value), and a test
+  **tally** beside a result. "Show me the plan", "Chart the bundle sizes", "How did the tests go?"
+  [WORK-VIEWS.md](WORK-VIEWS.md)
+
 ## Showing things
 
 - **Portraits and pictures** of almost anything, from open sources (heritage oval portraits by default).

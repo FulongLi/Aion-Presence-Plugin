@@ -24,7 +24,7 @@
 | `show_music` · `play_music` · `music_lesson` | Engraved notation (clefs incl. alto, keys, ties, slurs, dynamics, bar lines; a glossary of 40 concepts), playback that lights each note, lessons in English and Chinese. |
 | `set_audio_visualizer` | How Aion moves with sound (microphone, Codex Voice Sync, another app, a tab, Aion's own music). |
 | `show_glyph` · `show_text` | Local, instant glyphs. `show_glyph` forms a `clock`, `number`, `symbol` or `emoji` by `kind` with its `value` (v0.9.3: one tool for what were `show_clock`, `show_number`, `show_symbol` and `show_emoji`); the clock result tells Codex the local time. `show_text` `emphasis` marks a term the figure points at. |
-| `show_result` · `show_artifact` | A concise outcome, or a code excerpt, list, file changes, SVG or local image, in a card beside the body. |
+| `show_result` · `show_artifact` | A concise outcome (v0.12: with a test `tally`), or a code excerpt, list, file changes, SVG or local image — and (v0.12) a `plan` of steps that updates in place, or a `chart` of numbers Aion draws — in a card beside the body. [WORK-VIEWS.md](WORK-VIEWS.md) |
 | `show_interactive_card` · `control_interactive_card` · `inspect_interactive_card` | An interactive 3D application beside the body (`earth-moon`, `cad-viewer` with a bundled or local glTF/GLB model, v0.5's `generative-scene` with a Scene IR `scene`, routed to body, card or hybrid), kept until closed; universal actions (pause, resume, reset, expand, collapse, fullscreen, close), the app's commands, and for scenes `patch` (with `revision`), `undo`, `redo` and `revert`, each confirmed by the card; its state, selection, metadata and scene (with `full`, the whole document) as the user sees it. |
 | `cad_model` | v0.7: one operation in the user's FreeCAD (create/open/save `.FCStd`, primitives, holes, sketches, pad, pocket, booleans, fillets, parameters, transform, undo/redo, export, hand-off); each confirmed revision is shown in the CAD viewer. `"$selected"` is the viewer's selection. Arguments: the Skill's FreeCAD reference. [FREECAD.md](FREECAD.md) |
 | `simulate` | v0.8: one step of a finite-element study on the FreeCAD geometry (create, materials, boundary conditions, sources, mesh, validate, run, results and probes, show, sync, compare); Gmsh meshes, Elmer solves, the Simulation Card shows the fields. `"$selected"` is the face picked in the card. Arguments: the Skill's simulation reference. [SIMULATION.md](SIMULATION.md) |
@@ -320,3 +320,19 @@ be added to that setting's group without costing the others; Full remains the su
 v0.11: what the model reads no longer names its host (the instructions are 80 B, were 83, and are counted on each tool;
 two descriptions say "you"). Full: **57,561 B**; focus 18,659 B; learning 55,548 B; engineering 41,195 B. The budget
 above is Codex's; Claude Code documents no such total ([HOST.md](HOST.md#v011-hosts-other-than-codex--claude-code-preview)).
+
+## v0.12: views of work
+
+No new tool: `show_artifact` gains the types `plan` (`steps`) and `chart` (`chart`), `show_result` gains `tally`
+([WORK-VIEWS.md](WORK-VIEWS.md)). A first version measured 59,172 B; shorter parameter hints brought it to:
+
+| Profile | Tools | Codex's measure | Change |
+| --- | --- | --- | --- |
+| `full` | 32 | **58,953 B** — all exposed, 7.9 % inside 64,000 B | +1,392 B |
+| `focus` | 12 | 20,051 B | +1,392 B |
+| `learning` | 30 | 56,940 B | +1,392 B |
+| `engineering` | 25 | 42,587 B | +1,392 B |
+
+`show_artifact` is now 3,344 B (was 2,178 B) and `show_result` 1,804 B (was 1,578 B). The target (60,000 B) holds with
+1,047 B to spare in Full: the next tool-metadata change needs room made first.
+
