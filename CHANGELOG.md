@@ -13,6 +13,11 @@ Room in the tool budget, and housekeeping. Docs: [MCP-TOOLS.md](docs/MCP-TOOLS.m
   `show_number`, `show_symbol` and `show_emoji`: the same validation and the same visuals. With the retired alias below,
   Aion has **32 tools** (were 36) and uses **57,438 B** of Codex's 64,000 B (was 59,986 B, 14 B under the target).
 
+- **The MCP server is split by tool group** (no behaviour change): `src/host/mcp/server.ts` was one 1,984-line file whose
+  single function registered every tool; it now assembles `mcp/tools/` (`presence`, `objects`, `pictures`, `geo`, `music`,
+  `animation`, `cards`, `cad`, `sim`, `basics` — the largest 341 lines) over a shared tool context (`mcp/context.ts`). What a
+  host receives (tools/list with its order, the resource, the instructions) is byte-identical before and after.
+
 ### Removed
 - `show_visual_form`, the v0.1 name of `show_form` (identical behaviour; nothing has taught it since v0.2).
 
