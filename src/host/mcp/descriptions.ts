@@ -139,4 +139,4 @@ export const TOOL_DESCRIPTIONS = {
  * of instructions cost about 32 KB and hid nine tools, `show_terrain` among them. The embodiment and onboarding guidance
  * they carried lives in the aion-presence skill (Embodiment Mode, Onboarding), which Codex loads once.
  */
-export const SERVER_INSTRUCTIONS = "Aion is Codex's visual presence, not a separate AI. Follow the aion-presence skill.";
+export const SERVER_INSTRUCTIONS = "Aion is your visual presence, not a separate AI. Follow the aion-presence skill.";

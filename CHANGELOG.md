@@ -4,6 +4,66 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request). Only **v0.4.5** is a tagged GitHub release; the other versions were merged as
 development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.11.0] — Unreleased (in review)
+
+Aion no longer assumes its host is Codex; a Claude Code package (preview). Docs:
+[HOST.md](docs/HOST.md#v011-hosts-other-than-codex--claude-code-preview).
+
+### Added
+- **The host is data** (`src/core/host.ts`): Codex, Claude Code, or an MCP client Aion does not know — its name where
+  the user must be told it, and what it offers. The server takes it from `AION_HOST`, then from the host's own
+  environment (`CLAUDE_PLUGIN_ROOT`), otherwise Codex, as before.
+- **Claude Code package** (preview): `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` at the repository
+  root, a hooks file for Claude Code's events (`plugins/aion-presence/hooks/claude-code.json`), the plugin data directory
+  from `CLAUDE_PLUGIN_DATA`, and the public hosts Aion may contact declared as `network.hosts` (a test holds them equal
+  to the server's allowlist). `/plugin marketplace add FulongLi/Aion-Presence-Plugin`, `/plugin install
+  aion-presence@spirit-connect`. Codex's own files are untouched.
+- The hook interpreter recognises Aion's own tools under Claude Code's naming
+  (`mcp__plugin_aion-presence_aion-presence__…`), so presenting is not shown as work.
+- `tests/v011-host.test.ts` (8); `npm run smoke -- --only=welcome` checks the host-named welcome in the real renderer.
+
+### Changed
+- **What the model reads names no host**: the server's instructions ("Aion is your visual presence…", 80 B, were 83),
+  `set_presence_state`, `show_result` and the Skill address the agent as "you". The Skill tells it to name what it really
+  is when asked ("Codex [or: Claude, in Claude Code — whichever you are]") and how to find Aion's tools under either host.
+- **What the user reads names the real host**: Aion's window is opened with `&host=<id>` when the host is not Codex (only
+  a host Aion knows is accepted), so the welcome says "powered by Claude Code"; "restart Codex" becomes the host's name.
+- Codex Voice Sync is refused plainly where the host has no spoken voice (`voice-unavailable`).
+- The User-Agent Aion sends to public data sources says "agent plugin" instead of "Codex plugin".
+
+### Notes
+- Checked with the real Claude Code CLI (2.1.332): validation, installation from a local marketplace, and that the MCP
+  server connects. **Not** verified in a real Claude Code session: skill loading, tool choice, the hooks firing, GitHub
+  installation, macOS and Windows.
+- Under Claude Code the plugin is the whole repository (about 89 MB installed, 67 MB of it `docs/media`); why, and the
+  remedy, are in HOST.md. There is no interrupt signal and no host voice there.
+- Under Codex, the tool list is unchanged apart from two descriptions' wording; the budget is 57,561 B (Full; 89 B less).
+
+## [0.10.0] — Unreleased (in review)
+
+Profiles: one Aion, set up for where it is used. Docs: [PROFILES.md](docs/PROFILES.md).
+
+### Added
+- **Profiles.** A conversation is given only the groups of tools its setting needs: **full** (everything, the default,
+  32 tools, 57,650 B by Codex's measure), **focus** (a quiet body beside the work: 12 tools, 18,688 B), **learning** (for
+  learners and children: no CAD or simulation, 30 tools) and **engineering** (CAD, simulation, models, scenes, pictures:
+  25 tools, 41,263 B). Every tool is in the core or in exactly one of eight groups (`src/core/profiles.ts`).
+- **Switching**: "Switch to the learning profile" → `open_presence` with `profile`, saved in `settings.json`; it applies
+  from the next conversation and Aion says so. `AION_PROFILE` fixes the profile for an installation (`profile-fixed` when
+  asked to change it). `open_presence` reports the profile, what it leaves out, and the next conversation's profile.
+- **Skill**: a *Profiles* section and one reference per profile (how to speak and what to choose there, what is off, how
+  to switch). The Learning guidance covers speaking to a child, suitability and not asking for personal details — and
+  says plainly that Aion has no content filter of its own.
+- `npm run mcp:budget` lists every profile's size. `tests/v010-profiles.test.ts` (6).
+
+### Changed
+- `set_audio_visualizer` is registered on its own (sound is part of every profile); Full's tool list and order are
+  unchanged apart from `open_presence`'s new `profile` parameter (+212 B).
+
+### Notes
+- A profile is not a safety boundary, and the window's first-run welcome is not yet profile-aware (see the limits in
+  PROFILES.md). Not verified against a real Codex session.
+
 ## [0.9.3] — Unreleased (in review)
 
 Room in the tool budget, and housekeeping. Docs: [MCP-TOOLS.md](docs/MCP-TOOLS.md#v093-room-in-the-budget).

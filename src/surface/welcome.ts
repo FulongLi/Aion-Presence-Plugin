@@ -1,5 +1,6 @@
 import { AION_IDENTITY } from "../core/identity";
 import { WELCOME_EXAMPLES, welcomeText, type WelcomeLanguage } from "../core/guidance";
+import { surfaceHost } from "./host";
 import type { NarrationPhase } from "../core/welcomeNarration";
 
 /**
@@ -37,7 +38,7 @@ export class Welcome {
   constructor(private readonly options: WelcomeOptions, language = navigator.language, private readonly script: readonly string[] = []) {
     this.root = options.root;
     this.language = /^zh\b/i.test(language) ? "zh" : "en";
-    const text = welcomeText(this.language);
+    const text = welcomeText(this.language, AION_IDENTITY, surfaceHost().name);
     const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, content?: string) => { const e = document.createElement(tag); e.className = className; if (content !== undefined) e.textContent = content; return e; };
     const button = (className: string, label: string, run: () => void, aria?: string) => {
       const b = make("button", className, label); b.type = "button";
@@ -109,7 +110,7 @@ export class Welcome {
 
   /** What the narration is doing, and the sentence being spoken (index into the script). */
   render(phase: NarrationPhase, sentence = -1) {
-    const text = welcomeText(this.language);
+    const text = welcomeText(this.language, AION_IDENTITY, surfaceHost().name);
     this.root.dataset.phase = phase;
     const speaking = phase === "speaking" || phase === "starting";
     this.indicator.classList.toggle("on", phase === "speaking");
@@ -133,7 +134,7 @@ export class Welcome {
   }
 
   private async copy(prompt: string) {
-    const text = welcomeText(this.language);
+    const text = welcomeText(this.language, AION_IDENTITY, surfaceHost().name);
     try {
       await navigator.clipboard.writeText(prompt);
       this.say(text.copied);

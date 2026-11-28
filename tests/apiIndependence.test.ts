@@ -50,7 +50,9 @@ test("v0.7: the welcome's voice speaks only the fixed welcome script, with an on
   const callers = source.filter(file => /\.speak\(this\.welcomeScript|new BrowserWelcomeSpeech/.test(read(file))).map(rel);
   assert.deepEqual(callers, ["src/surface/view.ts"]);
   const view = read(join(REPO_ROOT, "src/surface/view.ts"));
-  assert.match(view, /this\.welcomeScript = welcomeScript\(language\)/);
+  // v0.11: the script names the host that opened the window — a name from Aion's own table, never one it was handed.
+  assert.match(view, /this\.welcomeScript = welcomeScript\(language, AION_IDENTITY, surfaceHost\(\)\.name\)/);
+  assert.match(read(join(REPO_ROOT, "src/surface/host.ts")), /return HOSTS\[parseHost\(new URLSearchParams\(search\)\.get\("host"\)\) \?\? DEFAULT_HOST\];/);
   assert.equal([...view.matchAll(/\.speak\(/g)].length, 1, "one call, with the script");
 });
 

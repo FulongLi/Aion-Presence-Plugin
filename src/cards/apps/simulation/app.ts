@@ -389,7 +389,7 @@ export function createSimulationCard(ctx: CardContext): CardApp {
     info.append(el("div", { className: "title", text: h.study.name }), el("div", { className: "kind", text: `${h.mode === "results" ? `Run ${h.study.run} · ` : "Setup · "}${h.study.analysis} · geometry revision ${h.geometry.revision}` }));
     if (h.summary.length) info.append(el("div", { className: "sim-lines" }, h.summary.slice(0, 12).map(line => el("div", { text: line }))));
     for (const note of h.omitted) info.append(el("p", { className: "note", text: note }));
-    if (h.mode === "setup") info.append(el("p", { className: "note", text: "Click a face to pick it (Codex can then use it as \"$selected\")." }));
+    if (h.mode === "setup") info.append(el("p", { className: "note", text: "Click a face to pick it (it is then \"$selected\" for your next request)." }));
   };
 
   // ── Edges, mesh, vectors ───────────────────────────────────────────────────────────────────────────────────────

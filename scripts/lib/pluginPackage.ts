@@ -102,6 +102,14 @@ export function validatePluginPackage(options: { root?: string; marketplace?: st
     if (pkg.version !== manifest.version) error("plugin.json", `version ${manifest.version} differs from package.json ${pkg.version}`);
     const lock = readJson(join(REPO_ROOT, "package-lock.json")) as { version?: string; packages?: Record<string, { version?: string }> };
     if (lock.version !== pkg.version || lock.packages?.[""]?.version !== pkg.version) error("package-lock.json", `version differs from package.json ${pkg.version} (run npm install)`);
+    // v0.11: the Claude Code manifest at the repository root moves with the others.
+    const claudePath = join(REPO_ROOT, ".claude-plugin", "plugin.json");
+    if (existsSync(claudePath)) {
+      const claude = readJson(claudePath) as { name?: string; version?: string; hooks?: string; skills?: string };
+      if (claude.version !== pkg.version) error(".claude-plugin/plugin.json", `version ${claude.version} differs from package.json ${pkg.version}`);
+      if (claude.name !== manifest.name) error(".claude-plugin/plugin.json", `name ${claude.name} differs from plugin.json ${String(manifest.name)}`);
+      for (const path of [claude.hooks, claude.skills]) if (typeof path !== "string" || !existsSync(join(REPO_ROOT, path))) error(".claude-plugin/plugin.json", `${String(path)} does not exist`);
+    }
     // The README names the current version; v0.9.2 still said 0.8.0.
     const readme = existsSync(join(REPO_ROOT, "README.md")) ? readFileSync(join(REPO_ROOT, "README.md"), "utf8").match(/Current version: \*\*([^*]+)\*\*/)?.[1] : undefined;
     if (readme !== undefined && readme !== pkg.version) error("README.md", `"Current version: ${readme}" differs from package.json ${pkg.version}`);

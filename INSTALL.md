@@ -58,6 +58,24 @@ then restart Codex.
 
 A v0.1 development install (`aion-presence@aion-presence-dev`) is replaced automatically.
 
+## Claude Code (preview, v0.11)
+
+In Claude Code:
+
+```text
+/plugin marketplace add FulongLi/Aion-Presence-Plugin
+```
+
+```text
+/plugin install aion-presence@spirit-connect
+```
+
+or from a shell: `claude plugin marketplace add FulongLi/Aion-Presence-Plugin`, then
+`claude plugin install aion-presence@spirit-connect`. Start a new session and say **"Open Aion"**. Node 22+ must be on
+the PATH. Under Claude Code Aion has no "follow your own voice" (Claude Code has no spoken voice) and no interrupt signal;
+everything else is the same plugin. What was checked and what was not: [docs/HOST.md](docs/HOST.md#v011-hosts-other-than-codex--claude-code-preview).
+The install copies the whole repository (about 89 MB).
+
 ## What Codex may still ask
 
 - **Restart once**: Codex loads newly installed plugins when it starts.

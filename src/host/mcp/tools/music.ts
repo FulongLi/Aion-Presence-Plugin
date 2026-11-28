@@ -15,7 +15,7 @@ import { routeWords, type ToolContext } from "../context";
 import { TOOL_DESCRIPTIONS } from "../descriptions";
 import type { PresenceOutput } from "../output";
 
-/** Music and sound (v0.4.2): notation, playback, lessons, and how Aion moves with sound. */
+/** Music (v0.4.2): notation, playback and lessons. */
 export function registerMusicTools(t: ToolContext) {
   const { link, server, modeFor, summarize, result, failure, run } = t;
   /** The lesson this server last showed: "next", "in Chinese" and answers continue it. */
@@ -170,7 +170,11 @@ export function registerMusicTools(t: ToolContext) {
       lesson: { id: lesson.id, step: position.step, steps: lesson.steps.length, language: position.language, title: lesson.title[position.language], ...(step.question ? { question: true } : {}) },
     });
   });
+}
 
+/** How Aion moves with sound (the user's voice, Codex's voice, music): part of every profile. */
+export function registerSoundTools(t: ToolContext) {
+  const { link, server, host, modeFor, summarize, result, failure } = t;
   /** Where every source stands, for the tool result (from the hub's own knowledge and the window's report). */
   const audioOutput = (snapshot: HubSnapshot): NonNullable<PresenceOutput["audio"]> => {
     const { settings, bridge } = snapshot.audio;
@@ -194,6 +198,11 @@ export function registerMusicTools(t: ToolContext) {
     inputSchema: setAudioVisualizerInput,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   }, async (args, ctx) => {
+    // v0.11: Codex Voice Sync follows the Codex app's own audio; a host without a spoken voice has nothing to follow.
+    if (!host.voice && (args.source === "codex" || args.voice_sync === true)) {
+      return failure(`voice-unavailable: ${host.name} has no spoken voice for Aion to follow (Codex Voice Sync works under Codex on macOS). Nothing changed. `
+        + "Tell the user plainly; Aion still moves with their own voice (the microphone) and with music.");
+    }
     const settings = Object.fromEntries(Object.entries({ enabled: args.enabled, source: args.source, mode: args.mode, intensity: args.intensity, sensitivity: args.sensitivity })
       .filter(([, value]) => value !== undefined)) as Partial<AudioSettings>;
     // Codex's voice is Codex Voice Sync (v0.4.3): asking for it is remembered, unless voice_sync false keeps it to this session.

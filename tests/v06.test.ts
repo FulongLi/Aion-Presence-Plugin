@@ -485,7 +485,7 @@ test("v0.6 tiles: OpenStreetMap's policy — cached by its headers (else 7 days)
   const cache = new TileCache(join(tempHome(), "tiles"), { now: () => now, request: fetcher(async (input, init) => { requests.push({ url: String(input), headers: init?.headers as Record<string, string> }); return reply(); }) });
   const first = await cache.get(10, 500, 320, signal());
   assert.equal(requests[0].url, "https://tile.openstreetmap.org/10/500/320.png");
-  assert.match(requests[0].headers["User-Agent"], /^AionPresence\/[\d.]+ \(Codex plugin; \+https:/, "an identifying User-Agent");
+  assert.match(requests[0].headers["User-Agent"], /^AionPresence\/[\d.]+ \(agent plugin; \+https:/, "an identifying User-Agent");
   assert.equal(requests[0].headers["Cache-Control"], undefined, "never no-cache");
   now += 6 * 86_400_000;
   assert.deepEqual(await cache.get(10, 500, 320, signal()), first);

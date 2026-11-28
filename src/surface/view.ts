@@ -21,6 +21,8 @@ import { decodeMap } from "../visual/geo/map";
 import { MarkerLayer, type BodyRoute } from "./markers";
 import { Welcome } from "./welcome";
 import { BrowserWelcomeSpeech, type WelcomeSpeech } from "./welcomeSpeech";
+import { AION_IDENTITY } from "../core/identity";
+import { surfaceHost } from "./host";
 import { WelcomeNarration, welcomeScript, type NarrationOutcome, type NarrationStep } from "../core/welcomeNarration";
 import { routeAlong, elevationAt } from "../visual/geo/route";
 import { accentColor, particlePalette, type Appearance } from "../core/colors";
@@ -175,7 +177,7 @@ export class PresenceView {
     }) : null;
     // v0.6: the welcome lives only in Aion's own window (the hub remembers it was seen); v0.7: Aion speaks it.
     const language = /^zh\b/i.test(navigator.language) ? "zh" : "en";
-    this.welcomeScript = welcomeScript(language);
+    this.welcomeScript = welcomeScript(language, AION_IDENTITY, surfaceHost().name);
     this.welcome = elements.welcome && transport.kind === "companion" ? new Welcome({
       root: elements.welcome,
       listen: () => this.narrate(this.narration.listen(Date.now(), this.speechReady === true)),
