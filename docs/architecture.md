@@ -253,6 +253,14 @@ versioned, schema-checked study), `units.ts` (explicit SI conversion), `material
 (sections). External programs are never started here: `src/host/sim` does that. The Simulation Card
 (`src/cards/apps/simulation/`) displays a bundle. [SIMULATION.md](SIMULATION.md) · [SIMULATION-CARD.md](SIMULATION-CARD.md)
 
+## The Circuit Core (`src/circuit`, v0.13)
+
+Circuit simulation without any dependency on Aion's presence: `units.ts` (quantities as engineers write them, and back),
+`circuit.ts` (the document, its checker, the words that say back what was understood), `netlist.ts` (the netlist, written
+only from checked ids and numbers), `raw.ts` (ngspice's output, read exactly), `measure.ts` (traces, readings, the plot a
+card draws and its check), `plotLayout.ts` (linear and logarithmic axes). ngspice is started by `src/host/circuit`
+(`ngspice.ts` finds and runs it; `service.ts` keeps the bench). [CIRCUIT.md](CIRCUIT.md)
+
 ## Plugin package and distribution (`plugins/aion-presence`)
 
 A portable Agent Plugins package: `plugin.json` (with `extensions.com.openai.interface`), `mcp.json`, `skills/`,

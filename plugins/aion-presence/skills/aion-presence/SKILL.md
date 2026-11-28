@@ -100,11 +100,12 @@ matching tool and answer in words as well** — do not only describe it. Strongl
 display, draw, visualize, "what does X look like", "what did X look like", "where is X", "what is the
 terrain/topography of X", "show me a portrait / map / reference", "show me this symbol or form".
 
-**Computation is not visualization.** While Aion is open, when the user asks for a computed physical result — an
-accurate field (magnetic, electric, flow, thermal), a circuit or physics simulation, stresses — begin your answer by
-saying, in one sentence, that Aion can visualize but has no numerical solver, so it cannot compute that field itself.
-Then offer what is real: you can work out a simple analytic case yourself (say the numbers are your calculation, not
-Aion's), or Aion can show an illustrative picture labelled as not computed. Never present an animation as the result.
+**Computation is not visualization.** A computed result comes only from a solver: `simulate` runs real ones on the
+user's machine — circuits in ngspice, and DC conduction and steady heat on a CAD part in Elmer (both below). For anything
+else (magnetic or electric fields, flow, stress, transient heat), begin by saying, in one sentence, that Aion can
+visualize it but cannot compute it. Then offer what is real: a simple analytic case you work out yourself (say the
+numbers are your calculation, not Aion's), or an illustrative picture labelled as not computed. Never present an
+animation as the result.
 
 | The user says (any language) | Call |
 | --- | --- |
@@ -117,12 +118,9 @@ Aion's), or Aion can show an illustrative picture labelled as not computed. Neve
 | "Tell me the story of Nikola Tesla." | `show_portrait` `{ "person": "Nikola Tesla" }` |
 | "What is the terrain of the UK like?" | `show_terrain` `{ "region": "United Kingdom" }` |
 | "Show me Scotland's topography." | `show_terrain` `{ "region": "Scotland", "style": "topography" }` |
-| "展示一下中国的地形。" | `show_terrain` `{ "region": "China" }` |
 | "Show me Scotland's terrain and mark Glasgow in red." | `show_terrain` `{ "region": "Scotland", "markers": [{ "place": "Glasgow", "color": "red" }] }` |
 | "Show me the United States." | `show_map` `{ "region": "United States" }` |
-| "Show me Africa." | `show_map` `{ "region": "Africa" }` |
 | "Show me where Los Angeles is in the USA." | `show_map` `{ "region": "United States", "markers": [{ "place": "Los Angeles", "highlight": true }] }` |
-| "Show me Scotland and mark Glasgow in red." | `show_map` `{ "region": "Scotland", "markers": [{ "place": "Glasgow", "color": "red" }] }` |
 | "Mark Los Angeles in red." | `mark_map` `{ "add": [{ "place": "Los Angeles", "color": "red" }] }` |
 | "Add New York in yellow." | `mark_map` `{ "add": [{ "place": "New York", "color": "yellow" }] }` |
 | "Change the Los Angeles marker to blue." | `mark_map` `{ "change": [{ "place": "Los Angeles", "color": "blue" }] }` |
@@ -130,7 +128,6 @@ Aion's), or Aion can show an illustrative picture labelled as not computed. Neve
 | "Plan a cycling route from Glasgow to Edinburgh." | `plan_route` `{ "from": "Glasgow", "to": "Edinburgh", "mode": "cycling" }` |
 | "Change your colour to blue." | `set_colors` `{ "base": "blue" }` |
 | "把粒子颜色改成紫色。" | `set_colors` `{ "base": "紫色" }` |
-| "Use #00BFFF." | `set_colors` `{ "base": "#00BFFF" }` |
 | "Restore your original colour." | `set_colors` `{ "reset": "base" }` |
 | "What does Orion look like?" | `show_form` `{ "form": "Orion" }` |
 | "Show me the yin-yang." | `show_form` `{ "form": "yin yang" }` |
@@ -140,7 +137,6 @@ Aion's), or Aion can show an illustrative picture labelled as not computed. Neve
 | "Show your eyes." | `set_body_form` `{ "body": "eyes" }` |
 | "Go back to your original form." | `set_body_form` `{ "body": "sphere" }` |
 | "Look happy." | `express` `{ "expression": "happy" }` |
-| "Make a surprised face." | `express` `{ "expression": "surprised" }` |
 | "Wave at me." | `express` `{ "gesture": "wave" }` |
 | "Show me an Egyptian pyramid in 3D." | `show_scene` `{ "preset": "pyramid" }` |
 | "Can you visualize Saturn?" | `show_scene` `{ "preset": "saturn" }` |
@@ -393,6 +389,18 @@ Never use a generated scene, `show_scene` or your own estimate to show a field: 
   two-way coupling, AC / eddy currents / skin effect / magnetic fields, radiation, fluid flow, contact resistance,
   stress. `backend-unavailable`: Gmsh or Elmer is missing — give the install line from the result.
 
+## Circuit simulation
+
+When the user wants a circuit **simulated** — "simulate this RC filter", "what is this buck converter's ripple?", "plot
+the gain and phase", "what if L is 47 µH?" — use `simulate` with `action: "circuit"`: you write the circuit as data,
+ngspice on the user's machine solves it, and Aion shows the waveforms or the response with their readings. Read
+[references/circuit.md](references/circuit.md) the first time: components, analyses, probes, units, a worked converter.
+
+- **Change, don't rebuild**: the circuit stays on the bench; `set: { "L1": "47 uH" }` changes it, and `before` in the
+  result holds the earlier readings.
+- **Only the solver's numbers.** Never invent a waveform, a gain or a margin; if ngspice is missing or the circuit is
+  refused, say so and do not estimate. Semiconductors and op-amps are generic models unless the user gave parameters.
+
 ## Generated scenes
 
 When the user wants to see a scene, system or idea that no other tool shows — a solar system, a timeline, a gear train,
@@ -413,9 +421,8 @@ topography, relief or map is never a generated scene: `show_terrain` and `show_m
   numerical solver: if the user needs a computed result (accurate flux density, a validated circuit simulation),
   declare it (`requirements: ["compute:…"]`, `fidelity: "measured"`); Aion refuses it and you say plainly what is
   missing. Offer an illustrative version only if the user wants one — it is labelled as not computed. Never substitute
-  an animation for a result. When the user asks Aion to *calculate* or *simulate* (a field, a circuit, stresses, a
-  flow), say first, in one sentence, that Aion's visual engine has no numerical solver (see "Computation is not
-  visualization" above).
+  an animation for a result. A circuit or a CAD part to *simulate* goes to `simulate`, never into a scene (see
+  "Computation is not visualization" above).
 - **Say only what was confirmed**: "Done and rendered" means the card built it; "accepted … not confirmed" or "not
   open" means it is not on screen yet. A refused patch changed nothing — say why (`invalid-reference`,
   `stale-revision`, `resource-limit`) and fix it.
@@ -515,13 +522,6 @@ A short `label` (e.g. "Running the test suite") is optional. Never put logs, pat
 | You generated or found an image, screenshot or diagram | `show_image` with its absolute local path as `source` (a card by default) |
 | Architecture or structure is easier seen than read | `show_artifact` `type: "svg"` with a small SVG you write |
 | The key code change, the files touched, a short list | `show_artifact` `type: "code"`, `"changes"` or `"list"` |
-
-Example after a successful change:
-
-```json
-{ "title": "Done", "summary": "48 / 48 tests passed", "status": "success",
-  "details": ["8 files changed", "Build successful"] }
-```
 
 Plans, charts and tallies: [references/work.md](references/work.md). Keep presentations concise. Never dump terminal output, whole files or long explanations into Aion: the details
 belong in your reply. Presentations end by themselves (a new prompt retires old cards); use `clear_presentation`

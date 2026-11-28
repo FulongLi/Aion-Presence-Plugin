@@ -6,6 +6,8 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { build } from "esbuild";
 import { chromium, type Browser, type Page } from "playwright-core";
+import { CircuitService } from "../src/host/circuit/service";
+import { PLOT_MIME } from "../src/circuit/measure";
 import { connectAion, MCP_APPS_CAPABILITIES } from "../tests/helpers";
 import { PresenceHub } from "../src/host/hub/hub";
 import { findFreecad, FreecadBackend } from "../src/host/cad/freecad";
@@ -173,6 +175,7 @@ try {
   if (section("v05")) for (const renderer of ["auto", "canvas"] as const) await v05(renderer);
   if (section("terrain") && !offline) for (const renderer of ["auto", "canvas"] as const) await terrain(renderer);
   if (section("work")) await work();
+  if (section("circuit")) await circuit();
   if (section("welcome")) await welcome();
   if (section("cad")) await cad();
   if (section("sim")) await sim();
@@ -1724,6 +1727,76 @@ async function work() {
   const share = await card(`const rect = e => e.getBoundingClientRect(); const parts = [...card.querySelectorAll(".chart-part")]; return { parts: parts.length, height: Math.round(rect(parts[0]).height), printed: parts.map(p => p.textContent), clipped: parts.some(p => p.scrollWidth > p.clientWidth + 1), gaps: parts.slice(1).map((p, i) => Math.round(rect(p).left - rect(parts[i]).right)), legend: [...card.querySelectorAll(".chart-legend li")].map(li => li.textContent), total: Math.round(rect(parts.at(-1)).right - rect(parts[0]).left), bar: Math.round(rect(card.querySelector(".chart-share")).width) };`) as { parts: number; height: number; printed: string[]; clipped: boolean; gaps: number[]; legend: string[]; total: number; bar: number };
   check(share.parts === 6 && share.height === 28 && share.gaps.every(gap => gap === 2) && Math.abs(share.total - share.bar) <= 1, `one whole in ${share.parts} parts, 28 px tall, 2 px of surface between them, filling the bar`);
   check(!share.clipped && share.printed[0] === "34%" && share.legend.length === 6 && /Core/.test(share.legend[0]), `shares are printed where they fit (${share.printed.filter(Boolean).join(" ")}) and never clipped; the legend names all six`);
+  check(errors.filter(error => !/popErrorScope/.test(error)).length === 0, `no page errors from the cards${errors.some(error => /popErrorScope/.test(error)) ? " (WebGPU's own, of this machine, aside)" : ""}`);
+  hub.apply({ type: "clear" });
+  await page.context().close();
+}
+
+/** v0.13: circuits — the real solver (ngspice, when it is installed here), its plots and readings in the real renderer. */
+async function circuit() {
+  console.log("v0.13: circuit simulation (ngspice → a plot card) in the real renderer");
+  const service = new CircuitService({ root: mkdtempSync(join(tmpdir(), "aion-circuit-smoke-")) });
+  const status = await service.status();
+  if (!status.available) { console.log("  (ngspice is not installed here: skipped — not evidence either way)"); return; }
+  const { page, errors } = await open(browser, "&mic=0", { width: 1280, height: 860 });
+  hub.apply({ type: "body", body: "sphere" });
+  await page.addStyleTag({ content: "#debug { display: none !important; }" });
+  await pause(1_200);
+  const card = (expr: string) => page.evaluate(`(() => { const card = document.querySelector("#card"); ${expr} })()`);
+  const present = async (name: string, request: Record<string, unknown>) => {
+    const reply = await service.handle(request);
+    check(reply.ok && !!reply.plot, `${name}: solved by ngspice ${status.version} (${reply.ok ? `${String(reply.data.points)} points, ${String(reply.data.seconds)} s` : reply.message.slice(0, 120)})`);
+    if (!reply.plot) return reply;
+    const bytes = Buffer.from(JSON.stringify(reply.plot));
+    hub.apply({ type: "present", content: { kind: "artifact", type: "plot", title: reply.title ?? name, plot: hub.addMedia(bytes, PLOT_MIME) }, hold: 30 });
+    const formed = await until(page, state => state.card === "shown" && state.route === "card");
+    check(formed.card === "shown", `${name}: a plot card beside the living body`);
+    await pause(1_500);
+    await page.screenshot({ path: join(OUT, `v013-${name}.png`) });
+    return reply;
+  };
+  const buck = await present("buck", { circuit: { name: "Buck converter, 24 V to 12 V", components: [
+    { id: "Vin", type: "vsource", nodes: ["in", "0"], dc: 24 },
+    { id: "Vg", type: "vsource", nodes: ["g", "0"], wave: { kind: "pulse", low: 0, high: 1, period: "10 us", duty: 0.5, rise: "20 ns", fall: "20 ns" } },
+    { id: "S1", type: "switch", nodes: ["in", "sw"], control: ["g", "0"], on_resistance: "10m" },
+    { id: "D1", type: "diode", nodes: ["0", "sw"], model: "ideal" },
+    { id: "L1", type: "inductor", nodes: ["sw", "out"], value: "100 uH", ic: 0 },
+    { id: "C1", type: "capacitor", nodes: ["out", "0"], value: "100 uF", ic: 0 },
+    { id: "RL", type: "resistor", nodes: ["out", "0"], value: 5 },
+  ], analysis: { type: "tran", stop: "10 ms", step: "100 ns", start: "9.95 ms", uic: true }, probes: ["v(sw)", "v(out)", "i(L1)"] } });
+  const reading = (reply: typeof buck, probe: string) => (reply.data.measurements as { probe: string; mean: number; ripple: number }[]).find(m => m.probe === probe)!;
+  if (buck.ok) check(Math.abs(reading(buck, "v(out)").mean - 12) < 0.1 && Math.abs(reading(buck, "i(L1)").ripple - 0.6) < 0.02, `the solver's numbers are the textbook's: Vout ${reading(buck, "v(out)").mean.toFixed(2)} V (D·Vin = 12), inductor ripple ${(reading(buck, "i(L1)").ripple * 1000).toFixed(0)} mA ((Vin−Vout)·D/(L·f) = 600)`);
+  const tran = await card(`const rect = e => e.getBoundingClientRect(); const panels = [...card.querySelectorAll("svg.chart-plot.panel")]; return { panels: panels.length, labels: [...card.querySelectorAll(".chart-panel-label")].map(l => l.textContent), lines: panels.map(p => p.querySelectorAll(".chart-line").length), inside: panels.every(p => [...p.querySelectorAll(".chart-line")].every(l => rect(l).left >= rect(p).left - 1 && rect(l).right <= rect(p).right + 1 && rect(l).width > 200)), aligned: new Set(panels.map(p => Math.round(rect(p.querySelector(".chart-axis, .chart-grid")).left))).size === 1, legend: [...card.querySelectorAll(".chart-legend .chart-name")].map(n => n.textContent), rows: [...card.querySelectorAll(".readings tr")].map(r => r.textContent), ticks: [...panels.at(-1).querySelectorAll(".chart-tick")].map(t => t.textContent).filter(t => /s$/.test(t)), wide: card.classList.contains("wide") };`) as { panels: number; labels: string[]; lines: number[]; inside: boolean; aligned: boolean; legend: string[]; rows: string[]; ticks: string[]; wide: boolean };
+  check(tran.panels === 2 && tran.labels.join() === "Voltage · V,Current · A" && tran.lines.join() === "2,1" && tran.inside && tran.aligned, `voltages and the current each have their own panel and scale (${tran.labels.join(" | ")}), every trace inside its plot, the panels' time axes lined up`);
+  check(tran.legend.join() === "v(sw),v(out),i(L1)" && tran.rows.length === 3 && /mean 11\.9\d V/.test(tran.rows[1]) && /100 kHz/.test(tran.rows[2]), `a legend and the readings in words: "${tran.rows[1]?.slice(0, 70)}…"`);
+  check(tran.ticks.length >= 3 && tran.ticks.every(tick => /ms$/.test(tick)), `time in engineering units along the shared axis (${tran.ticks.join(" · ")})`);
+  const frame = await page.locator("#card .chart-frame").boundingBox();
+  await page.mouse.move(frame!.x + frame!.width * 0.55, frame!.y + frame!.height * 0.4);
+  await pause(250);
+  const tip = await card(`const tip = card.querySelector(".chart-tip"); return { hidden: tip.hidden, text: tip.textContent, cursors: [...card.querySelectorAll(".chart-cursor")].filter(c => c.getAttribute("visibility") === "visible").length };`) as { hidden: boolean; text: string; cursors: number };
+  check(!tip.hidden && tip.cursors === 2 && /ms/.test(tip.text) && /v\(out\)/.test(tip.text) && /A/.test(tip.text), `the pointer reads every trace at one instant, across both panels: "${tip.text.replace(/\s+/g, " ").slice(0, 90)}"`);
+  await page.screenshot({ path: join(OUT, "v013-buck-hover.png") });
+  await page.mouse.move(10, 10);
+  await page.locator("#card .chart-toggle").click();
+  const parts = await card(`return [...card.querySelectorAll(".plot-circuit li")].map(li => li.textContent);`) as string[];
+  check(parts.length === 7 && parts.some(line => /L1 inductor sw–out: 100 µH/.test(line)) && parts.some(line => /pulse 0 V–1 V, 100 kHz, duty 50%/.test(line)), `the circuit as Aion understood it, value by value ("${parts.find(line => /^L1/.test(line))}")`);
+
+  // The change an engineer asks next: a smaller inductor — the circuit on the bench is changed, not rebuilt.
+  const changed = await service.handle({ set: { L1: "47 uH" } });
+  const before = (changed.data.before as Record<string, { ripple: number }> | undefined)?.["i(L1)"]?.ripple;
+  check(changed.ok && before !== undefined && Math.abs(before - 0.6) < 0.02 && Math.abs(reading(changed, "i(L1)").ripple - 12 * 0.5 / (47e-6 * 1e5)) < 0.05, `"make L1 47 µH": ripple ${(before! * 1000).toFixed(0)} mA → ${(reading(changed, "i(L1)").ripple * 1000).toFixed(0)} mA (theory ${(12 * 0.5 / (47e-6 * 1e5) * 1000).toFixed(0)}), with the reading before beside the reading after`);
+
+  const filter = await present("filter", { circuit: { name: "Sallen–Key low-pass, 1 kHz", components: [
+    { id: "V1", type: "vsource", nodes: ["in", "0"], dc: 0, ac: 1 },
+    { id: "R1", type: "resistor", nodes: ["in", "a"], value: "11.25k" }, { id: "R2", type: "resistor", nodes: ["a", "p"], value: "11.25k" },
+    { id: "C1", type: "capacitor", nodes: ["a", "out"], value: "20n" }, { id: "C2", type: "capacitor", nodes: ["p", "0"], value: "10n" },
+    { id: "U1", type: "opamp", nodes: ["p", "out", "out"] },
+  ], analysis: { type: "ac", from: 10, to: "100k", points_per_decade: 40 }, probes: ["v(out)"] } });
+  const corner = filter.ok ? (filter.data.measurements as { corner_frequency: number }[])[0].corner_frequency : NaN;
+  check(Math.abs(corner - 1000) < 15, `a Butterworth low-pass built for 1 kHz: −3 dB at ${corner.toFixed(0)} Hz`);
+  const bode = await card(`const panels = [...card.querySelectorAll("svg.chart-plot.panel")]; return { labels: [...card.querySelectorAll(".chart-panel-label")].map(l => l.textContent), ticks: [...panels.at(-1).querySelectorAll(".chart-tick")].map(t => t.textContent).filter(t => /Hz$/.test(t)), row: card.querySelector(".readings td")?.textContent };`) as { labels: string[]; ticks: string[]; row: string };
+  check(bode.labels.join() === "Gain · dB,Phase · °" && bode.ticks.join() === "10 Hz,100 Hz,1 kHz,10 kHz,100 kHz", `gain and phase over a logarithmic axis, one tick a decade (${bode.ticks.join(" · ")})`);
+  check(/−3 dB at 1(\.\d+)? kHz|−3 dB at 99\d(\.\d+)? Hz/.test(bode.row ?? ""), `the reading: "${bode.row}"`);
   check(errors.filter(error => !/popErrorScope/.test(error)).length === 0, `no page errors from the cards${errors.some(error => /popErrorScope/.test(error)) ? " (WebGPU's own, of this machine, aside)" : ""}`);
   hub.apply({ type: "clear" });
   await page.context().close();

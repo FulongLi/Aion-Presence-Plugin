@@ -903,6 +903,12 @@ Aion does not distribute, bundle or link them or any of their files: it runs the
 it generates (`.geo`, `.sif`) and reads their output files. `scripts/sim/build-elmer.sh` (in the repository, not the
 plugin) downloads Elmer's official source and builds it on the user's own machine.
 
+## ngspice (not bundled)
+
+v0.13's circuit simulations use ngspice (BSD licences; https://ngspice.sourceforge.io/) installed by the user. Aion does not
+distribute, bundle or link it or any of its files: it runs ngspice as a separate program with a netlist it generates and
+reads its output file.
+
 ## Model library (v0.9): bundled models and catalogue references
 
 **Fox** (`assets/models/khronos/fox.glb`, unmodified), from the Khronos glTF Sample Assets

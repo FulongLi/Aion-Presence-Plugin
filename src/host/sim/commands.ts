@@ -57,6 +57,13 @@ export const SIM_ARGUMENTS = {
   show: z.object({ run: z.number().int().min(1).optional(), setup: z.boolean().optional(), field: z.string().max(40).optional() }).strict(),
   sync: z.object({}).strict(),
   compare: z.object({ runs: z.tuple([z.number().int().min(1), z.number().int().min(1)]).optional() }).strict(),
+  // v0.13: a circuit for ngspice — the document is checked by the circuit core (src/circuit/circuit.ts), which says
+  // every problem at once; here only the envelope.
+  circuit: z.object({
+    circuit: z.record(z.string(), z.unknown()).optional(), set: z.record(z.string().max(40), z.unknown()).optional(),
+    analysis: z.record(z.string(), z.unknown()).optional(), probes: z.array(z.string().max(40)).max(8).optional(),
+    measure: z.object({ from: quantity.optional(), to: quantity.optional() }).strict().optional(),
+  }).strict(),
 } as const;
 
 export type SimAction = keyof typeof SIM_ARGUMENTS;

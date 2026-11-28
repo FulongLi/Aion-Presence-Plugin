@@ -1,9 +1,12 @@
 import { createHash } from "node:crypto";
+import type { ServerContext } from "@modelcontextprotocol/server";
 import { join } from "node:path";
 import { newInstanceId } from "../../../cards/protocol";
 import { cardRegistry } from "../../../core/cards";
 import { LIMITS, type PresentationContent } from "../../../core/presentation";
+import { PLOT_LIMITS, PLOT_MIME } from "../../../circuit/measure";
 import { FIELD_MIME } from "../../../sim/field";
+import { CircuitService, type CircuitRequest } from "../../circuit/service";
 import { simulateInput } from "../../schemas";
 import { checkSimArguments } from "../../sim/commands";
 import { freecadBridge } from "../../sim/freecadBridge";
@@ -24,6 +27,26 @@ export function registerSimTools(t: ToolContext, cards: CardTools, cadTools: Cad
     cad: cad ? freecadBridge(cad) : null,
   });
   const simText = (message: string, extra: object) => ({ type: "text" as const, text: `${message}\n${JSON.stringify(extra)}` });
+  // v0.13: circuits (ngspice). The circuit on the bench persists beside the FEM studies.
+  const circuits = options.circuits ?? new CircuitService({ root: join(simRoot, "circuit"), env });
+  const simulateCircuit = async (request: Record<string, unknown>, ctx: ServerContext) => {
+    const reply = await circuits.handle(request as CircuitRequest);
+    if (!reply.ok) return { isError: true, content: [simText(`${reply.message} Tell the user plainly; never say it worked, and never give numbers the solver did not.`, reply.data)] };
+    // Show it: the waveforms (or the response) as a plot card; an operating point as its readings.
+    let content: PresentationContent;
+    if (reply.plot) {
+      const bytes = Buffer.from(JSON.stringify(reply.plot), "utf8");
+      if (bytes.byteLength > PLOT_LIMITS.bytes) return { isError: true, content: [simText("plot-too-large: the result has more traces and points than a card can show; probe fewer signals. The numbers below are the solver's.", reply.data)] };
+      const ref = await link.run(backend => backend.addMedia(bytes, PLOT_MIME));
+      content = { kind: "artifact", type: "plot", title: (reply.title ?? "Circuit").slice(0, LIMITS.title), plot: ref };
+    } else {
+      content = { kind: "result", title: (reply.title ?? "Circuit").slice(0, LIMITS.title), summary: String(reply.data.analysis), status: "info", details: (reply.readings ?? []).slice(0, LIMITS.details).map(line => line.slice(0, LIMITS.detail)) };
+    }
+    const snapshot = await link.run(backend => backend.apply({ type: "present", content, hold: 300 }));
+    const open = modeFor(ctx) === "embedded" || snapshot.hub.viewers > 0;
+    const output = summarize(snapshot, modeFor(ctx), `${reply.message}${open ? " The card beside you shows it." : " Aion is not open, so nothing is on screen (open_presence shows it)."}`);
+    return { content: [simText(output.message, reply.data)], structuredContent: { ...output, simulation: reply.data } };
+  };
 
   server.registerTool("simulate", {
     title: "Simulate in Elmer",
@@ -32,7 +55,8 @@ export function registerSimTools(t: ToolContext, cards: CardTools, cadTools: Cad
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   }, async (args, ctx) => {
     const checked = checkSimArguments(args.action, args.args);
-    if (!checked.ok) return failure(`invalid-arguments: ${args.action}: ${checked.problem}. Nothing was changed (args are listed in the skill's simulation reference).`);
+    if (!checked.ok) return failure(`invalid-arguments: ${args.action}: ${checked.problem}. Nothing was changed (args are listed in the skill's ${args.action === "circuit" ? "circuit" : "simulation"} reference).`);
+    if (args.action === "circuit") return simulateCircuit(checked.args, ctx);
     const before = await link.run(backend => backend.state());
     const card = before.card?.app === "simulation" ? before.card : null;
     // "this face": the face selected in the Simulation Card (its id is "F<number>").
@@ -70,7 +94,8 @@ export function registerSimTools(t: ToolContext, cards: CardTools, cadTools: Cad
       } else { snapshot = shown; notes.push("Aion is not open, so nothing is on screen (open_presence shows it)."); }
     }
     const output = summarize(snapshot, modeFor(ctx), `${reply.message}${notes.length ? ` ${notes.join(" ")}` : ""}`);
-    const data = { ...reply.data, ...(selectedFace ? { selected_face: selectedFace } : {}) };
+    // v0.13: status also says whether circuits can be simulated here.
+    const data = { ...reply.data, ...(args.action === "status" ? { circuit: await circuits.status() } : {}), ...(selectedFace ? { selected_face: selectedFace } : {}) };
     if (!reply.ok) return { isError: true, content: [simText(`${reply.message} Tell the user plainly; never say it worked.`, data)] };
     return { content: [simText(output.message, data)], structuredContent: { ...output, simulation: data } };
   });

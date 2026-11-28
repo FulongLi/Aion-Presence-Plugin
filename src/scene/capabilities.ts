@@ -56,10 +56,10 @@ export function backendWords(requirement: string): string {
     "magnetic-field": "an accurate magnetic field computation needs a numerical field solver (FEM/BEM)",
     "magnetic-flux-density": "accurate magnetic flux density needs a numerical field solver (FEM/BEM) with the real geometry and materials",
     "electric-field": "an accurate electric field computation needs a numerical field solver",
-    "circuit-simulation": "a validated circuit simulation needs a circuit simulator (SPICE-class)",
+    "circuit-simulation": "a circuit is simulated with simulate (action circuit: ngspice on this machine), not in a generated scene — a scene can only illustrate it",
     fea: "stresses and deformations need a finite element (FEA) solver",
     cfd: "flow fields need a CFD solver",
-    "thermal": "temperatures need a thermal solver",
+    "thermal": "temperatures need a thermal solver (steady conduction on a CAD part: simulate)",
     "orbital-mechanics": "accurate orbits need an ephemeris or an N-body integrator",
     "rigid-body": "physical motion with collisions needs a physics engine",
   };

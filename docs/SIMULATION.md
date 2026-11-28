@@ -25,6 +25,8 @@ representations (the CAD viewer, the Simulation Card, the numbers).*
 
 ![Temperature of a busbar with a copper and an aluminium part, computed by Elmer](media/v0.8.0/sim-temperature.jpg)
 
+Circuits are simulated too (v0.13), by ngspice, through the same tool: [CIRCUIT.md](CIRCUIT.md).
+
 ## What is supported
 
 | Analysis | What is computed | Conditions | Results |
