@@ -31,7 +31,7 @@ export const ONBOARDING_EXAMPLES: readonly OnboardingExample[] = [
   { say: "where a city is", ask: "Ask me where Los Angeles is in the USA.", tool: "show_map", args: { region: "United States", markers: [{ place: "Los Angeles" }] } },
   { say: "Orion", ask: "Ask me to show Orion.", tool: "show_form", args: { form: "Orion" } },
   { say: "a yin-yang", ask: "Ask me to show the yin-yang.", tool: "show_form", args: { form: "yin yang" } },
-  { say: "the time", ask: "Ask me what time it is.", tool: "show_clock", args: {} },
+  { say: "the time", ask: "Ask me what time it is.", tool: "show_glyph", args: { kind: "clock" } },
   { say: "a human form", ask: "Ask me to take a human form.", tool: "set_body_form", args: { body: "figure" } },
   { say: "my eyes", ask: "Ask me to show you my eyes.", tool: "set_body_form", args: { body: "eyes" } },
   { say: "Saturn in 3D", ask: "Ask me to show you Saturn in 3D.", tool: "show_scene", args: { preset: "saturn" } },

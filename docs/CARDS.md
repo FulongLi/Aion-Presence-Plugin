@@ -52,7 +52,7 @@ The pieces are separate on purpose:
 | Rendering | `src/cards/runtime/engine.ts` (`ViewerEngine`, Three.js WebGL2) |
 | Assets | `src/cards/assets/gltf.ts` (policy, packing), `src/host/cardAssets.ts` (sources) |
 | User interaction | `src/surface/cards/host.ts` (universal controls), each application's own controls |
-| Codex tools | `src/host/mcp/server.ts` (`show_/control_/inspect_interactive_card`, app-only `presence_card`) |
+| Codex tools | `src/host/mcp/tools/cards.ts`, embedded view: `tools/presence.ts` (`show_/control_/inspect_interactive_card`, app-only `presence_card`) |
 
 Nothing application-specific runs in Aion's main render loop. The page only creates the frame, owns the bridge,
 draws the universal controls and frames the body; everything an application draws happens inside its frame.

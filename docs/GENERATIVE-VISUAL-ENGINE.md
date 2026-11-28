@@ -45,9 +45,9 @@ User ── clicks Earth, "make this twice as large" ──► Codex ── insp
 | Particle Renderer Adapter | `src/scene/particleAdapter.ts` (→ `src/visual/scene3d`, the body's own 3D scenes) |
 | Three.js Renderer Adapter | `src/cards/apps/generativeScene/` — `compiler.ts` (Scene Compiler), `geometry.ts`, `app.ts` (the card) |
 | Card 2.0 integration | `scene-documents` capability and `LOAD_SCENE` (`src/cards/manifest.ts`, `protocol.ts`), `card.scene` (`src/cards/state.ts`), the page's card host (`src/surface/cards/host.ts`) |
-| MCP | the existing `show_/control_/inspect_interactive_card` (`src/host/mcp/server.ts`) — no new tools |
+| MCP | the existing `show_/control_/inspect_interactive_card` (`src/host/mcp/tools/cards.ts`) — no new tools |
 | What Codex reads | `plugins/aion-presence/skills/aion-presence/SKILL.md` (Generated scenes) and `references/scene-ir.md`, `references/scene-examples.md` |
-| Repair hints (v0.5.1) | `src/scene/repair.ts` (used by `validate.ts` and `patch.ts`); bounded attempts in `src/host/mcp/server.ts` |
+| Repair hints (v0.5.1) | `src/scene/repair.ts` (used by `validate.ts` and `patch.ts`); bounded attempts in `src/host/mcp/tools/cards.ts` |
 | Visual styles (v0.5.1) | `src/scene/style.ts` (renderer-independent) → `src/cards/apps/generativeScene/staging.ts` (lights, reflections, shadows, ground) |
 | Direct edits (v0.5.1) | the card's transform tool (`app.ts`) → Card Bridge `EDIT` → `checkCardReport` (`src/cards/state.ts`) → the store's scene command |
 | Engineering backends (interface only) | `src/scene/cad.ts` — [FUTURE-CAD-INTEGRATION.md](FUTURE-CAD-INTEGRATION.md) |

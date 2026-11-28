@@ -194,3 +194,19 @@ rotate and resize the selected object by hand and undo or redo; each of their ch
   `add-animation` a `couple` to the neighbour's spin with `ratio` = −(neighbour teeth ÷ its teeth).
 - "Increase the rotation speed" → `update-animation` the driving `spin` (`speed`); coupled parts follow.
 - "Pause" / "Play" → `pause` / `resume` (the whole timeline).
+
+## Working rules
+
+- **Change it, never rebuild it**: every later request is `control_interactive_card` with `action: "patch"` and the
+  `revision` the last result reported — "Make Earth three times larger", "Stop Mars", "Change the orbit colour to
+  blue", "Add the major geological periods". The open scene keeps every object; only what changed is touched. A new
+  `show_interactive_card` with a different scene replaces it (a new revision, still undoable). "Undo that" → `undo`;
+  `redo`; "start over" → `revert`.
+- **"This object"**: a click in the card selects an object and does not start a turn by itself. When the user then says
+  "make this larger" or "what is this?", `inspect_interactive_card` (it names the selection and its metadata) and patch
+  with `"$selected"` as the id.
+- **Repair, at most three times**: a refusal lists every problem with `→` how to fix it and "Attempt n of 3". Fix
+  exactly those and call again; after the third, stop and tell the user plainly what could not be built. Never swap
+  in a different scene. `Check:` notes on a success are probable mistakes (radians, a tiny speed): fix with a patch.
+- **The user edits too**: in the card they can move, rotate and resize the selected object and undo or redo. Their
+  changes are revisions labelled "(by hand)"; patch from the latest revision, and inspect when one is refused as stale.

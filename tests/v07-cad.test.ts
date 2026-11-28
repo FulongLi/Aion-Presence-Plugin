@@ -155,7 +155,7 @@ test("v0.7 cad_model: without FreeCAD, a clear installation message and nothing 
     const result = out(await aion.call("cad_model", { action: "status" }));
     assert.equal(result.isError, true);
     assert.match(result.content[0].text, /backend-unavailable: FreeCAD is not installed.*freecad\.org/s);
-    const other = out(await aion.call("show_clock", {}));
+    const other = out(await aion.call("show_glyph", { kind: "clock" }));
     assert.notEqual(other.isError, true, "the rest of Aion works");
   } finally { await aion.close(); }
 });

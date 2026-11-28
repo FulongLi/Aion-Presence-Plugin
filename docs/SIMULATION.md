@@ -289,5 +289,5 @@ meshes above ≈ 25,000 elements in a real browser (the bundle of the 245,000-el
 The layers are separable: **Simulation Core** (`src/sim/`: study, units, materials, geometry and selectors, validation,
 Gmsh and Elmer inputs, result reading, the field bundle, sections — no Aion or Node dependency), **solver adapters**
 (`src/host/sim/`: tool discovery, job runner, store, the service; `freecadBridge.ts` for geometry), and **Aion
-integration** (the `simulate` tool in `src/host/mcp/server.ts`, the Simulation Card). An AIPE agent can drive the same
+integration** (the `simulate` tool in `src/host/mcp/tools/sim.ts`, the Simulation Card). An AIPE agent can drive the same
 `SimulationService` (or `aion-sim.mjs` jobs) without Aion's particle interface; the Simulation Card is one front end.

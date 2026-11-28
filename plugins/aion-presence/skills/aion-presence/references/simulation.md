@@ -63,3 +63,15 @@ ends held at 40 °C" → `set_physics {analysis: "electrothermal"}`, `set_bounda
 temperature: "40 °C"}` (and right), `set_boundary {faces: "remaining", type: "convection", h: "10 W/(m2*K)", ambient: "25 °C"}`,
 `run`, `show {field: "temperature"}`. "Make it 8 mm thick and run again" → `cad_model set_parameter {component:
 "Busbar", parameter: "Height", value: 8}`, `simulate run` (the sides are found again on the new geometry), `compare`.
+
+## Working rules
+
+- **Workflow**: model or open the part (`cad_model`) → `create` (analysis `electric`, `thermal` or `electrothermal`) →
+  `set_material` per body → `set_boundary` per terminal or thermal face → optional `set_source`, `set_mesh` → `run` →
+  answer from the result → `show` / `control_interactive_card` (field, section, probe) → change the model or the setup
+  and `run` again (`compare` two runs). The study persists; after a CAD change the next action re-reads the geometry.
+- **Units**: give them ("10 V", "100 A", "25 °C", "10 W/(m2*K)", "2 W"); bare numbers are SI (temperatures in kelvin).
+  Library materials (copper, aluminium, brass…) are nominal 20 °C values: say so; use the user's data when they give it.
+- **Before solving**, `validate` lists blocking errors (say them and ask for what is missing), warnings, and the defaults
+  that apply (unassigned faces are insulated / adiabatic): mention the defaults that matter.
+- A long solve keeps running after `run` returns ("still going"): tell the user, then ask for `results` a little later.

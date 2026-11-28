@@ -127,7 +127,10 @@ Codex hooks ──► aion-hook.mjs ──loopback HTTP──► PresenceHub
   companion windows (each with its own id), long-poll for embedded views, media by id, hook intake, the answer
   tail, and companion windows' reports about themselves (focused, fullscreen, visible — nothing else) so "Open
   Aion" knows whether to bring a new window forward (the old one retires). Every command is re-validated.
-- **MCP server** (`mcp/server.ts`): SCF's visual vocabulary plus the host tools; SCF's tuned descriptions; v0.4.4 keeps the
+- **MCP server** (`mcp/`): `server.ts` assembles it; the tools are registered by group in `mcp/tools/` (`presence`, `objects`,
+  `pictures`, `geo`, `music`, `animation`, `cards`, `cad`, `sim`, `basics`) over one shared tool context (`context.ts`: the hub
+  link, the injectable services, the session's surface state, the result helpers); descriptions in `descriptions.ts`, the
+  structured result in `output.ts`. SCF's visual vocabulary plus the host tools; SCF's tuned descriptions; v0.4.4 keeps the
   tool metadata inside a budget (`mcp/budget.ts`, [MCP-TOOLS.md](MCP-TOOLS.md));
   `greeting.due` once per newly opened Presence; app-only tools only for MCP Apps hosts.
 - **Geography** (`geo/`, v0.4.1): the bundled offline world (Natural Earth: countries, named parts, Chinese names,

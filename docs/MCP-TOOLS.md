@@ -15,7 +15,7 @@
 | `mark_map` | Add, recolour, relabel, highlight or remove markers on the map or terrain on show, without forming it again. |
 | `plan_route` | v0.6: a real walking, cycling or hiking route between places (and waypoints), planned by a routing service, drawn on the particle terrain beside the Route Explorer card; follow-ups (`reverse`, `mode`, `via`, `clear`) change the route on show. [ROUTE-EXPLORER.md](ROUTE-EXPLORER.md) |
 | `set_colors` | Aion's base particle colour and accent colour (names in any language, presets, `#RRGGBB`), or `reset`; remembered. |
-| `show_form` | Aion's own forms: Tao, trigrams, bagua, constellations, zodiac and planetary signs. (`show_visual_form`: the v0.1 name.) |
+| `show_form` | Aion's own forms: Tao, trigrams, bagua, constellations, zodiac and planetary signs. |
 | `show_scene` | A genuine 3D object: a `preset` (pyramid, saturn, dna) or a validated `scene` of primitives (box, sphere, pyramid, cylinder, cone, torus, ring, line, tube, curve, helix). |
 | `set_scene_view` | Turn, tilt or zoom the 3D object or model on show, stop its turn, or reset the view. |
 | `show_model` | v0.9: Aion becomes a model from its library, in particles: `model` (name or id; "another one"), `colors` original/silver (in place), `animation` (its own clip, or stop); `action` find, import (a file the user downloaded), remove. v0.9.1: `control_animation` pauses or changes the speed of the clip. [MODEL-LIBRARY.md](MODEL-LIBRARY.md) |
@@ -23,7 +23,7 @@
 | `play_animation` · `control_animation` | Short scenes of Aion's flexible figure (walk, think, notice, examine, touch, jump, point …; demos `thinking`, `exploring` …) and control of any animation: pause, resume, replay, speed, next/previous stroke, repeat a stroke or a character, complete. |
 | `show_music` · `play_music` · `music_lesson` | Engraved notation (clefs incl. alto, keys, ties, slurs, dynamics, bar lines; a glossary of 40 concepts), playback that lights each note, lessons in English and Chinese. |
 | `set_audio_visualizer` | How Aion moves with sound (microphone, Codex Voice Sync, another app, a tab, Aion's own music). |
-| `show_clock` · `show_number` · `show_text` · `show_symbol` · `show_emoji` | Local, instant glyphs. The clock result tells Codex the local time. `show_text` `emphasis` marks a term the figure points at. |
+| `show_glyph` · `show_text` | Local, instant glyphs. `show_glyph` forms a `clock`, `number`, `symbol` or `emoji` by `kind` with its `value` (v0.9.3: one tool for what were `show_clock`, `show_number`, `show_symbol` and `show_emoji`); the clock result tells Codex the local time. `show_text` `emphasis` marks a term the figure points at. |
 | `show_result` · `show_artifact` | A concise outcome, or a code excerpt, list, file changes, SVG or local image, in a card beside the body. |
 | `show_interactive_card` · `control_interactive_card` · `inspect_interactive_card` | An interactive 3D application beside the body (`earth-moon`, `cad-viewer` with a bundled or local glTF/GLB model, v0.5's `generative-scene` with a Scene IR `scene`, routed to body, card or hybrid), kept until closed; universal actions (pause, resume, reset, expand, collapse, fullscreen, close), the app's commands, and for scenes `patch` (with `revision`), `undo`, `redo` and `revert`, each confirmed by the card; its state, selection, metadata and scene (with `full`, the whole document) as the user sees it. |
 | `cad_model` | v0.7: one operation in the user's FreeCAD (create/open/save `.FCStd`, primitives, holes, sketches, pad, pocket, booleans, fillets, parameters, transform, undo/redo, export, hand-off); each confirmed revision is shown in the CAD viewer. `"$selected"` is the viewer's selection. Arguments: the Skill's FreeCAD reference. [FREECAD.md](FREECAD.md) |
@@ -278,3 +278,26 @@ manifest setting; models hold 60 s and end with `clear_presentation`); the legac
 
 v0.9.1: a model's clip is paused, resumed, replayed and slowed or sped up through the existing `control_animation`
 (its description now names "a model's own clip" and is 6 B shorter): **59,986 B**, 36 tools.
+
+## v0.9.3: room in the budget
+
+v0.9.1 left 14 B under the target, so nothing could be added without raising it again. v0.9.3 makes room instead:
+
+| | v0.9.2 | v0.9.3 |
+| --- | --- | --- |
+| Tools | 36 | **32** |
+| Codex's measure | 59,986 B | **57,438 B** — all 32 exposed, 10.3 % inside 64,000 B |
+| tools/list | 59,519 B | 57,222 B |
+| Internal target | 60,000 B | 60,000 B (unchanged) |
+
+- **`show_glyph`** (1,546 B by Codex's measure) replaces `show_clock`, `show_number`, `show_symbol` and `show_emoji`
+  (3,526 B together): `kind` chooses the glyph and `value` carries what each tool took (the time, the number, the symbol's
+  name, the emoji), with the same validation (`glyphValue` in `src/host/schemas.ts`, checked by the schema and again by
+  the handler) and the same presentations. The four shared one shape — a value and a hold — and repeated their wrapper
+  and the server's instructions four times.
+- **`show_visual_form`** (568 B), the v0.1 name of `show_form`, is retired. Nothing taught it since v0.2, and a host reads
+  the tool list anew each session, so no client depends on the old name.
+
+The old names are no longer listed or callable. Not verified here: how a real Codex session chooses `show_glyph` from
+natural language ("What time is it?", "Show me 42%") — the Skill's examples and the description teach it and the unit
+tests hold both, but `npm run scene:eval`-style real-Codex runs need the owner's Codex.

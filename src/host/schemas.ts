@@ -85,14 +85,6 @@ export const showFormInput = z.object({
   hold_seconds: hold.optional(),
 }).strict();
 
-/**
- * The v0.1 name of show_form's input, kept for older clients: the same validation without the descriptions (v0.9 — the
- * alias is never the tool Codex should choose, so it does not repeat show_form's teaching in the tool budget).
- */
-export const showVisualFormInput = z.object({
-  form: z.string().min(1).max(60), variant: z.string().min(1).max(40).optional(), hold_seconds: z.number().min(0).max(LIMITS.hold.max).optional(),
-}).strict();
-
 export const showTextInput = z.object({
   text: text(LIMITS.text, "text").describe(`Concise text (≤ ${LIMITS.text} characters). Up to 16 plain characters become the particle body itself; longer text is shown beside it.`),
   title: line(LIMITS.title, "title").optional().describe(`Optional short heading (≤ ${LIMITS.title} characters); text with a title is always shown beside the body.`),
@@ -188,34 +180,38 @@ export const showTerrainInput = z.object({
   hold_seconds: hold.optional(),
 }).strict();
 
-export const showClockInput = z.object({
-  time: z.string().max(16).transform((value, ctx) => {
-    const time = normalizeClockTime(value);
-    if (!time) { ctx.addIssue({ code: "custom", message: "time: HH:MM (24-hour), e.g. 15:42" }); return z.NEVER; }
-    return time;
-  }).optional().describe("Optional 24-hour time as HH:MM, e.g. \"15:42\". Omit for the user's current local time."),
-  hold_seconds: hold.optional(),
-}).strict();
+/** The small glyphs Aion's body forms at once on the device (v0.9.3: one tool; before, four). */
+export const GLYPH_KINDS = ["clock", "number", "symbol", "emoji"] as const;
+export type GlyphKind = typeof GLYPH_KINDS[number];
 
-export const showNumberInput = z.object({
-  value: checked(VISUAL_LIMITS.number, validNumber, `value: one number with an optional sign, currency, % or unit; at most ${VISUAL_LIMITS.number} characters`)
-    .describe(`The number with an optional sign, currency, % or unit, e.g. "42%", "84", "23°C", "£28,000", "3.14"; at most ${VISUAL_LIMITS.number} characters.`),
-  hold_seconds: hold.optional(),
-}).strict();
+/** A glyph's value, checked and normalised for its kind (SCF's validation): the value to show, or what is wrong with it. */
+export function glyphValue(kind: GlyphKind, value: string | undefined): { value?: string } | { problem: string } {
+  if (kind === "clock") {
+    if (value === undefined) return {};
+    const time = value.length <= 16 ? normalizeClockTime(value) : null;
+    return time ? { value: time } : { problem: "value: for a clock, HH:MM (24-hour), e.g. 15:42 — or omit it for the local time" };
+  }
+  if (value === undefined) return { problem: `value: a ${kind} needs one` };
+  if (kind === "number") {
+    const number = tidy(value);
+    return number.length <= VISUAL_LIMITS.number && validNumber(number) ? { value: number }
+      : { problem: `value: one number with an optional sign, currency, % or unit; at most ${VISUAL_LIMITS.number} characters` };
+  }
+  if (kind === "symbol") return (SYMBOL_NAMES as readonly string[]).includes(value) ? { value } : { problem: `value: for a symbol, one of ${SYMBOL_NAMES.join(", ")}` };
+  const emoji = value.trim();
+  return isSingleEmojiGrapheme(emoji) ? { value: emoji } : { problem: "value: for an emoji, exactly one Unicode emoji, no text" };
+}
 
-export const showSymbolInput = z.object({
-  symbol: z.enum(SYMBOL_NAMES).describe("Which symbol to show."),
+export const showGlyphInput = z.object({
+  kind: z.enum(GLYPH_KINDS).describe("What to form."),
+  value: z.string().max(32).optional().describe("clock: 24-hour HH:MM, e.g. \"15:42\"; omit for the user's current local time. "
+    + `number: with an optional sign, currency, % or unit, e.g. "42%", "23°C", "£28,000" (≤ ${VISUAL_LIMITS.number} characters). `
+    + `symbol: ${SYMBOL_NAMES.join(", ")}. emoji: exactly one, e.g. "🎉", "👍🏻", "🇬🇧".`),
   hold_seconds: hold.optional(),
-}).strict();
-
-export const showEmojiInput = z.object({
-  emoji: z.string().max(32).transform((value, ctx) => {
-    const emoji = value.trim();
-    if (!isSingleEmojiGrapheme(emoji)) { ctx.addIssue({ code: "custom", message: "emoji: exactly one Unicode emoji, no text" }); return z.NEVER; }
-    return emoji;
-  }).describe("Exactly one Unicode emoji, e.g. \"😊\", \"❤️\", \"👍🏻\", \"👨‍🚀\", \"🇬🇧\". No text, and not several emoji."),
-  hold_seconds: hold.optional(),
-}).strict();
+}).strict().superRefine((input, ctx) => {
+  const checked = glyphValue(input.kind, input.value);
+  if ("problem" in checked) ctx.addIssue({ code: "custom", message: checked.problem });
+});
 
 export const showResultInput = z.object({
   title: line(LIMITS.title, "title").describe("What finished, e.g. \"Tests\", \"Refactor complete\"."),
