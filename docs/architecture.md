@@ -40,6 +40,7 @@ The whole, end to end:
 | `state.ts` | Activity: `idle listening thinking working reading editing testing building responding presenting complete error`; gestures `greeting` and `acknowledging`; `speaking` only from real host audio. Deterministic. |
 | `signal.ts` | `PresenceEngine` (SCF's engine, transport replaced): the host's activity is the base; local voice → `listening` (short pauses between phrases keep the turn open); a finished turn → a short inferred `thinking`; real host audio → `speaking`; a bounded echo guard (while Codex answers and while that sound continues, never for a stale state). The user's loudness reaches the renderer whenever Aion really listens, also while a visual is formed. Diagnostics: the latest frame and the echo reason. |
 | `listening/` | SCF's `VoiceActivityDetector` and `EmphasisDetector` (unchanged), `MicFrame`, `rms`. Pure numbers. |
+| `host.ts` (v0.11) | The host as data: Codex, Claude Code, or an MCP client Aion does not know — its name where the user must be told it, and what it offers (a spoken voice, an interrupt signal). `detectHost` reads `AION_HOST`, then the host's own environment. See [HOST.md](HOST.md). |
 | `profiles.ts` (v0.10) | Profiles: the core tools, the tool groups and what each needs, and the built-in profiles (full, focus, learning, engineering). Pure policy; the MCP server registers a profile's groups. See [PROFILES.md](PROFILES.md). |
 | `guidance.ts` | The greeting (from the identity), onboarding examples backed by real tools, SCF's greeting gate (waits for the body and a quiet moment). |
 | `body.ts` | Persistent body: sphere, figure or eyes, each layer with its own eased weight, so any change is one particle transition. |
@@ -273,8 +274,10 @@ marketplace is `spirit-connect`: `codex plugin marketplace add FulongLi/Aion-Pre
   Another model format: one reader producing `ModelGeometry` (`src/visual/models/`), converted to GLB at import.
 - **A desktop shell** (e.g. Tauri): the same page and renderer, one more surface adapter for window, always-on-top
   and fullscreen controls the browser cannot offer.
-- **Another host**: a transport in `src/surface/transports` and, if it is not an MCP client, an adapter that sends
-  hub commands.
+- **Another host** (v0.11): an entry in `HOSTS` (`src/core/host.ts`) and its packaging (a manifest, a hooks file with the
+  host's variable names; `.claude-plugin/` is Claude Code's). An MCP client with no plugin system starts the server with
+  `AION_HOST=generic`. A host that is not an MCP client needs an adapter that sends hub commands, and a host with its own
+  way of embedding a page a transport in `src/surface/transports`.
 - **Another visual pack**: one more entry in `VISUAL_FORM_PACKS`. Another image source: one more provider.
 - **Another interactive application** (v0.4.5): a manifest in `src/cards/registry.ts` and a module in
   `src/cards/runtime/apps.ts`; the router, bridge, hub and MCP tools take it unchanged ([CARDS.md](CARDS.md)).

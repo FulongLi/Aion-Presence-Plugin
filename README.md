@@ -7,7 +7,7 @@ or as interactive 3D scenes generated from what you describe.
 
 Aion is not another AI model. It makes **no model API calls and needs no API key**; everything Aion says, Codex says.
 
-*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.10.0** (in review) ·
+*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.11.0** (in review) ·
 [Changelog](CHANGELOG.md)
 
 ```text
@@ -68,6 +68,9 @@ codex plugin marketplace add FulongLi/Aion-Presence-Plugin
 ```bash
 codex plugin add aion-presence@spirit-connect
 ```
+
+**Claude Code** (preview, v0.11): `/plugin marketplace add FulongLi/Aion-Presence-Plugin`, then
+`/plugin install aion-presence@spirit-connect` — [what works and what was checked](docs/HOST.md#v011-hosts-other-than-codex--claude-code-preview).
 
 Then **restart Codex once** and **trust the hooks** when asked. Aion opens by itself on the first session, in its own
 window, and speaks a short welcome; afterwards say **"Open Aion"**. Optional: [FreeCAD](https://www.freecad.org/) 1.0+

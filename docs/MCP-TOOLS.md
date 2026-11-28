@@ -316,3 +316,7 @@ number. `open_presence` gained one parameter, `profile` (+212 B); nothing else c
 
 The target (60,000 B) holds for every profile (`tests/v010-profiles.test.ts`). A tool that only one setting needs can now
 be added to that setting's group without costing the others; Full remains the sum.
+
+v0.11: what the model reads no longer names its host (the instructions are 80 B, were 83, and are counted on each tool;
+two descriptions say "you"). Full: **57,561 B**; focus 18,659 B; learning 55,548 B; engineering 41,195 B. The budget
+above is Codex's; Claude Code documents no such total ([HOST.md](HOST.md#v011-hosts-other-than-codex--claude-code-preview)).

@@ -52,7 +52,7 @@ build behind).
 ## The Skill and its references
 
 `plugins/aion-presence/skills/aion-presence/SKILL.md` is in Codex's context whenever the skill is active, so it is kept
-small (v0.9.3: 42 KB, was 59 KB; v0.10: 43 KB; a test holds it under 44,000 B). What goes where:
+small (v0.9.3: 42 KB, was 59 KB; v0.11: 43.7 KB; a test holds it under 44,000 B). What goes where:
 
 | In `SKILL.md` | In `references/<domain>.md` |
 | --- | --- |
@@ -72,7 +72,8 @@ row in either place passes the tool's real schema; `plugin:validate` refuses an 
 `AION_PRESENCE_SURFACE=companion|embedded` (v0.6: companion is the default; embedded restores v0.5's choice where the host
 renders MCP Apps), `AION_PRESENCE_BROWSER=default|chrome|none`, `AION_PRESENCE_PORT` (47231),
 `AION_PRESENCE_HOME`, `AION_PRESENCE_AUTO_OPEN=first-run|always|never`, `AION_PROFILE=full|focus|learning|engineering`
-(v0.10: fixes the profile for this installation; see [PROFILES.md](PROFILES.md)), `AION_PRESENCE_DEBUG=1` (open the companion with
+(v0.10: fixes the profile for this installation; see [PROFILES.md](PROFILES.md)), `AION_HOST=codex|claude-code|generic` (v0.11: the
+host the server runs under; the Claude Code package sets it; see [HOST.md](HOST.md)), `AION_PRESENCE_DEBUG=1` (open the companion with
 diagnostics; `npm run diagnose` prints them). On the companion URL: `&debug=1` for diagnostics (surface, fullscreen,
 microphone, VAD, host → effective activity, route, card, hooks), `&renderer=canvas` for the fallback, `&mic=0` to skip
 listening.

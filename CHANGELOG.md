@@ -4,6 +4,41 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request). Only **v0.4.5** is a tagged GitHub release; the other versions were merged as
 development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.11.0] — Unreleased (in review)
+
+Aion no longer assumes its host is Codex; a Claude Code package (preview). Docs:
+[HOST.md](docs/HOST.md#v011-hosts-other-than-codex--claude-code-preview).
+
+### Added
+- **The host is data** (`src/core/host.ts`): Codex, Claude Code, or an MCP client Aion does not know — its name where
+  the user must be told it, and what it offers. The server takes it from `AION_HOST`, then from the host's own
+  environment (`CLAUDE_PLUGIN_ROOT`), otherwise Codex, as before.
+- **Claude Code package** (preview): `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` at the repository
+  root, a hooks file for Claude Code's events (`plugins/aion-presence/hooks/claude-code.json`), the plugin data directory
+  from `CLAUDE_PLUGIN_DATA`, and the public hosts Aion may contact declared as `network.hosts` (a test holds them equal
+  to the server's allowlist). `/plugin marketplace add FulongLi/Aion-Presence-Plugin`, `/plugin install
+  aion-presence@spirit-connect`. Codex's own files are untouched.
+- The hook interpreter recognises Aion's own tools under Claude Code's naming
+  (`mcp__plugin_aion-presence_aion-presence__…`), so presenting is not shown as work.
+- `tests/v011-host.test.ts` (8); `npm run smoke -- --only=welcome` checks the host-named welcome in the real renderer.
+
+### Changed
+- **What the model reads names no host**: the server's instructions ("Aion is your visual presence…", 80 B, were 83),
+  `set_presence_state`, `show_result` and the Skill address the agent as "you". The Skill tells it to name what it really
+  is when asked ("Codex [or: Claude, in Claude Code — whichever you are]") and how to find Aion's tools under either host.
+- **What the user reads names the real host**: Aion's window is opened with `&host=<id>` when the host is not Codex (only
+  a host Aion knows is accepted), so the welcome says "powered by Claude Code"; "restart Codex" becomes the host's name.
+- Codex Voice Sync is refused plainly where the host has no spoken voice (`voice-unavailable`).
+- The User-Agent Aion sends to public data sources says "agent plugin" instead of "Codex plugin".
+
+### Notes
+- Checked with the real Claude Code CLI (2.1.332): validation, installation from a local marketplace, and that the MCP
+  server connects. **Not** verified in a real Claude Code session: skill loading, tool choice, the hooks firing, GitHub
+  installation, macOS and Windows.
+- Under Claude Code the plugin is the whole repository (about 89 MB installed, 67 MB of it `docs/media`); why, and the
+  remedy, are in HOST.md. There is no interrupt signal and no host voice there.
+- Under Codex, the tool list is unchanged apart from two descriptions' wording; the budget is 57,561 B (Full; 89 B less).
+
 ## [0.10.0] — Unreleased (in review)
 
 Profiles: one Aion, set up for where it is used. Docs: [PROFILES.md](docs/PROFILES.md).

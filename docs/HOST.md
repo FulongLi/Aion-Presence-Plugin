@@ -203,3 +203,55 @@ Skip, autoplay refused → Listen → spoken, no voice → text, a visual and cl
 (`npm run welcome:speech`: Samantha 15.6 s, Tingting 16.8 s, Chrome 155); Aion's real app window (`-- --app-window`:
 the autoplay result above); and **heard** — the owner confirmed both languages were audible and natural (2026-10-22).
 
+## v0.11: hosts other than Codex — Claude Code (preview)
+
+Aion's core never depended on which agent drives it; v0.11 makes that explicit. The host is data (`src/core/host.ts`):
+its name, where Aion must say it, and what it offers. What the model reads (tool descriptions, the server's
+instructions, the Skill) addresses it as "you" and names no host; what the *user* reads (the window's welcome, "restart
+…") names the host that is really there.
+
+| | Codex | Claude Code |
+| --- | --- | --- |
+| Package | `plugins/aion-presence/plugin.json`, marketplace `.agents/plugins/marketplace.json` | `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` at the repository root |
+| How the server knows | the default | `AION_HOST=claude-code` (set by the package), or `CLAUDE_PLUGIN_ROOT` in its environment |
+| Plugin data directory | `PLUGIN_DATA` | `CLAUDE_PLUGIN_DATA` |
+| Skill | `skills/aion-presence` | the same files (`aion-presence:aion-presence`) |
+| Lifecycle hooks | `hooks/hooks.json` (7 events, with `Interrupt`) | `hooks/claude-code.json` (SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, Stop, SessionEnd — the same payload fields) |
+| An interrupted answer | the `Interrupt` hook rests the body at once | **no such event**: a work state left behind expires by itself (Aion's existing expiry) |
+| The host's spoken voice | Codex Voice Sync (macOS) | **none**: `set_audio_visualizer` `source: "codex"` answers `voice-unavailable`; the user's voice and music still work |
+| Aion's tool names | `aion_presence` namespace | `mcp__plugin_aion-presence_aion-presence__<tool>`; Claude Code may load them on demand (tool search) — the Skill says to search by name |
+| Tool-metadata budget | 64,000 B, tools silently hidden beyond it ([MCP-TOOLS.md](MCP-TOOLS.md)) | none of that kind documented; descriptions are cut at 4,096 characters (Aion's longest is under 1,000) |
+| Embedded view (MCP Apps) | off by default | not documented as rendered: Aion uses its own window |
+
+**Why the repository root is the plugin under Claude Code.** Claude Code always loads `hooks/hooks.json` from a plugin's
+root, in addition to any hooks the manifest names. `plugins/aion-presence/hooks/hooks.json` is Codex's (its `${PLUGIN_ROOT}`
+variable and `Interrupt` event mean nothing to Claude Code), so that directory cannot be Claude Code's plugin root without
+changing a file Codex relies on. The root manifest instead points at `plugins/aion-presence/skills`, its own hooks file and
+the runtime. Cost: Claude Code copies the whole repository into its plugin cache — about 89 MB, of which 67 MB is
+`docs/media` — where Codex copies 17 MB. Moving the media out of the repository tree would remove most of it for both.
+
+**Checked with the real CLI** (Claude Code 2.1.332, Linux, an isolated `CLAUDE_CONFIG_DIR`):
+
+- `claude plugin validate .` passes, with two notes: `CLAUDE.md` at the plugin root is not loaded as project context
+  (intended: it is for contributors), and there is no PNG icon (only needed for the public directory). It lists the
+  skill, the six hooks, the MCP server and the declared network hosts.
+- `claude plugin marketplace add ./` and `claude plugin install aion-presence@spirit-connect` succeed; `claude mcp list`
+  reports `plugin:aion-presence:aion-presence … ✓ Connected`.
+- The installed server, started with the environment Claude Code gives it, serves 32 tools, opens Aion's window with
+  `&host=claude-code`, and keeps its files in `CLAUDE_PLUGIN_DATA`. In the real renderer the welcome then reads
+  "powered by Claude Code" (`npm run smoke -- --only=welcome`).
+
+**Not verified** — it needs a real Claude Code session, on the owner's account:
+
+- that Claude loads the Skill and chooses Aion's tools from natural language as Codex does;
+- that the hooks fire with the documented payloads and the body follows the work (the payloads in the tests are built
+  from Claude Code's documentation, not captured from a session), and whether the user is asked to approve them;
+- installing from GitHub rather than from a local path, and behaviour on macOS and Windows;
+- everything that needs a model: scene generation, FreeCAD and simulation workflows, profiles.
+
+The network hosts in `.claude-plugin/plugin.json` (`network.hosts`) are exactly the server's allowlist
+(`src/host/resolver/net.ts`); a test holds them equal.
+
+**Another MCP host** (no plugin system needed): start `runtime/aion-mcp.mjs` as a stdio MCP server with
+`AION_HOST=generic` and give the agent `skills/aion-presence/SKILL.md` as instructions. Without hooks, the Skill's
+`surface.hooks: "not-detected"` path applies: the agent sets Aion's state itself. Not verified with any such host.

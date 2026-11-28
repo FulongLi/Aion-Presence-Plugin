@@ -12,8 +12,8 @@ generated 3D scenes). "One Intelligence. One Scene Model. Multiple Visual Repres
    in progress), update the relevant file in `docs/`, and update README only when user-facing information changes.
 3. **Keep README concise** (about 150 lines). New detail goes into `docs/`, linked from README's documentation table.
    Never append version histories or long feature lists to README.
-4. **Keep versions consistent.** `package.json`, `package-lock.json` (both entries), `plugins/aion-presence/plugin.json`
-   and the CHANGELOG move together; `npm run plugin:validate` checks the manifests. A card application's own manifest
+4. **Keep versions consistent.** `package.json`, `package-lock.json` (both entries), `plugins/aion-presence/plugin.json`,
+   `.claude-plugin/plugin.json` (Claude Code) and the CHANGELOG move together; `npm run plugin:validate` checks the manifests. A card application's own manifest
    version changes when its protocol or behaviour changes.
 5. **Preserve history.** Never rewrite published history, force-push `main`, or move or delete a release tag
    (`v0.4.5` exists). Release tags are created only with the owner's approval (pushing a `v*` tag publishes a release).
@@ -39,7 +39,7 @@ generated 3D scenes). "One Intelligence. One Scene Model. Multiple Visual Repres
   After source changes run `npm run build`; CI's `runtime:check` fails if it differs. `npm run dev` rebuilds an
   unminified runtime — run `npm run build` again before committing.
 - **Tool metadata budget.** Aion's MCP tool metadata is measured against Codex's budget (`npm run mcp:budget`, about
-  57.7 KB used in the Full profile). Do not add tools or lengthen descriptions without measuring; prefer extending existing tools with
+  57.6 KB used in the Full profile). Do not add tools or lengthen descriptions without measuring; prefer extending existing tools with
   validated data (see [docs/MCP-TOOLS.md](docs/MCP-TOOLS.md)).
 - **Security boundaries.** Scene documents are data, never code; validate in the MCP server, the hub and the card.
   Cards run in an opaque-origin sandbox and only propose changes (the hub decides). See
