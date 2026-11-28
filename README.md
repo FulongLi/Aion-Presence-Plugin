@@ -7,7 +7,7 @@ or as interactive 3D scenes generated from what you describe.
 
 Aion is not another AI model. It makes **no model API calls and needs no API key**; everything Aion says, Codex says.
 
-*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.12.0** ·
+*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.13.0** ·
 [Changelog](CHANGELOG.md)
 
 ```text
@@ -35,6 +35,8 @@ to you:   one presence, speaking in the first person — "Here's Nikola Tesla."
   fields: legends, sections, vectors, probes. Change the part and run it again.
 - **Becomes 3D models** — Aion re-forms its particles into a model from its library or from a file you give it, in the
   model's colours or its own silver, morphing from one into the next and playing the model's own animation.
+- **Circuit simulation** — with ngspice installed, Codex writes a circuit as data and Aion shows what the solver computed:
+  waveforms, gain and phase, ripple, a −3 dB corner. "Simulate a 24 V to 12 V buck at 100 kHz." → "What if L is 47 µH?"
 - **Interactive 3D cards** — an Earth–Moon system, a glTF/GLB CAD viewer, and **generated scenes**: describe a solar
   system, a gear train or a converter and Codex writes it as validated Scene IR; you turn it, select parts, move them by
   hand, and change it by asking — every change a revision you can undo.
@@ -104,6 +106,7 @@ and for the full body a browser with WebGPU (others get a canvas fallback). Fall
 | [FreeCAD](docs/FREECAD.md) | Parametric CAD in the user's FreeCAD: the backend, operations, revisions, the hand-off, limits |
 | [Model library](docs/MODEL-LIBRARY.md) | Aion becomes 3D models as particles: conversion, morphing, colours, animation, rights, your own models folder · [catalogue](docs/MODEL-CATALOGUE.md) |
 | [Simulation](docs/SIMULATION.md) | FEM with Gmsh and Elmer on the FreeCAD model: studies, faces, validation, results, verification · [Simulation Card](docs/SIMULATION-CARD.md) |
+| [Circuit simulation](docs/CIRCUIT.md) | Circuits in ngspice: components, analyses, readings, the bench, safety, verification against closed forms |
 | [Route Explorer](docs/ROUTE-EXPLORER.md) | Routes on the terrain and in their card: providers, elevation, tiles, limits |
 | [Views of work](docs/WORK-VIEWS.md) | A plan, a chart, a test tally: what the host gives, how Aion draws it, the colours, limits |
 | [Profiles](docs/PROFILES.md) | Full, focus, learning, engineering: which tools each gives a conversation, how to switch, limits |
@@ -141,7 +144,8 @@ Arphic Public License; dictionary LGPL-3.0-or-later); simplified ↔ traditional
 (public domain) and © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors via Nominatim, Photon and
 OpenStreetMap's tiles. Routes: [Valhalla](https://github.com/valhalla/valhalla) on FOSSGIS e.V.'s public server.
 Elevation: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). Simulation, when installed by the user (not
-bundled): [Gmsh](https://gmsh.info) and [Elmer FEM](https://www.elmerfem.org) (CSC – IT Center for Science).
+bundled): [Gmsh](https://gmsh.info), [Elmer FEM](https://www.elmerfem.org) (CSC – IT Center for Science) and
+[ngspice](https://ngspice.sourceforge.io).
 
 ## Support the project
 

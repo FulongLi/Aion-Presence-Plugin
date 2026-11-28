@@ -28,6 +28,10 @@ document. Release-by-release changes are in [CHANGELOG.md](../CHANGELOG.md).
 "Explain a² + b² = c²."              → the figure looks at the equation, points at c² and explains with its hands
 ```
 
+- **Circuit simulation** (v0.13): with ngspice installed, a circuit described in words is simulated for real — a
+  transient, a frequency response, a sweep or an operating point — and shown as a plot with its readings (mean, RMS,
+  ripple, the −3 dB corner, a phase margin). Change a value and it runs again, saying what changed. "Simulate a 24 V to
+  12 V buck at 100 kHz", "Plot the filter's gain and phase", "What if L is 47 µH?" [CIRCUIT.md](CIRCUIT.md)
 - **Views of work** (v0.12): a **plan** whose steps tick off in place as the work goes on, **charts** drawn from real
   numbers (bar, line, or one whole's shares — with a legend, a hover read-out and a table of every value), and a test
   **tally** beside a result. "Show me the plan", "Chart the bundle sizes", "How did the tests go?"

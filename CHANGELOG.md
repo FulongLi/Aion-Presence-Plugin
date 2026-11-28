@@ -4,7 +4,39 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
-## [0.12.0] — Unreleased
+## [0.13.0] — Unreleased
+
+Circuit simulation with ngspice. Docs: [CIRCUIT.md](docs/CIRCUIT.md).
+
+### Added
+- **`simulate { action: "circuit" }`**: the host writes a circuit as data — resistors, capacitors, inductors and couplings,
+  sources (DC, AC, sine, pulse, piecewise), diodes, switches, MOSFETs, BJTs, op-amps, controlled sources — and one
+  analysis (`op`, `dc`, `ac`, `tran`); **ngspice** on the user's machine solves it. No new tool (+113 B of metadata).
+- **Readings**: time-weighted mean and RMS, extremes, peak-to-peak ripple and the repetition frequency of a transient;
+  the low-frequency level, a peak, the −3 dB corner and the 0 dB crossing with its phase margin of a response.
+- **A plot card**: panels by unit over one axis (gain and phase over a logarithmic axis), a legend, a read-out that
+  follows the pointer or the arrow keys across every panel, the readings in words, and the circuit as Aion understood it.
+- **The bench**: the last circuit is kept; `set: { "L1": "47 uH" }` changes it in place and the result carries the
+  readings before.
+- **Data, never netlist text**: Aion writes the netlist from checked ids and numbers only (no `.control`, `.include` or
+  `.lib`; values in plain exponent notation, with `M` read as mega before ngspice could read it as milli), starts ngspice
+  without a shell or start-up scripts in a directory of its own, and stops it at 60 s.
+- What cannot be solved is said: a node with no DC path (a warning on the result), a loop of ideal sources, no
+  convergence, no solver installed — never an estimate.
+- `tests/v013-circuit.test.ts` (9), `tests/v013-circuit-real.test.ts` (6, the real ngspice against closed forms; CI now
+  installs ngspice), `npm run smoke -- --only=circuit` (a buck converter and a Sallen–Key filter in the real renderer).
+
+### Changed
+- The Skill no longer says a circuit cannot be computed: circuits go to `simulate`; what no solver here covers
+  (magnetic and electric fields, flow, stress, transient heat) is still said plainly. A generated scene that asks for a
+  circuit simulation is pointed to `simulate`.
+- Tool metadata, Full: 58,953 B → 59,066 B.
+
+### Notes
+- Semiconductors and the op-amp are generic models; no vendor model files, raw SPICE or subcircuits. Not verified: a
+  real host session writing circuits from natural language; ngspice on macOS and Windows; versions other than 42.
+
+## [0.12.0] — 2026-11-28 (merged, #22)
 
 Views of work: a plan, a chart, a test tally. Docs: [WORK-VIEWS.md](docs/WORK-VIEWS.md).
 

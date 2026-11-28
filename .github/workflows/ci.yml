@@ -12,6 +12,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # v0.13: the circuit tests compare the real solver with closed forms (they skip where it is absent).
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ngspice
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test

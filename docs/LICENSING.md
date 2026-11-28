@@ -54,7 +54,7 @@ list, verbatim, into `plugins/aion-presence/THIRD-PARTY-NOTICES.md`, which is in
 
 | v0.7–v0.8 programs the user installs: FreeCAD (LGPL-2.0-or-later), Gmsh (GPL-2.0-or-later), Elmer FEM (GPL / LGPL) | run as separate programs, never bundled | their own | "not bundled" entries in THIRD-PARTY-NOTICES; [FREECAD.md](FREECAD.md), [SIMULATION.md](SIMULATION.md#licences) |
 
-**Programs Aion runs but does not distribute (v0.7, v0.8).** FreeCAD, Gmsh and Elmer are installed by the user and run
+**Programs Aion runs but does not distribute (v0.7, v0.8, v0.13).** FreeCAD, Gmsh, Elmer and (v0.13) ngspice (BSD) are installed by the user and run
 as independent processes: Aion writes input files (a worker script FreeCAD's own interpreter runs; generated `.geo` and
 `.sif` files), starts the programs with fixed arguments and reads their output files. Aion's code is not linked with
 them and contains none of their code; the plugin ships none of their files. On that reading, distributing Aion does

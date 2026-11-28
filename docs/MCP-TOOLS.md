@@ -336,3 +336,10 @@ No new tool: `show_artifact` gains the types `plan` (`steps`) and `chart` (`char
 `show_artifact` is now 3,344 B (was 2,178 B) and `show_result` 1,804 B (was 1,578 B). The target (60,000 B) holds with
 1,047 B to spare in Full: the next tool-metadata change needs room made first.
 
+## v0.13: circuits
+
+No new tool: `simulate` gains the action `circuit` (its description names it: +113 B). The circuit document is not in
+the tool's schema at all — `args` stays an open record, checked by `src/circuit/circuit.ts` and taught by the Skill's
+circuit reference — so a whole simulator costs 113 B of metadata. Full: **59,066 B** (target 60,000 B); engineering
+42,700 B; focus and learning unchanged (20,051 B, 56,940 B).
+

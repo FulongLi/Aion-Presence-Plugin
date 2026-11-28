@@ -115,6 +115,13 @@ For finite-element analyses of FreeCAD parts ("Run a DC current-density analysis
 installer from <https://www.elmerfem.org>. Or set `AION_ELMER` to Elmer's bin directory. Codex can check with
 "simulate status". Without them, everything else works. [docs/SIMULATION.md](docs/SIMULATION.md)
 
+## Circuit simulation: ngspice (optional, v0.13)
+
+For circuits ("Simulate this RC filter", "What is the ripple of this buck converter?"), Aion needs **ngspice**: macOS
+`brew install ngspice`; Debian/Ubuntu `sudo apt install ngspice`; Windows the package from
+<https://ngspice.sourceforge.io>; or set `AION_NGSPICE` to the program. It needs neither FreeCAD nor Elmer. Check with
+"simulate status". Without it, everything else works. [docs/CIRCUIT.md](docs/CIRCUIT.md)
+
 ## Offline teaching (v0.4.4)
 
 The Chinese Writing Pack (9,574 characters, 7.5 MB, `packs/chinese-writing`) installs with the plugin — nothing is

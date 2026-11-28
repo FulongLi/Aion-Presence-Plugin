@@ -1,6 +1,6 @@
 {
   "name": "aion-presence",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Aion is how your agent becomes visually present. The agent does the reasoning and the work; while Aion is open you meet it as one embodied presence: a living particle body that listens, reflects real activity, answers, and shows things as particles, maps, 3D objects or high-fidelity cards. No API key, no second model.",
   "author": {
     "name": "Spirit Connect",
