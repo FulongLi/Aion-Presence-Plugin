@@ -49,6 +49,24 @@ real MCP tools (`patch`, `undo`, `inspect`, … as well).
 After changing sources, run `npm run build` and commit the runtime (CI checks it; `npm run dev` leaves an unminified
 build behind).
 
+## The Skill and its references
+
+`plugins/aion-presence/skills/aion-presence/SKILL.md` is in Codex's context whenever the skill is active, so it is kept
+small (v0.9.3: 42 KB, was 59 KB; a test holds it under 44,000 B). What goes where:
+
+| In `SKILL.md` | In `references/<domain>.md` |
+| --- | --- |
+| Who Aion is, how to speak, opening, restraint, the Presentation Router | — |
+| For each domain: when it applies, the tool, **one first request** in the Visual Intent table | Follow-up requests, options, what each result carries |
+| Every **honesty rule** ("never invent a route", "only `simulate` results are fields", "not supported: …") | How to work (workflows, units, files), sources, teaching sequences |
+| "Read `references/<domain>.md` the first time" | |
+
+References: `routes`, `music`, `sound`, `writing`, `animations`, `storytelling`, `cards`, `models`, `freecad`,
+`simulation`, `scene-ir`, `scene-examples`. A first request must work from `SKILL.md` alone; a rule that must never be
+missed stays in `SKILL.md` even when its reference repeats it. `tests/skill.test.ts` checks the bound, that every
+reference is linked, that each domain's first request and honesty rules are in the main file, and that every request
+row in either place passes the tool's real schema; `plugin:validate` refuses an unlinked or missing reference.
+
 ## Environment
 
 `AION_PRESENCE_SURFACE=companion|embedded` (v0.6: companion is the default; embedded restores v0.5's choice where the host

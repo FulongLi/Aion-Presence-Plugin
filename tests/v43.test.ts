@@ -683,17 +683,19 @@ test("audio routing is unchanged: Codex's voice drives the speaking body, never 
 
 test("Storyteller Mode: portrait vs story, told in parts, grounded, the storyteller never the person", () => {
   const skill = discoverSkills().find(item => item.name === "aion-presence")!;
-  const body = skill.body;
+  // v0.9.3: the distinction and the rules that must never be missed are in the main file; how to tell is its reference.
+  const body = skill.body, telling = skill.references.find(item => item.file === "references/storytelling.md")!.text;
   assert.match(body, /## Storyteller Mode/);
   assert.match(body, /\*\*Portrait\*\* — the user wants to \*see\* someone/);
   assert.match(body, /\*\*Story\*\* — the user wants to \*explore a life\*/);
   assert.match(body, /Never deliver the whole biography in one reply/);
-  assert.match(body, /historical context, early life, formative experiences,\s+decisions, achievements, conflicts and setbacks, turning points, later life, legacy/);
-  assert.match(body, /Keep the thread: remember whose story it is/);
+  assert.match(telling, /historical context, early life, formative experiences,\s+decisions, achievements, conflicts and setbacks, turning points, later life, legacy/);
+  assert.match(telling, /Keep the thread: remember whose story it is/);
   assert.match(body, /never invent quotations, conversations, motives or events/);
-  assert.match(body, /what is documented, what is a reasonable interpretation, and what is uncertain/);
+  assert.match(telling, /what is documented, what is a reasonable interpretation, and what is uncertain/);
+  assert.match(body, /what is documented, what is interpretation and what\s+is uncertain/);
   assert.match(body, /You are the storyteller, not the person/);
-  assert.match(body, /imaginative reconstruction/);
+  assert.match(telling, /imaginative reconstruction/);
   assert.match(skill.description, /the story of a person's life/);
 });
 

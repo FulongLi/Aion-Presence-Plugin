@@ -296,7 +296,7 @@ test("v0.5.1 router: an abstract, symbolic, look-only scene with a few words sta
 test("v0.5.1 governance: docs link to files that exist; README stays short; versions agree; the license travels with the plugin", () => {
   const read = (path: string) => readFileSync(join(REPO, path), "utf8");
   const markdown = ["README.md", "CHANGELOG.md", "CLAUDE.md", "INSTALL.md", ...readdirSync(join(REPO, "docs")).filter(f => f.endsWith(".md")).map(f => `docs/${f}`),
-    ...["SKILL.md", "references/scene-ir.md", "references/scene-examples.md"].map(f => `plugins/aion-presence/skills/aion-presence/${f}`)];
+    ...["SKILL.md", ...readdirSync(join(REPO, "plugins/aion-presence/skills/aion-presence/references")).map(f => `references/${f}`)].map(f => `plugins/aion-presence/skills/aion-presence/${f}`)];
   for (const file of markdown) {
     for (const [, link] of read(file).matchAll(/\]\(([^)\s]+)\)/g)) {
       if (/^(https?:|mailto:|#)/.test(link)) continue;

@@ -11,6 +11,8 @@ import * as schemas from "../src/host/schemas";
 import { visualForms } from "../src/visual/forms";
 
 const skill = discoverSkills().find(item => item.name === "aion-presence")!;
+/** v0.9.3: the main file and the references it sends the agent to (the detail of each domain lives there). */
+const everything = [skill.body, ...skill.references.map(reference => reference.text)].join("\n");
 
 /** The input schema of each tool, as the MCP server registers it. */
 const INPUTS: Record<string, { safeParse(value: unknown): { success: boolean } }> = {
@@ -22,6 +24,8 @@ const INPUTS: Record<string, { safeParse(value: unknown): { success: boolean } }
   show_map: schemas.showMapInput, mark_map: schemas.markMapInput, set_colors: schemas.setColorsInput, plan_route: schemas.planRouteInput,
   control_interactive_card: schemas.controlInteractiveCardInput, show_interactive_card: schemas.showInteractiveCardInput,
   show_stroke_animation: schemas.showStrokeAnimationInput, play_animation: schemas.playAnimationInput, control_animation: schemas.controlAnimationInput,
+  // It takes no arguments (the rows with a note in brackets, such as "(a model on show)", are checked too since v0.9.3).
+  clear_presentation: { safeParse: value => ({ success: typeof value === "object" && value !== null && Object.keys(value).length === 0 }) },
 };
 
 test("the Aion Presence skill is discoverable with a trigger-oriented description", () => {
@@ -76,7 +80,10 @@ test("the skill states the canonical identity facts exactly", () => {
 });
 
 test("the skill only names tools and states that exist, and teaches every tool", () => {
-  const named = new Set([...skill.body.matchAll(/`([a-z]+(?:_[a-z_]+)?)`/g)].map(match => match[1]).filter(name => /^(?:show|set|open|clear|mark|play|plan|music|control|inspect|cad)_|^express$|^simulate$/.test(name)));
+  const toolsNamedIn = (text: string) => new Set([...text.matchAll(/`([a-z]+(?:_[a-z_]+)?)`/g)].map(match => match[1]).filter(name => /^(?:show|set|open|clear|mark|play|plan|music|control|inspect|cad)_|^express$|^simulate$/.test(name)));
+  // Every tool is taught in the main file itself (a reference only adds detail); the references name real tools too.
+  const named = toolsNamedIn(skill.body);
+  for (const name of toolsNamedIn(everything)) assert.ok((TOOL_NAMES as readonly string[]).includes(name) || (CAD_ACTIONS as readonly string[]).includes(name) || (SIM_ACTIONS as readonly string[]).includes(name), `${name} is a real tool, cad_model action or simulate action`);
   // v0.7: cad_model's actions (open_document, set_parameter…) look like tool names; they are real actions. v0.8: so do simulate's (set_material…).
   for (const name of named) assert.ok((TOOL_NAMES as readonly string[]).includes(name) || (CAD_ACTIONS as readonly string[]).includes(name) || (SIM_ACTIONS as readonly string[]).includes(name), `${name} is a real tool, cad_model or simulate action`);
   for (const name of TOOL_NAMES) assert.ok(named.has(name), `${name} is taught`);
@@ -112,7 +119,8 @@ test("onboarding examples are backed by real tools whose arguments pass the real
 });
 
 test("Visual Intent Policy: natural requests map to the right tool, with arguments the tool accepts", () => {
-  const rows = [...skill.body.matchAll(/^\| "([^"]+)" \| `([a-z_]+)` `(\{[^`]*\})` \|$/gm)].map(match => ({ say: match[1], tool: match[2], args: JSON.parse(match[3]) as Record<string, unknown> }));
+  // The first request of each domain is in the main file; its follow-ups are in the domain's reference.
+  const rows = [...everything.matchAll(/^\| "([^"]+)"(?: \([^)]*\))? \| `([a-z_]+)` `(\{[^`]*\})` \|$/gm)].map(match => ({ say: match[1], tool: match[2], args: JSON.parse(match[3]) as Record<string, unknown> }));
   const expected: [string, string][] = [
     ["What did Nikola Tesla look like?", "show_portrait"], ["Show me Nikola Tesla.", "show_portrait"],
     ["What is the terrain of the UK like?", "show_terrain"], ["Show me Scotland's topography.", "show_terrain"],
@@ -144,6 +152,7 @@ test("Visual Intent Policy: natural requests map to the right tool, with argumen
     assert.equal(row.tool, tool, say);
   }
   for (const row of rows) {
+    assert.ok(INPUTS[row.tool], `${row.tool} ("${row.say}") has an input schema to check against`);
     assert.equal(INPUTS[row.tool].safeParse(row.args).success, true, `${row.tool} ${JSON.stringify(row.args)}`);
     if (row.tool === "show_form") assert.ok(visualForms.lookup(String(row.args.form)), String(row.args.form));
   }
@@ -180,4 +189,46 @@ test("the skill teaches the Presentation Router with restraint", () => {
   assert.match(skill.body, /Never double-present by habit: the yin-yang, Orion or 42% are the body alone; a code diff is a card alone/);
   assert.match(skill.body, /Long\s+text never becomes particles, whatever is asked/);
   assert.match(skill.body, /`detail: true`/);
+});
+
+// ── v0.9.3: the main file stays small; each domain's detail is a reference read when the domain first comes up ──────
+
+test("v0.9.3 skill: the main file is bounded, links every reference, and keeps each domain's first call and honesty rules", () => {
+  // 59,042 B before v0.9.3 (as large as all the tool metadata); 42 KB after. Detail belongs in references/.
+  assert.ok(Buffer.byteLength(skill.body) <= 44_000, `SKILL.md body is ${Buffer.byteLength(skill.body)} B (bound 44,000 B): move detail into references/`);
+  const domains = ["routes", "music", "sound", "writing", "animations", "storytelling", "cards", "models", "freecad", "simulation", "scene-ir", "scene-examples"];
+  assert.deepEqual(skill.references.map(reference => reference.file).sort(), domains.map(name => `references/${name}.md`).sort());
+  for (const name of domains) assert.ok(skill.body.includes(`(references/${name}.md)`), `the main file sends the agent to references/${name}.md`);
+  // A first request works from the main file alone: the table still has one for every domain that moved.
+  const first: [string, string][] = [
+    ["Plan a cycling route from Glasgow to Edinburgh.", "plan_route"], ["I want to learn how to read music.", "music_lesson"], ["Play the C major scale.", "play_music"],
+    ["Show me the C major scale.", "show_music"], ["React to your own voice.", "set_audio_visualizer"], ["Teach me how to write the character for eternity.", "show_stroke_animation"],
+    ["Show a stick figure jumping over a box.", "play_animation"], ["Show me the fox.", "show_model"],
+  ];
+  for (const [say, tool] of first) assert.match(skill.body, new RegExp(`^\\| "${say.replace(/[.?]/g, "\\$&")}" \\| \`${tool}\` `, "m"), say);
+  // What must never depend on a reference having been read: the honesty rules.
+  for (const rule of [
+    /Never invent a route or its coordinates/, /Never say a route is safe/, /Music is always exact/, /Never invent a stroke order/,
+    /never invent a part\s+number, rating or dimension/, /Say only what FreeCAD confirmed/, /only `simulate` results are fields/, /\*\*Not supported\*\* \(say so instead of estimating\)/,
+    /\*\*ask\*\*; never guess where a terminal or a boundary goes/, /Never substitute\s+an animation for a result/, /Computation is not visualization/,
+    /Never claim Aion follows your voice or the music unless the result says so/, /Nothing is recorded, stored, sent or transcribed/,
+    /tell the user plainly that Aion does not have that model/, /Aion never downloads models/, /never invent quotations, conversations, motives or events/,
+    /You are the storyteller, not the person/, /Never supply joint\s+values or code/,
+  ]) assert.match(skill.body, rule);
+});
+
+test("v0.9.3 skill: the references hold what moved, word for word", () => {
+  const reference = (name: string) => skill.references.find(item => item.file === `references/${name}.md`)!.text;
+  assert.match(reference("routes"), /\*\*Follow-ups change the route on show\*\*/);
+  assert.match(reference("routes"), /`inspect_interactive_card` first — the\s+user's click is the selection/);
+  assert.match(reference("music"), /1 the staff · 2 clefs · 3 note names and pitch/);
+  assert.match(reference("sound"), /macOS asks once to allow System\s+Audio Recording for "Aion Audio Bridge"/);
+  assert.match(reference("writing"), /about 9,500 characters from the Chinese Writing Pack/);
+  assert.match(reference("writing"), /"repeat the\s+third stroke" → `repeat`, `stroke: 3`/);
+  assert.match(reference("animations"), /Stage\s+positions run from −1\.25 \(left\) to 1\.25 \(right\)/);
+  assert.match(reference("cards"), /offer `compare-no-rotation`/);
+  assert.match(reference("models"), /~\/\.aion-presence\/my-models\//);
+  assert.match(reference("freecad"), /## Working rules[\s\S]*\*\*"This part"\*\*[\s\S]*\*\*Files\*\*/);
+  assert.match(reference("simulation"), /## Working rules[\s\S]*\*\*Workflow\*\*[\s\S]*\*\*Before solving\*\*[\s\S]*A long solve keeps running/);
+  assert.match(reference("scene-ir"), /## Working rules[\s\S]*\*\*Change it, never rebuild it\*\*[\s\S]*\*\*Repair, at most three times\*\*/);
 });

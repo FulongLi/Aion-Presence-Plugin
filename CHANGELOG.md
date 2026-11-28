@@ -18,6 +18,13 @@ Room in the tool budget, and housekeeping. Docs: [MCP-TOOLS.md](docs/MCP-TOOLS.m
   `animation`, `cards`, `cad`, `sim`, `basics` — the largest 341 lines) over a shared tool context (`mcp/context.ts`). What a
   host receives (tools/list with its order, the resource, the instructions) is byte-identical before and after.
 
+- **The Skill is smaller: 59,042 B → 42,054 B.** `SKILL.md` keeps who Aion is, each domain's trigger, one first request
+  and every honesty rule; the detail of routes, music, sound, writing, animations, storytelling, interactive cards and
+  the model library moved, word for word, into `references/` (eight new files), and the how-to-work rules of FreeCAD,
+  simulation and generated scenes into their existing references. Nothing was dropped: every line of the old file is
+  in the main file or a reference. Tests bound the main file (44,000 B) and check the split; `plugin:validate` refuses
+  an unlinked or missing reference. [DEVELOPMENT.md](docs/DEVELOPMENT.md#the-skill-and-its-references)
+
 ### Removed
 - `show_visual_form`, the v0.1 name of `show_form` (identical behaviour; nothing has taught it since v0.2).
 
@@ -28,7 +35,8 @@ Room in the tool budget, and housekeeping. Docs: [MCP-TOOLS.md](docs/MCP-TOOLS.m
 
 ### Notes
 - Not verified against a real Codex session: that Codex chooses `show_glyph` from natural language as it chose the four
-  tools. The Skill and the unit tests cover the mapping; a real-Codex run needs the owner's account.
+  tools, and that it reads a domain's reference when the domain first comes up (as it has for FreeCAD, simulation and
+  scenes since v0.5.1). The Skill and the unit tests cover the mapping; a real-Codex run needs the owner's account.
 
 ## [0.9.2] — Unreleased (in review)
 

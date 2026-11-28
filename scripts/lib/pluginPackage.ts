@@ -27,7 +27,7 @@ export const RUNTIME_FILES = ["runtime/aion-mcp.mjs", "runtime/aion-hook.mjs", "
 
 export interface Issue { level: "error" | "warning"; where: string; message: string }
 
-export interface SkillInfo { dir: string; name: string; description: string; body: string }
+export interface SkillInfo { dir: string; name: string; description: string; body: string; references: { file: string; text: string }[] }
 
 const readJson = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -66,7 +66,12 @@ export function discoverSkills(root = PLUGIN_ROOT): SkillInfo[] {
     const file = join(skillsDir, entry.name, "SKILL.md");
     if (!existsSync(file) || !statSync(file).isFile()) continue;
     const parsed = parseFrontmatter(readFileSync(file, "utf8"));
-    skills.push({ dir: entry.name, name: parsed?.data.name ?? "", description: parsed?.data.description ?? "", body: parsed?.body ?? "" });
+    // references/*.md: the detail the skill tells the agent to read when a domain first comes up.
+    const referencesDir = join(skillsDir, entry.name, "references");
+    const references = existsSync(referencesDir)
+      ? readdirSync(referencesDir).filter(name => name.endsWith(".md")).sort().map(name => ({ file: `references/${name}`, text: readFileSync(join(referencesDir, name), "utf8") }))
+      : [];
+    skills.push({ dir: entry.name, name: parsed?.data.name ?? "", description: parsed?.data.description ?? "", body: parsed?.body ?? "", references });
   }
   return skills;
 }
@@ -160,6 +165,10 @@ export function validatePluginPackage(options: { root?: string; marketplace?: st
     if (skill.name !== skill.dir) error(where, `name "${skill.name}" must match its directory "${skill.dir}"`);
     if (!skill.description || skill.description.length > 1024) error(where, "description is required (max 1024 characters)");
     if (!skill.body.trim()) error(where, "has no instructions");
+    // A reference nobody is told to read is never read; a link to one that is missing sends the agent nowhere.
+    const linked = new Set([skill.body, ...skill.references.map(reference => reference.text)].flatMap(text => [...text.matchAll(/\]\((?:references\/)?([\w-]+\.md)\)/g)].map(match => `references/${match[1]}`)));
+    for (const reference of skill.references) if (!linked.has(reference.file)) error(where, `${reference.file} is not linked from the skill`);
+    for (const [, file] of skill.body.matchAll(/\]\((references\/[\w-]+\.md)\)/g)) if (!skill.references.some(reference => reference.file === file)) error(where, `links to ${file}, which does not exist`);
   }
 
   // hooks/hooks.json (Codex's default hook location)

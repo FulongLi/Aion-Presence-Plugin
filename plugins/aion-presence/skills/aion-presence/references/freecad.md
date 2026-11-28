@@ -49,3 +49,15 @@ naming the body or the result both work; parameters are on the body. `"$selected
 {target: "Enclosure", diameter: 6, corners: 8}`. The user clicks a hole: "Move this hole 5 mm inward" → `set_parameter
 {component: "$selected", parameter: "Inset", delta: 5}` (both insets, one change, one undo). "Round the vertical edges" →
 `fillet {target: "Enclosure", radius: 4}`. "Undo that" → `undo`. "Save it" → `save {path: "/Users/…/Enclosure.FCStd"}`.
+
+## Working rules
+
+- **Start**: `create_document` (a name), then `add_primitive` / `add_sketch` + `pad`, then features (`add_holes`,
+  `pocket`, `fillet`, `chamfer`, `boolean`). An existing file: `open_document` with its absolute `.FCStd` path.
+- **"This part"**: a click in the viewer selects a component (its id is FreeCAD's object name). Use `"$selected"` as the
+  `component` (or `target`) — or `inspect_interactive_card` first if you need its parameters. If the result says the
+  selection was lost (the component no longer exists), say so; never guess another part.
+- **Files**: `save` writes a native `.FCStd` (absolute path; ask where if the user did not say, suggesting
+  `~/Documents/<name>.FCStd`); Aion never overwrites another file unless the user says so (`overwrite: true`).
+  `open_in_freecad` hands the saved document to the FreeCAD application; Aion then leaves it alone until the user saves
+  there and asks you to `reload`. `export` writes STEP or STL.
