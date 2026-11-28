@@ -172,6 +172,7 @@ try {
   if (section("v45")) { for (const renderer of ["auto", "canvas"] as const) await v45(renderer); await cardFallback(); }
   if (section("v05")) for (const renderer of ["auto", "canvas"] as const) await v05(renderer);
   if (section("terrain") && !offline) for (const renderer of ["auto", "canvas"] as const) await terrain(renderer);
+  if (section("work")) await work();
   if (section("welcome")) await welcome();
   if (section("cad")) await cad();
   if (section("sim")) await sim();
@@ -1663,6 +1664,69 @@ function fakeSpeech(mode: string) {
   Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
   window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; this.voice = null; this.lang = ""; this.rate = 1; this.pitch = 1; this.volume = 1; } };
 })();`;
+}
+
+/** v0.12: the views of work — a test tally, a plan that updates in place, and charts drawn from checked data. */
+async function work() {
+  console.log("v0.12: views of work (a tally, a plan, charts) in the real renderer");
+  const { page, errors } = await open(browser, "&mic=0", { width: 1280, height: 800 });
+  hub.apply({ type: "body", body: "sphere" });
+  await page.addStyleTag({ content: "#debug { display: none !important; }" });
+  await pause(1_500);
+  const card = (expr: string) => page.evaluate(`(() => { const card = document.querySelector("#card"); ${expr} })()`);
+  const shown = async (name: string, content: PresentationContent) => {
+    hub.apply({ type: "present", content, hold: 30 });
+    const formed = await until(page, state => state.card === "shown" && state.route === "card");
+    check(formed.card === "shown" && formed.route === "card", `${name}: a card beside the living body`);
+    await pause(1_600);
+    await page.screenshot({ path: join(OUT, `v012-${name}.png`) });
+  };
+  await shown("tally", { kind: "result", title: "Tests", summary: "461 of 470 tests passed", status: "partial", details: ["2 failures in tests/route.test.ts", "Build successful"], tally: { passed: 461, failed: 2, skipped: 7 } });
+  const tally = await card(`return { parts: [...card.querySelectorAll(".tally-part")].map(p => [p.className.replace("tally-part ", ""), Math.round(p.getBoundingClientRect().width)]), words: card.querySelector(".tally-words").textContent, label: card.querySelector(".tally-bar").getAttribute("aria-label") };`) as { parts: [string, number][]; words: string; label: string };
+  check(tally.parts.map(part => part[0]).join() === "passed,failed,skipped" && tally.parts[0][1] > tally.parts[2][1] && tally.parts[1][1] >= 3, `the tally bar: ${tally.parts.map(part => `${part[0]} ${part[1]}px`).join(", ")} (the smallest part is still visible)`);
+  check(/461 passed/.test(tally.words) && /2 failed/.test(tally.words) && /7 skipped/.test(tally.words) && tally.label === "461 passed, 2 failed, 7 skipped", `the same counts in words: "${tally.words.trim()}"`);
+
+  const steps = (active: number, failed = -1): PresentationContent => ({ kind: "artifact", type: "plan", title: "Add route caching", steps: ["Read the route planner", "Add the cache and its key", "Invalidate on a new profile", "Write the tests", "Run the suite"].map((text, i) => ({ text, status: i === failed ? "failed" as const : i < active ? "done" as const : i === active ? "active" as const : "pending" as const })) });
+  await shown("plan", steps(1));
+  const plan = await card(`return { progress: card.querySelector(".plan-progress").textContent, states: [...card.querySelectorAll(".plan-step")].map(s => s.className.replace("plan-step ", "")), current: card.querySelector("[aria-current=step] .plan-text")?.textContent, words: [...card.querySelectorAll(".plan-state")].map(s => s.textContent) };`) as { progress: string; states: string[]; current: string; words: string[] };
+  check(plan.progress === "1 of 5 done" && plan.states.join() === "done,active,pending,pending,pending" && plan.current === "Add the cache and its key", `the plan: ${plan.progress}, in hand "${plan.current}"`);
+  check(plan.words.join() === "done,in progress,to do,to do,to do", "every state has its word, not only a colour");
+  const before = await card(`card.dataset.probe = "kept"; return card.getBoundingClientRect().left;`) as number;
+  hub.apply({ type: "present", content: steps(3, 2), hold: 30 });
+  await pause(1_200);
+  const updated = await card(`return { progress: card.querySelector(".plan-progress").textContent, states: [...card.querySelectorAll(".plan-step")].map(s => s.className.replace("plan-step ", "")), left: card.getBoundingClientRect().left, kept: card.dataset.probe, visible: getComputedStyle(card).opacity };`) as { progress: string; states: string[]; left: number; kept: string; visible: string };
+  check(updated.progress === "2 of 5 done · 1 failed" && updated.states.join() === "done,done,failed,active,pending", `shown again, it updates: ${updated.progress}`);
+  check(updated.kept === "kept" && Math.abs(updated.left - before) < 1 && Number(updated.visible) > 0.95, "in place: the same card, where it was, never faded out");
+  await page.screenshot({ path: join(OUT, "v012-plan-updated.png") });
+
+  await shown("chart-bar", { kind: "artifact", type: "chart", title: "Bundle size by entry", chart: { kind: "bar", labels: ["presence.html", "aion-mcp", "aion-sim", "aion-hook"], series: [{ name: "v0.11", values: [3606, 2003, 506, 2] }, { name: "v0.12", values: [3640, 2019, 506, 2] }], unit: "KB" } });
+  const bar = await card(`const bars = [...card.querySelectorAll(".chart-bar")]; const rect = b => b.getBoundingClientRect(); const plot = rect(card.querySelector("svg.chart-plot")); return { bars: bars.length, widest: Math.max(...bars.map(b => rect(b).width)), inside: bars.every(b => rect(b).left >= plot.left - 1 && rect(b).right <= plot.right + 1), legend: [...card.querySelectorAll(".chart-legend .chart-name")].map(n => n.textContent), ticks: [...card.querySelectorAll(".chart-tick")].map(t => t.textContent), unit: card.querySelector(".chart-unit")?.textContent, values: [...card.querySelectorAll(".chart-value")].map(v => v.textContent), wide: card.classList.contains("wide"), colours: [...new Set(bars.map(b => getComputedStyle(b).fill))] };`) as { bars: number; widest: number; inside: boolean; legend: string[]; ticks: string[]; unit: string; values: string[]; wide: boolean; colours: string[] };
+  check(bar.bars === 8 && bar.inside && bar.widest <= 24.5, `bars: ${bar.bars} drawn, none wider than 24 px (${bar.widest.toFixed(1)}), all inside the plot`);
+  check(bar.legend.join() === "v0.11,v0.12" && bar.colours.length === 2, `two series, two colours, a legend that names them (${bar.legend.join(", ")})`);
+  check(bar.ticks.includes("0") && bar.ticks.includes("4,000") && bar.unit === "KB" && bar.values.length === 0, `a scale from zero in clean steps (${bar.ticks.filter(t => /^[\d,]+$/.test(t)).join(" · ")} ${bar.unit}); with two series no figure is printed on the bars (they would collide)`);
+  const plotBox = await page.locator("#card svg.chart-plot").boundingBox();
+  await page.mouse.move(plotBox!.x + plotBox!.width * 0.42, plotBox!.y + plotBox!.height * 0.5);
+  await pause(250);
+  const tip = await card(`const tip = card.querySelector(".chart-tip"); return { hidden: tip.hidden, text: tip.textContent, dim: card.querySelectorAll(".chart-bar.dim").length };`) as { hidden: boolean; text: string; dim: number };
+  check(!tip.hidden && /aion-mcp/.test(tip.text) && /2,003 KB/.test(tip.text) && /2,019 KB/.test(tip.text) && tip.dim > 0, `hover reads a whole slot: "${tip.text.replace(/\s+/g, " ").trim()}"`);
+  await page.screenshot({ path: join(OUT, "v012-chart-bar-hover.png") });
+  await page.mouse.move(10, 10);
+  await page.locator("#card .chart-toggle").click();
+  const table = await card(`return [...card.querySelectorAll(".chart-table tr")].map(r => [...r.children].map(c => c.textContent).join(" | "));`) as string[];
+  check(table.length === 5 && table[0] === " | v0.11 | v0.12" && table[2] === "aion-mcp | 2,003 KB | 2,019 KB", `the table says every value: "${table[2]}"`);
+
+  await shown("chart-line", { kind: "artifact", type: "chart", title: "Frame time while a model forms", chart: { kind: "line", labels: Array.from({ length: 24 }, (_, i) => `${i * 50} ms`), series: [{ name: "WebGPU", values: [8.3, 8.4, 9.1, 11.8, 14.2, 15.9, 16.4, 16.1, 15.2, 13.8, 12.1, 10.9, 9.9, 9.2, 8.8, 8.6, 8.5, 8.4, 8.4, 8.3, 8.3, 8.3, 8.3, 8.3] }, { name: "Canvas", values: [16.6, 16.9, 19.8, 24.5, 29.3, 31.8, 33.1, 32.6, 30.2, 27.4, 24.8, 22.1, 20.3, 18.9, 17.9, 17.3, 17, 16.8, 16.7, 16.7, 16.6, 16.6, 16.6, 16.6] }], unit: "ms" } });
+  const line = await card(`const rect = e => e.getBoundingClientRect(); const xs = [...card.querySelectorAll("svg.chart-plot text.chart-tick")].filter(t => /ms$/.test(t.textContent)).map(rect).sort((a, b) => a.left - b.left); return { lines: card.querySelectorAll(".chart-line").length, labels: xs.length, overlap: xs.some((r, i) => i > 0 && r.left < xs[i - 1].right + 2), stroke: getComputedStyle(card.querySelector(".chart-line")).strokeWidth, ends: [...card.querySelectorAll(".chart-value")].map(v => v.textContent) };`) as { lines: number; labels: number; overlap: boolean; stroke: string; ends: string[] };
+  check(line.lines === 2 && line.stroke === "2px" && line.ends.join() === "8.3,16.6", `two 2 px lines, each end labelled (${line.ends.join(", ")})`);
+  check(line.labels >= 3 && line.labels < 24 && !line.overlap, `${line.labels} of 24 x labels are printed, none touching`);
+
+  await shown("chart-share", { kind: "artifact", type: "chart", title: "Where the tool budget goes", chart: { kind: "share", labels: ["Core", "Geography", "Music", "Cards", "Animation", "Other"], series: [{ name: "Bytes", values: [19600, 7700, 9000, 5200, 7900, 8100] }] } });
+  const share = await card(`const rect = e => e.getBoundingClientRect(); const parts = [...card.querySelectorAll(".chart-part")]; return { parts: parts.length, height: Math.round(rect(parts[0]).height), printed: parts.map(p => p.textContent), clipped: parts.some(p => p.scrollWidth > p.clientWidth + 1), gaps: parts.slice(1).map((p, i) => Math.round(rect(p).left - rect(parts[i]).right)), legend: [...card.querySelectorAll(".chart-legend li")].map(li => li.textContent), total: Math.round(rect(parts.at(-1)).right - rect(parts[0]).left), bar: Math.round(rect(card.querySelector(".chart-share")).width) };`) as { parts: number; height: number; printed: string[]; clipped: boolean; gaps: number[]; legend: string[]; total: number; bar: number };
+  check(share.parts === 6 && share.height === 28 && share.gaps.every(gap => gap === 2) && Math.abs(share.total - share.bar) <= 1, `one whole in ${share.parts} parts, 28 px tall, 2 px of surface between them, filling the bar`);
+  check(!share.clipped && share.printed[0] === "34%" && share.legend.length === 6 && /Core/.test(share.legend[0]), `shares are printed where they fit (${share.printed.filter(Boolean).join(" ")}) and never clipped; the legend names all six`);
+  check(errors.filter(error => !/popErrorScope/.test(error)).length === 0, `no page errors from the cards${errors.some(error => /popErrorScope/.test(error)) ? " (WebGPU's own, of this machine, aside)" : ""}`);
+  hub.apply({ type: "clear" });
+  await page.context().close();
 }
 
 async function welcome() {

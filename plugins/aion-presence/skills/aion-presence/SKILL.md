@@ -446,8 +446,7 @@ filter `ALL_TOOLS` for `aion_presence` (or use `tools.tool_search` where it exis
 named `mcp__plugin_aion-presence_aion-presence__<tool>` and may be loaded on demand — search for the tool by name. Call it
 by its full name. If it is not there either, it is not available in this conversation: say so in one sentence and never pass off another visual
 (a map, a generated landscape) as the one asked for. A conversation keeps the tool list it started with, so after Aion
-is updated a new conversation (or restarting the host) picks up its tools; under Codex, `npm run codex:tools` in the Aion
-repository shows how many Aion tools a new conversation gets.
+is updated a new conversation (or restarting the host) picks up its tools.
 
 ## Sound
 
@@ -508,7 +507,9 @@ A short `label` (e.g. "Running the test suite") is optional. Never put logs, pat
 
 | Situation | Tool |
 | --- | --- |
-| Tests, a build or a task finished | `show_result` with a title, a one-line summary, `status` and ≤ 8 short details |
+| Tests, a build or a task finished | `show_result` with a title, a one-line summary, `status` and ≤ 8 short details; a test run's counts as `tally` |
+| A task of several steps the user is following | `show_artifact` `type: "plan"` with `steps`; show it again (same title) as steps finish |
+| Numbers you really have, easier seen than read | `show_artifact` `type: "chart"` (bar, line or share) — never estimates |
 | A single figure or word matters ("48/48", "Done") | `show_text` (≤ 16 plain characters become the body itself) |
 | Explaining a formula or key phrase | `show_text` with `emphasis` on the term (e.g. "c²" in "a² + b² = c²"): a card; as the figure, Aion points at the term and explains it |
 | You generated or found an image, screenshot or diagram | `show_image` with its absolute local path as `source` (a card by default) |
@@ -522,7 +523,7 @@ Example after a successful change:
   "details": ["8 files changed", "Build successful"] }
 ```
 
-Keep presentations concise. Never dump terminal output, whole files or long explanations into Aion: the details
+Plans, charts and tallies: [references/work.md](references/work.md). Keep presentations concise. Never dump terminal output, whole files or long explanations into Aion: the details
 belong in your reply. Presentations end by themselves (a new prompt retires old cards); use `clear_presentation`
 only when the user asks or the content became wrong.
 

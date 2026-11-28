@@ -7,6 +7,7 @@ import { highlight, renderScore, type RenderedScore } from "./music/notation";
 import { MUSIC_CONCEPTS } from "../music/glossary";
 import { sequenceFor } from "../animation/control";
 import { buildStrokeCard, type StrokeCard } from "./strokeCard";
+import { buildChart, buildPlan, buildTally } from "./chart";
 
 /**
  * A card: information Aion presents beside its body when exactness or recognizability matters (the CARD and
@@ -65,6 +66,7 @@ export async function buildCard(presentation: Presentation, sources: CardSources
       }
       summary.append(presentation.summary);
       root.append(summary);
+      if (presentation.tally) root.append(buildTally(presentation.tally));
       if (presentation.details.length) {
         const list = el("ul");
         for (const detail of presentation.details) list.append(el("li", undefined, detail));
@@ -161,6 +163,11 @@ export async function buildCard(presentation: Presentation, sources: CardSources
         if (presentation.language) root.append(el("div", "lang", presentation.language));
       } else if (presentation.type === "text" && presentation.content) {
         root.append(el("p", "prose", presentation.content));
+      } else if (presentation.type === "plan" && presentation.steps) {
+        root.append(buildPlan(presentation.steps));
+      } else if (presentation.type === "chart" && presentation.chart) {
+        wide = presentation.chart.kind !== "share";
+        root.append(buildChart(presentation.chart));
       } else if (presentation.type === "list" && presentation.items) {
         const list = el("ul");
         for (const item of presentation.items) list.append(el("li", undefined, item));

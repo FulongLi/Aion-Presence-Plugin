@@ -1,10 +1,35 @@
 # Changelog
 
 All notable changes to Aion Presence. Dates are when the change reached the repository's default line of development
-(the merge date of its pull request). Only **v0.4.5** is a tagged GitHub release; the other versions were merged as
-development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
+(the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
+merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
-## [0.11.0] — Unreleased (in review)
+## [0.12.0] — Unreleased
+
+Views of work: a plan, a chart, a test tally. Docs: [WORK-VIEWS.md](docs/WORK-VIEWS.md).
+
+### Added
+- **A plan** (`show_artifact` `type: "plan"`, `steps`): where a longer task stands, each step with a mark and its word;
+  shown again with the same title it updates in place — the card stays, the body does not turn to it again.
+- **Charts** (`show_artifact` `type: "chart"`, `chart`): `bar`, `line` or `share` (one whole in up to six parts), drawn by
+  Aion from numbers and labels — never markup. Scales in clean steps, thin marks, a legend for several series, a hover
+  and keyboard read-out, and a table of every value. A chart is checked in the tool and again in the hub; a refusal
+  says what to fix. No pie, no second axis.
+- **A test tally** (`show_result` with `tally`): passed, failed and skipped as a thin bar and in words.
+- Colours checked as a set on the card's own surface (colour-vision deficiency, contrast); states never by colour alone.
+- Skill: three rows under *Presenting work* and `references/work.md` — a chart is only of numbers the host really has.
+- `tests/v012-work.test.ts` (9) and `npm run smoke -- --only=work` (the five cards in the real renderer).
+
+### Changed
+- Tool metadata, Full: 57,561 B → **58,953 B** (`show_artifact` +1,166 B, `show_result` +226 B); no new tool. The work
+  views are core tools: Focus is 20,051 B.
+- The changelog's headings say where each version stands (merged, and by which pull request).
+
+### Notes
+- Not verified in a real Codex or Claude Code session: when the host reaches for a plan or a chart.
+- Cards only (the particle body does not form a chart); no stacked bars, logarithmic scales or true time axes.
+
+## [0.11.0] — 2026-11-28 (merged, #21)
 
 Aion no longer assumes its host is Codex; a Claude Code package (preview). Docs:
 [HOST.md](docs/HOST.md#v011-hosts-other-than-codex--claude-code-preview).
@@ -39,7 +64,7 @@ Aion no longer assumes its host is Codex; a Claude Code package (preview). Docs:
   remedy, are in HOST.md. There is no interrupt signal and no host voice there.
 - Under Codex, the tool list is unchanged apart from two descriptions' wording; the budget is 57,561 B (Full; 89 B less).
 
-## [0.10.0] — Unreleased (in review)
+## [0.10.0] — 2026-11-28 (merged, #21)
 
 Profiles: one Aion, set up for where it is used. Docs: [PROFILES.md](docs/PROFILES.md).
 
@@ -64,7 +89,7 @@ Profiles: one Aion, set up for where it is used. Docs: [PROFILES.md](docs/PROFIL
 - A profile is not a safety boundary, and the window's first-run welcome is not yet profile-aware (see the limits in
   PROFILES.md). Not verified against a real Codex session.
 
-## [0.9.3] — Unreleased (in review)
+## [0.9.3] — 2026-11-28 (merged, #20)
 
 Room in the tool budget, and housekeeping. Docs: [MCP-TOOLS.md](docs/MCP-TOOLS.md#v093-room-in-the-budget).
 
@@ -98,7 +123,7 @@ Room in the tool budget, and housekeeping. Docs: [MCP-TOOLS.md](docs/MCP-TOOLS.m
   tools, and that it reads a domain's reference when the domain first comes up (as it has for FreeCAD, simulation and
   scenes since v0.5.1). The Skill and the unit tests cover the mapping; a real-Codex run needs the owner's account.
 
-## [0.9.2] — Unreleased (in review)
+## [0.9.2] — 2026-11-12 (merged, #19)
 
 The user's own models folder. Docs: [MODEL-LIBRARY.md](docs/MODEL-LIBRARY.md#the-users-own-models-folder-v092).
 
@@ -117,7 +142,7 @@ The user's own models folder. Docs: [MODEL-LIBRARY.md](docs/MODEL-LIBRARY.md#the
 - Koromon and Agumon (third-party designs) stay out of the repository; on the owner's machine they now live in the
   models folder, so every install finds them.
 
-## [0.9.1] — Unreleased (in review)
+## [0.9.1] — 2026-11-12 (merged, #19)
 
 Full particle bounds and non-humanoid animation. Report: [docs/v0.9.1/REPORT.md](docs/v0.9.1/REPORT.md).
 
@@ -141,7 +166,7 @@ Full particle bounds and non-humanoid animation. Report: [docs/v0.9.1/REPORT.md]
 - `tests/v091-animation.test.ts` (8): the bundle regression, morph targets, attachment without tearing and seamless loops
   for a soft body and a tailed biped, leg IK, Lumen's clip, clip control.
 
-## [0.9.0] — Unreleased (in review)
+## [0.9.0] — 2026-11-08 (merged, #18)
 
 The 3D Particle Model Library: Aion converts external 3D models into its own particles and becomes them — formed out of
 the sphere, in the model's colours or Aion's silver, morphing from one model straight into the next, with the model's own

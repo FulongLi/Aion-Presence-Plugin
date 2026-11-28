@@ -1,3 +1,4 @@
+import { planProgress, type ChartSpec, type PlanStep, type Tally } from "./chart";
 import { IMAGE_FITS, PORTRAIT_STYLES, portraitStyleFor, SYMBOL_NAMES, TERRAIN_STYLES, type ImageFit, type PortraitStyle, type SymbolName, type TerrainStyle } from "../visual/types";
 import type { Scene3D } from "../visual/scene3d/types";
 import type { MusicHighlight, MusicScore } from "../music/notation/score";
@@ -25,7 +26,7 @@ export { GLYPH_TEXT_MAX, isGlyphText } from "./presentationRouter";
 export const RESULT_STATUSES = ["success", "failure", "partial", "info"] as const;
 export type ResultStatus = typeof RESULT_STATUSES[number];
 
-export const ARTIFACT_TYPES = ["text", "code", "list", "changes", "svg", "image"] as const;
+export const ARTIFACT_TYPES = ["text", "code", "list", "changes", "svg", "image", "plan", "chart"] as const;
 export type ArtifactType = typeof ARTIFACT_TYPES[number];
 
 export const IMAGE_MODES = ["particles", "framed"] as const;
@@ -87,7 +88,7 @@ export type PresentationContent =
   | { kind: "form"; form: string; variant?: string; label: string }
   /** `emphasis`: one term of the text the card highlights (and the figure points at), e.g. "c²" in "a² + b² = c²". */
   | { kind: "text"; text: string; title?: string; emphasis?: string }
-  | { kind: "result"; title: string; summary: string; status: ResultStatus; details: string[] }
+  | { kind: "result"; title: string; summary: string; status: ResultStatus; details: string[]; /** v0.12: how a test run came out, drawn as a thin bar beside the words. */ tally?: Tally }
   /**
    * `fit`: how the body frames it (a portrait's head-and-shoulders band, an object, a map, a logo). `credit`: where
    * a looked-up picture came from. `width`/`height`: the original picture's size (the card shows the original,
@@ -128,7 +129,8 @@ export type PresentationContent =
    * play button plays it.
    */
   | { kind: "music"; title: string; score: MusicScore; highlight?: MusicHighlight[]; caption?: string; symbol?: string; lesson?: MusicLessonRef; tempo?: number }
-  | { kind: "artifact"; type: ArtifactType; title: string; content?: string; language?: string; media?: MediaRef; items?: string[]; changes?: FileChange[] }
+  /** v0.12: `steps` — a plan and where it stands; `chart` — data Aion draws (src/core/chart.ts). */
+  | { kind: "artifact"; type: ArtifactType; title: string; content?: string; language?: string; media?: MediaRef; items?: string[]; changes?: FileChange[]; steps?: PlanStep[]; chart?: ChartSpec }
   /**
    * A symbol, word or name written stroke by stroke (v0.4.3; v0.4.4 words and the Chinese Writing Pack). `source` is
    * everything needed to compose it (animation/stroke/compose.ts) — curated symbols by id, Chinese characters with their
@@ -334,7 +336,8 @@ export function describePresentation(presentation: PresentationContent): string 
     case "scene": return `3D: ${presentation.label}`;
     case "model": return `model: ${presentation.label} (${presentation.colors === "original" ? "original colours" : "Aion silver"}${presentation.playing && presentation.animation ? `, ${presentation.animation}` : ""})`;
     case "music": return `music: ${presentation.title}${presentation.lesson ? ` (lesson ${presentation.lesson.id}, step ${presentation.lesson.step}/${presentation.lesson.steps})` : ""}`;
-    case "artifact": return `${presentation.type} artifact: ${presentation.title}`;
+    case "artifact": return presentation.type === "plan" && presentation.steps ? `plan: ${presentation.title} (${planProgress(presentation.steps)})`
+      : presentation.type === "chart" && presentation.chart ? `${presentation.chart.kind} chart: ${presentation.title}` : `${presentation.type} artifact: ${presentation.title}`;
     case "writing": return `writing: ${presentation.label}`;
     case "animation": return `animation: ${presentation.label}`;
     case "interactive": return `interactive card: ${presentation.title}`;

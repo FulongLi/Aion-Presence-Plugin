@@ -53,7 +53,7 @@ test("v0.10 profiles: a conversation is given exactly its profile's tools; Full 
       const codex = codexExposureReport(tools, aion.client.getInstructions() ?? "");
       assert.ok(codex.ok && codex.total <= CODEX_PLUGIN_TARGET.total, `${id}: ${codex.total} B`);
       assert.equal(codex.hidden.length, 0);
-      if (id === "focus") assert.ok(codex.total < 20_000, `Focus is a third of Full (${codex.total} B)`);
+      if (id === "focus") assert.ok(codex.total < 21_000, `Focus is about a third of Full (${codex.total} B; v0.12's work views are core tools)`);
     } finally { await aion.close(); }
   }
 });
