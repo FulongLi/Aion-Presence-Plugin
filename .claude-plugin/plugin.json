@@ -1,0 +1,51 @@
+{
+  "name": "aion-presence",
+  "version": "0.11.0",
+  "description": "Aion is how your agent becomes visually present. The agent does the reasoning and the work; while Aion is open you meet it as one embodied presence: a living particle body that listens, reflects real activity, answers, and shows things as particles, maps, 3D objects or high-fidelity cards. No API key, no second model.",
+  "author": {
+    "name": "Spirit Connect",
+    "url": "https://github.com/FulongLi"
+  },
+  "homepage": "https://github.com/FulongLi/Aion-Presence-Plugin",
+  "repository": "https://github.com/FulongLi/Aion-Presence-Plugin",
+  "license": "SEE LICENSE IN LICENSE",
+  "keywords": [
+    "aion",
+    "presence",
+    "embodiment",
+    "visualization",
+    "particles",
+    "mcp"
+  ],
+  "network": {
+    "hosts": [
+      "*.wikipedia.org",
+      "commons.wikimedia.org",
+      "www.wikidata.org",
+      "upload.wikimedia.org",
+      "thumb.wikimedia.org",
+      "api.openverse.org",
+      "nominatim.openstreetmap.org",
+      "photon.komoot.io",
+      "s3.amazonaws.com",
+      "valhalla1.openstreetmap.de",
+      "api.openrouteservice.org",
+      "tile.openstreetmap.org",
+      "api.search.brave.com",
+      "imgs.search.brave.com"
+    ]
+  },
+  "skills": "./plugins/aion-presence/skills",
+  "hooks": "./plugins/aion-presence/hooks/claude-code.json",
+  "mcpServers": {
+    "aion-presence": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/plugins/aion-presence/runtime/aion-mcp.mjs"
+      ],
+      "env": {
+        "AION_HOST": "claude-code"
+      }
+    }
+  }
+}

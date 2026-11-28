@@ -1667,7 +1667,7 @@ function fakeSpeech(mode: string) {
 
 async function welcome() {
   console.log("v0.7: spoken first-run welcome (a stand-in synthesizer in the real renderer)");
-  const fresh = async (mode: string, locale = "en-US") => {
+  const fresh = async (mode: string, locale = "en-US", query = "") => {
     const dir = mkdtempSync(join(tmpdir(), "aion-welcome-"));
     const own = new PresenceHub({ home: dir, port: 0, page: () => readFileSync(pagePath, "utf8"), bridge: { locate: () => null } });
     await own.start();
@@ -1676,7 +1676,7 @@ async function welcome() {
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.goto(`${own.surfaceUrl}&debug=1&mic=0`);
+    await page.goto(`${own.surfaceUrl}&debug=1&mic=0${query}`);
     await until(page, state => state.frames > 30, 10_000);
     await page.addStyleTag({ content: "#debug { display: none !important; }" });
     const phase = () => page.evaluate("window.aionPresence.narration.phase") as Promise<string>;
@@ -1760,6 +1760,22 @@ async function welcome() {
       for (let i = 0; i < 20 && !t.done(); i++) await pause(150);
       check(/ spoken$/.test(t.done()), "then remembered as spoken");
     } finally { await t.close(); }
+  }
+  // v0.11: a window opened by another host names that host (the server adds &host=…); an unknown one is never shown.
+  {
+    const t = await fresh("none", "en-US", "&host=claude-code");
+    try {
+      await t.waitPhase(["text"]);
+      const text = await t.page.locator(".welcome-transcript").textContent() ?? "";
+      check(/powered by Claude Code\./.test(text) && !/Codex/.test(text), `opened by Claude Code: "${text.match(/I'm your visual companion[^.]*\./)?.[0] ?? text.slice(0, 80)}"`);
+      await t.page.screenshot({ path: join(OUT, "v011-welcome-claude-code.png") });
+    } finally { await t.close(); }
+    const odd = await fresh("none", "en-US", "&host=Evil%20Corp");
+    try {
+      await odd.waitPhase(["text"]);
+      const text = await odd.page.locator(".welcome-transcript").textContent() ?? "";
+      check(/powered by Codex\./.test(text) && !/Evil/.test(text), "a host name the page was merely handed is never shown");
+    } finally { await odd.close(); }
   }
   // No on-device voice: a few lines of text instead.
   {

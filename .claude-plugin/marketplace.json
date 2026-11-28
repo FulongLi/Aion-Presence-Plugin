@@ -1,0 +1,12 @@
+{
+  "name": "spirit-connect",
+  "owner": { "name": "Spirit Connect", "url": "https://github.com/FulongLi" },
+  "description": "Aion Presence: a visual body for the agent you already use.",
+  "plugins": [
+    {
+      "name": "aion-presence",
+      "source": "./",
+      "description": "Aion is how your agent becomes visually present: a living particle body that listens, reflects real work, answers, and shows things. No API key, no second model."
+    }
+  ]
+}
