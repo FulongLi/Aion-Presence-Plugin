@@ -7,7 +7,7 @@ or as interactive 3D scenes generated from what you describe.
 
 Aion is not another AI model. It makes **no model API calls and needs no API key**; everything Aion says, Codex says.
 
-*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.8.0** (in review) ·
+*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.9.3** (in review) ·
 [Changelog](CHANGELOG.md)
 
 ```text
@@ -32,6 +32,8 @@ to you:   one presence, speaking in the first person — "Here's Nikola Tesla."
 - **Engineering simulation** — with Gmsh and Elmer FEM installed, Codex runs real finite-element analyses of those parts
   (DC current density, resistance, Joule losses, steady-state temperature, electro-thermal) and Aion shows the computed
   fields: legends, sections, vectors, probes. Change the part and run it again.
+- **Becomes 3D models** — Aion re-forms its particles into a model from its library or from a file you give it, in the
+  model's colours or its own silver, morphing from one into the next and playing the model's own animation.
 - **Interactive 3D cards** — an Earth–Moon system, a glTF/GLB CAD viewer, and **generated scenes**: describe a solar
   system, a gear train or a converter and Codex writes it as validated Scene IR; you turn it, select parts, move them by
   hand, and change it by asking — every change a revision you can undo.

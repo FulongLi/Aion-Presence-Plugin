@@ -97,6 +97,9 @@ export function validatePluginPackage(options: { root?: string; marketplace?: st
     if (pkg.version !== manifest.version) error("plugin.json", `version ${manifest.version} differs from package.json ${pkg.version}`);
     const lock = readJson(join(REPO_ROOT, "package-lock.json")) as { version?: string; packages?: Record<string, { version?: string }> };
     if (lock.version !== pkg.version || lock.packages?.[""]?.version !== pkg.version) error("package-lock.json", `version differs from package.json ${pkg.version} (run npm install)`);
+    // The README names the current version; v0.9.2 still said 0.8.0.
+    const readme = existsSync(join(REPO_ROOT, "README.md")) ? readFileSync(join(REPO_ROOT, "README.md"), "utf8").match(/Current version: \*\*([^*]+)\*\*/)?.[1] : undefined;
+    if (readme !== undefined && readme !== pkg.version) error("README.md", `"Current version: ${readme}" differs from package.json ${pkg.version}`);
     if (pkg.license !== manifest.license) error("plugin.json", `license "${String(manifest.license)}" differs from package.json "${String(pkg.license)}"`);
   }
   // v0.5.1: the license and the third-party notices travel with every installed copy (the plugin directory is what Codex

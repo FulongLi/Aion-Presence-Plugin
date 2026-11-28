@@ -4,6 +4,27 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request). Only **v0.4.5** is a tagged GitHub release; the other versions were merged as
 development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.9.3] — Unreleased (in review)
+
+Room in the tool budget, and housekeeping. Docs: [MCP-TOOLS.md](docs/MCP-TOOLS.md#v093-room-in-the-budget).
+
+### Changed
+- **`show_glyph`** is one tool for the clock, a number, a symbol and an emoji (`kind` and `value`), replacing `show_clock`,
+  `show_number`, `show_symbol` and `show_emoji`: the same validation and the same visuals. With the retired alias below,
+  Aion has **32 tools** (were 36) and uses **57,438 B** of Codex's 64,000 B (was 59,986 B, 14 B under the target).
+
+### Removed
+- `show_visual_form`, the v0.1 name of `show_form` (identical behaviour; nothing has taught it since v0.2).
+
+### Fixed
+- The route tests reached the real place finder for two towns the offline gazetteer lacks and failed without a network;
+  they now answer those lookups themselves.
+- README named v0.8.0 as the current version and did not mention the model library.
+
+### Notes
+- Not verified against a real Codex session: that Codex chooses `show_glyph` from natural language as it chose the four
+  tools. The Skill and the unit tests cover the mapping; a real-Codex run needs the owner's account.
+
 ## [0.9.2] — Unreleased (in review)
 
 The user's own models folder. Docs: [MODEL-LIBRARY.md](docs/MODEL-LIBRARY.md#the-users-own-models-folder-v092).
