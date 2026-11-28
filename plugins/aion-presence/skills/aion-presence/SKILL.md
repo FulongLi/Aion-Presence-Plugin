@@ -423,9 +423,25 @@ topography, relief or map is never a generated scene: `show_terrain` and `show_m
   rebuild it; `"$selected"` after `inspect_interactive_card` for "this object"; repair a refused scene at most three
   times; the user edits by hand too, so patch from the latest revision.
 
+## Profiles
+
+Aion runs in a **profile** that decides which groups of tools a conversation is given; `open_presence` reports it
+(`profile`): **full** (everything — the default), **focus** (a quiet body beside the work:
+[references/profile-focus.md](references/profile-focus.md)), **learning** (for learners and children:
+[references/profile-learning.md](references/profile-learning.md)) or **engineering** (design work:
+[references/profile-engineering.md](references/profile-engineering.md)). When `profile.guidance` names a reference, read
+it once and follow it.
+
+- What `profile.off` lists is not in this conversation. If the user asks for one of those, say in one sentence that it is
+  off in this profile and that they can ask to switch; answer in words. Offer only examples whose tool you have.
+- "Switch to the learning profile", "use everything again" → `open_presence` with `profile`. It applies from the **next
+  conversation** (a conversation keeps the tools it started with): say so, and never claim it changed here. A profile
+  the installation fixed (`profile.fixed`) cannot be changed by asking.
+
 ## If a tool seems to be missing
 
-Every Aion tool is registered by the plugin. If one you need is not in your tool list (for example `show_terrain`),
+Every Aion tool of the active profile is registered by the plugin. If one you need is not in your tool list (for example
+`show_terrain`) and the profile does not list its group as off,
 filter `ALL_TOOLS` for `aion_presence` (or use `tools.tool_search` where it exists) and call it by its full name. If it
 is not there either, it is not available in this conversation: say so in one sentence and never pass off another visual
 (a map, a generated landscape) as the one asked for. A conversation keeps the tool list it started with, so after Aion

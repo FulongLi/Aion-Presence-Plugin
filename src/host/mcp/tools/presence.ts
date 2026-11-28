@@ -3,17 +3,31 @@ import { bodyLabel } from "../../../core/body";
 import { contrastOnBlack, hexToRgb, type NamedColor, parseColor } from "../../../core/colors";
 import { greetingLine, greetingLineChinese } from "../../../core/guidance";
 import { AION_IDENTITY } from "../../../core/identity";
+import { PROFILE_IDS, profileOff, PROFILES } from "../../../core/profiles";
 import { ACTIVITY_STATES } from "../../../core/state";
 import type { DisplayPreference } from "../../hub/protocol";
+import { saveProfile, savedProfile } from "../../profile";
 import { cardReportInput, expressInput, mediaInput, openPresenceInput, setBodyFormInput, setColorsInput, setPresenceStateInput, syncInput } from "../../schemas";
 import { decideSurface, hostSupportsMcpApps } from "../../surface";
 import { EMBEDDED_LIVE_MS, PRESENCE_RESOURCE_URI, type ToolContext } from "../context";
 import { TOOL_DESCRIPTIONS } from "../descriptions";
+import type { PresenceOutput } from "../output";
 
 /** Aion itself: its surface (open_presence), the state it reflects, its persistent body and its expressions. */
 export function registerPresenceTools(t: ToolContext) {
-  const { options, link, env, openWindow, server, session, capabilities, summarize, result, failure, run } = t;
+  const { options, link, env, openWindow, server, active, session, capabilities, modeFor, summarize, result, failure, run } = t;
   const RELAUNCH_QUIET_MS = options.relaunchQuietMs ?? 15_000;
+  /** v0.10: the profile this conversation runs in, and the one the next will, for open_presence's result. */
+  const profileOutput = (): NonNullable<PresenceOutput["profile"]> => {
+    const { profile, source, unknown } = active, next = source === "environment" ? null : savedProfile(link.home);
+    return {
+      id: profile.id, label: profile.label, off: profileOff(profile),
+      ...(profile.guidance ? { guidance: profile.guidance } : {}),
+      ...(source === "environment" ? { fixed: true } : {}),
+      ...(next && next !== profile.id ? { next } : {}),
+      ...(unknown ? { note: `The profile setting "${unknown}" is not a profile (${PROFILE_IDS.join(", ")}): Aion runs in ${profile.label}.` } : {}),
+    };
+  };
   registerAppResource(server, "Aion Presence", PRESENCE_RESOURCE_URI, {
     description: "The Aion Presence surface: Aion's particle body and the presentations it carries.",
     _meta: { ui: { csp: { connectDomains: [], resourceDomains: [] }, permissions: { microphone: {} }, prefersBorder: false } },
@@ -37,6 +51,21 @@ export function registerPresenceTools(t: ToolContext) {
     annotations: { title: "Open Aion", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: { ui: { resourceUri: PRESENCE_RESOURCE_URI } },
   }, async (args, ctx) => {
+    // v0.10: a profile switch is its own request: it changes what the next conversation is given, and opens nothing.
+    if (args.profile) {
+      const wanted = PROFILES[args.profile];
+      const snapshot = await link.run(backend => backend.state());
+      if (active.source === "environment" && wanted.id !== active.profile.id) {
+        return result({ ...summarize(snapshot, modeFor(ctx), `profile-fixed: this installation sets the ${active.profile.label} profile (AION_PROFILE); it cannot be changed by asking. `
+          + "Tell the user plainly; nothing changed.", false), profile: profileOutput() });
+      }
+      saveProfile(link.home, wanted.id);
+      const now = wanted.id === active.profile.id;
+      return result({ ...summarize(snapshot, modeFor(ctx), now
+        ? `Profile: ${wanted.label} — this conversation already runs in it. Say so in a few words.`
+        : `Profile set to ${wanted.label} (${wanted.description}) It applies from the next conversation: a conversation keeps the tools it started with, so this one stays `
+          + `in ${active.profile.label}. Tell the user to start a new conversation (or restart Codex) to use it; do not claim it has changed here.`), profile: profileOutput() });
+    }
     const decision = decideSurface(capabilities(ctx), args.surface ?? "auto", env);
     session.chosenSurface = decision.mode;
     const display: DisplayPreference = args.display ?? "auto";
@@ -88,8 +117,11 @@ export function registerPresenceTools(t: ToolContext) {
     if (introduce) output.message += welcome ? " A greeting is due, but Aion's window speaks its own short welcome once you have answered: do not introduce Aion or list examples; reply in a few words at most." : " A greeting is due: introduce Aion once, briefly (see greeting.line).";
     else if (args.welcome) output.message += welcome ? " Aion's window speaks its welcome again: say so in a few words." : "";
     const path = !immersive ? "none" : decision.mode === "embedded" ? "host-fullscreen" : "companion-fullscreen";
+    const profile = profileOutput();
+    if (profile.off.length) output.message += ` Profile: ${profile.label} — not in this conversation: ${profile.off.join("; ")}. If the user asks for one of these, say it is off in this profile.`;
+    if (profile.note) output.message += ` ${profile.note}`;
     return result({
-      ...output, greeting, url, window_opened: opened, fullscreen: immersive ? "requested" : "not-requested",
+      ...output, profile, greeting, url, window_opened: opened, fullscreen: immersive ? "requested" : "not-requested",
       immersive: { requested: immersive, path, needs_gesture: path === "companion-fullscreen" },
       ...(decision.mode === "companion" ? { welcome: welcome ? "shown" as const : "done" as const } : {}),
     });

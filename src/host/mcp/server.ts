@@ -1,11 +1,12 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { profileHas, type ToolGroup } from "../../core/profiles";
 import { createToolContext, type AionServerOptions } from "./context";
 import { registerAnimationTools } from "./tools/animation";
 import { registerBasicTools } from "./tools/basics";
 import { registerCadTools } from "./tools/cad";
 import { createCardTools, registerCardTools } from "./tools/cards";
 import { registerGeoTools } from "./tools/geo";
-import { registerMusicTools } from "./tools/music";
+import { registerMusicTools, registerSoundTools } from "./tools/music";
 import { registerObjectTools } from "./tools/objects";
 import { registerPictureTools } from "./tools/pictures";
 import { registerAppearanceTools, registerEmbeddedViewTools, registerPresenceTools } from "./tools/presence";
@@ -26,17 +27,20 @@ export { presenceOutput } from "./output";
  */
 export function createAionServer(options: AionServerOptions): McpServer {
   const t = createToolContext(options);
+  // v0.10: the profile decides which groups this conversation is given (src/core/profiles.ts); Full has them all.
+  const has = (group: ToolGroup) => profileHas(t.active.profile, group);
   const cards = createCardTools(t);
   registerPresenceTools(t);
-  registerObjectTools(t);
-  registerPictureTools(t);
-  registerGeoTools(t, cards);
+  if (has("objects")) registerObjectTools(t);
+  if (has("pictures")) registerPictureTools(t);
+  if (has("geography")) registerGeoTools(t, cards);
   registerAppearanceTools(t);
-  registerMusicTools(t);
-  registerAnimationTools(t);
-  registerCardTools(t, cards);
-  const cadTools = registerCadTools(t, cards);
-  registerSimTools(t, cards, cadTools);
+  if (has("music")) registerMusicTools(t);
+  registerSoundTools(t);
+  if (has("animation")) registerAnimationTools(t);
+  if (has("cards")) registerCardTools(t, cards);
+  const cadTools = has("cad") ? registerCadTools(t, cards) : null;
+  if (has("simulation") && cadTools) registerSimTools(t, cards, cadTools);
   registerBasicTools(t);
   registerEmbeddedViewTools(t);
   return t.server;

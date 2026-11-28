@@ -1,3 +1,4 @@
+import { PROFILE_IDS } from "../../core/profiles";
 import { z } from "zod";
 import { AION_BODIES } from "../../core/body";
 import { PRESENTATION_ROUTES } from "../../core/presentationRouter";
@@ -29,6 +30,14 @@ export const presenceOutput = z.object({
     line: z.string().optional().describe("The canonical introduction in English. Word it naturally; keep the names and facts."),
     line_zh: z.string().optional().describe("The same introduction in Chinese, for a user writing in Chinese."),
   }).optional(),
+  profile: z.object({
+    id: z.enum(PROFILE_IDS), label: z.string(),
+    off: z.array(z.string()).describe("What this profile leaves out: these tools are not in this conversation. Say so if asked for one."),
+    guidance: z.string().optional().describe("The skill reference to read once for this profile."),
+    fixed: z.boolean().optional().describe("true: set by the installation (AION_PROFILE); it cannot be changed by asking."),
+    next: z.enum(PROFILE_IDS).optional().describe("The profile the next conversation will run in, when it differs (a switch applies there)."),
+    note: z.string().optional(),
+  }).optional().describe("v0.10: the profile Aion runs in (open_presence reports it)."),
   markers: z.array(z.object({ label: z.string(), lat: z.number(), lon: z.number(), color: z.string() })).optional()
     .describe("The places marked on the map or terrain on show, with their real coordinates (say them if useful)."),
   colors: z.object({ base: z.object({ hex: z.string(), name: z.string() }), accent: z.object({ hex: z.string(), name: z.string() }) }).optional()

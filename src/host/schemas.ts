@@ -4,6 +4,7 @@ import { SIM_ACTIONS } from "./sim/commands";
 import { OPENABLE_CARD_APP_IDS } from "../cards/registry";
 import { CARD_LAYOUTS } from "../cards/manifest";
 import { AION_BODIES } from "../core/body";
+import { PROFILE_IDS } from "../core/profiles";
 import { AION_IDENTITY } from "../core/identity";
 import { ARTIFACT_TYPES, CHANGE_KINDS, cleanCode, cleanLine, cleanText, IMAGE_MODES, LIMITS, MARKER_LIMITS, RESULT_STATUSES } from "../core/presentation";
 import { ACTIVITY_STATES } from "../core/state";
@@ -294,6 +295,7 @@ export const openPresenceInput = z.object({
   surface: z.enum(["auto", "companion", "embedded"]).optional()
     .describe("Default: Aion's own window. embedded: inside this conversation, only when the user asks and the host renders MCP Apps."),
   welcome: z.boolean().optional().describe("Show the getting-started introduction again (\"Show me the introduction again\")."),
+  profile: z.enum(PROFILE_IDS).optional().describe("Only when the user asks to switch profile (\"switch to the learning profile\"). It applies from the next conversation."),
 }).strict();
 
 export const syncInput = z.object({

@@ -15,7 +15,7 @@ import { routeWords, type ToolContext } from "../context";
 import { TOOL_DESCRIPTIONS } from "../descriptions";
 import type { PresenceOutput } from "../output";
 
-/** Music and sound (v0.4.2): notation, playback, lessons, and how Aion moves with sound. */
+/** Music (v0.4.2): notation, playback and lessons. */
 export function registerMusicTools(t: ToolContext) {
   const { link, server, modeFor, summarize, result, failure, run } = t;
   /** The lesson this server last showed: "next", "in Chinese" and answers continue it. */
@@ -170,7 +170,11 @@ export function registerMusicTools(t: ToolContext) {
       lesson: { id: lesson.id, step: position.step, steps: lesson.steps.length, language: position.language, title: lesson.title[position.language], ...(step.question ? { question: true } : {}) },
     });
   });
+}
 
+/** How Aion moves with sound (the user's voice, Codex's voice, music): part of every profile. */
+export function registerSoundTools(t: ToolContext) {
+  const { link, server, modeFor, summarize, result } = t;
   /** Where every source stands, for the tool result (from the hub's own knowledge and the window's report). */
   const audioOutput = (snapshot: HubSnapshot): NonNullable<PresenceOutput["audio"]> => {
     const { settings, bridge } = snapshot.audio;

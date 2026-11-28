@@ -196,7 +196,8 @@ test("the skill teaches the Presentation Router with restraint", () => {
 test("v0.9.3 skill: the main file is bounded, links every reference, and keeps each domain's first call and honesty rules", () => {
   // 59,042 B before v0.9.3 (as large as all the tool metadata); 42 KB after. Detail belongs in references/.
   assert.ok(Buffer.byteLength(skill.body) <= 44_000, `SKILL.md body is ${Buffer.byteLength(skill.body)} B (bound 44,000 B): move detail into references/`);
-  const domains = ["routes", "music", "sound", "writing", "animations", "storytelling", "cards", "models", "freecad", "simulation", "scene-ir", "scene-examples"];
+  const domains = ["routes", "music", "sound", "writing", "animations", "storytelling", "cards", "models", "freecad", "simulation", "scene-ir", "scene-examples",
+    "profile-focus", "profile-learning", "profile-engineering"];
   assert.deepEqual(skill.references.map(reference => reference.file).sort(), domains.map(name => `references/${name}.md`).sort());
   for (const name of domains) assert.ok(skill.body.includes(`(references/${name}.md)`), `the main file sends the agent to references/${name}.md`);
   // A first request works from the main file alone: the table still has one for every domain that moved.

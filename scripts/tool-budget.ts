@@ -1,4 +1,5 @@
 import { connectAion } from "../tests/helpers";
+import { PROFILE_IDS } from "../src/core/profiles";
 import { codexExposureReport, CODEX_PLUGIN_BUDGET, CODEX_PLUGIN_TARGET, toolMetadataReport, TOOL_METADATA_BUDGET } from "../src/host/mcp/budget";
 
 /**
@@ -22,3 +23,14 @@ try {
   if (!report.ok) { console.error(`over budget: ${report.problems.join("; ")}`); process.exitCode = 1; }
   if (!codex.ok || codex.total > CODEX_PLUGIN_TARGET.total) { console.error("over Codex's plugin budget or target"); process.exitCode = 1; }
 } finally { await aion.close(); }
+
+// v0.10: what each profile asks a host to carry (src/core/profiles.ts). The lines above are the Full profile.
+console.log("\nBy profile (Codex's measure):");
+for (const id of PROFILE_IDS) {
+  const profiled = await connectAion({ env: { AION_PROFILE: id } });
+  try {
+    const { tools } = await profiled.client.listTools();
+    const codex = codexExposureReport(tools, profiled.client.getInstructions() ?? "");
+    console.log(`  ${id.padEnd(12)} ${String(tools.length).padStart(2)} tools  ${String(codex.total).padStart(6)} B`);
+  } finally { await profiled.close(); }
+}
