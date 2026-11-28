@@ -93,7 +93,14 @@ const terrainStub: TerrainProvider = {
     return { provider: "test-terrain", kind: "elevation" as const, width, height, values, aspect: (frame.x1 - frame.x0) / (frame.y1 - frame.y0), label: region.label, geo: frame };
   },
 };
-const geoResolver = () => new VisualResolver({ env: {}, imageProviders: [], terrainProviders: [terrainStub] });
+/** The place finder without the network: it knows the towns these tests ask for that the offline gazetteer lacks. */
+const TOWNS: Record<string, [lat: string, lon: string]> = { stirling: ["56.1165", "-3.9369"], falkirk: ["56.0019", "-3.7839"] };
+const placeFinder = fetcher(async input => {
+  const url = new URL(String(input)), name = (url.searchParams.get("q") ?? "").toLowerCase();
+  if (url.hostname === "nominatim.openstreetmap.org" && TOWNS[name]) return json([{ name: name[0].toUpperCase() + name.slice(1), lat: TOWNS[name][0], lon: TOWNS[name][1] }]);
+  throw new TypeError(`fetch failed (the tests are offline): ${url.hostname}`);
+});
+const geoResolver = () => new VisualResolver({ env: {}, request: placeFinder, imageProviders: [], terrainProviders: [terrainStub] });
 type Out = { isError?: boolean; content: { text: string }[]; structuredContent: { journey?: Record<string, unknown>; presentation: { kind: string; route: string; reason: string } | null; welcome?: string; surface: { mode: string; open: boolean }; window_opened?: boolean; message: string } };
 const out = (value: unknown) => value as Out;
 
