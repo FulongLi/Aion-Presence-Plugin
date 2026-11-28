@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { checkChart, PLAN_LIMITS, STEP_STATUSES, TALLY_MAX, type ChartSpec } from "../../core/chart";
+import { PLOT_LIMITS, PLOT_MIME } from "../../circuit/measure";
 import { AION_BODIES } from "../../core/body";
 import {
-  ARTIFACT_TYPES, CHANGE_KINDS, cleanCode, cleanLine, cleanText, IMAGE_FITS, IMAGE_MODES, LIMITS, PORTRAIT_STYLES, RESULT_STATUSES, SYMBOL_NAMES, TERRAIN_STYLES,
+  PRESENTED_ARTIFACT_TYPES, CHANGE_KINDS, cleanCode, cleanLine, cleanText, IMAGE_FITS, IMAGE_MODES, LIMITS, PORTRAIT_STYLES, RESULT_STATUSES, SYMBOL_NAMES, TERRAIN_STYLES,
   type PresentationContent,
 } from "../../core/presentation";
 import { CLOCK_TIME, isSingleEmojiGrapheme, validNumber } from "../../visual/validate";
@@ -140,6 +141,7 @@ const clean = (fn: (value: unknown, max: number) => string | null, max: number) 
   z.string().refine(value => fn(value, max) === value, `at most ${max} characters of clean text`);
 const tallyCount = z.number().int().min(0).max(TALLY_MAX);
 const mediaRef = z.object({ id: z.string().regex(/^m[a-f0-9]{18}$/), mime: z.string().regex(/^image\/(?:png|jpeg|webp|gif|svg\+xml)$/), bytes: z.number().int().positive() }).strict();
+const plotRef = z.object({ id: z.string().regex(/^m[a-f0-9]{18}$/), mime: z.literal(PLOT_MIME), bytes: z.number().int().positive().max(PLOT_LIMITS.bytes) }).strict();
 const heightFieldRef = z.object({ id: z.string().regex(/^m[a-f0-9]{18}$/), mime: z.literal("application/vnd.aion.heightfield"), bytes: z.number().int().positive() }).strict();
 const particlesRef = z.object({ id: z.string().regex(/^m[a-f0-9]{18}$/), mime: z.literal("application/vnd.aion.particles"), bytes: z.number().int().positive() }).strict();
 const mapRef = z.object({ id: z.string().regex(/^m[a-f0-9]{18}$/), mime: z.literal("application/vnd.aion.map"), bytes: z.number().int().positive() }).strict();
@@ -266,7 +268,7 @@ export const presentationSchema = z.discriminatedUnion("kind", [
     return value.bodyScene === undefined || JSON.stringify(value.bodyScene) === JSON.stringify(manifest.hybrid);
   }, "an interactive card its application's manifest allows"),
   z.object({
-    kind: z.literal("artifact"), type: z.enum(ARTIFACT_TYPES), title: clean(cleanLine, LIMITS.title),
+    kind: z.literal("artifact"), type: z.enum(PRESENTED_ARTIFACT_TYPES), title: clean(cleanLine, LIMITS.title),
     content: clean(cleanCode, LIMITS.artifact).optional(), language: z.string().regex(/^[a-z0-9+#.-]{1,24}$/i).optional(), media: mediaRef.optional(),
     items: z.array(clean(cleanLine, LIMITS.item)).max(LIMITS.items).optional(),
     changes: z.array(z.object({
@@ -276,7 +278,9 @@ export const presentationSchema = z.discriminatedUnion("kind", [
     // v0.12: a plan's steps, and a chart exactly as the checker returns it (data, never markup).
     steps: z.array(z.object({ text: clean(cleanLine, PLAN_LIMITS.text), status: z.enum(STEP_STATUSES) }).strict()).min(1).max(PLAN_LIMITS.steps).optional(),
     chart: z.custom<ChartSpec>(value => { const checked = checkChart(value); return checked.ok && JSON.stringify(checked.chart) === JSON.stringify(value); }, "a valid chart").optional(),
-  }).strict().refine(value => (value.type === "plan") === (value.steps !== undefined) && (value.type === "chart") === (value.chart !== undefined), "steps belong to a plan, a chart to a chart"),
+    // v0.13: a solver's plot, by reference (the card checks the plot itself before drawing it).
+    plot: plotRef.optional(),
+  }).strict().refine(value => (value.type === "plan") === (value.steps !== undefined) && (value.type === "chart") === (value.chart !== undefined) && (value.type === "plot") === (value.plot !== undefined), "steps belong to a plan, a chart to a chart, a plot to a plot"),
 ]);
 
 export const hubCommandSchema = z.discriminatedUnion("type", [

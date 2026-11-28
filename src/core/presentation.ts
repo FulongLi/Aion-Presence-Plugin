@@ -27,7 +27,9 @@ export const RESULT_STATUSES = ["success", "failure", "partial", "info"] as cons
 export type ResultStatus = typeof RESULT_STATUSES[number];
 
 export const ARTIFACT_TYPES = ["text", "code", "list", "changes", "svg", "image", "plan", "chart"] as const;
-export type ArtifactType = typeof ARTIFACT_TYPES[number];
+/** What a card may show as an artifact: what `show_artifact` takes, and a plot only Aion's own solvers make (v0.13). */
+export const PRESENTED_ARTIFACT_TYPES = [...ARTIFACT_TYPES, "plot"] as const;
+export type ArtifactType = typeof PRESENTED_ARTIFACT_TYPES[number];
 
 export const IMAGE_MODES = ["particles", "framed"] as const;
 export type ImageMode = typeof IMAGE_MODES[number];
@@ -130,7 +132,7 @@ export type PresentationContent =
    */
   | { kind: "music"; title: string; score: MusicScore; highlight?: MusicHighlight[]; caption?: string; symbol?: string; lesson?: MusicLessonRef; tempo?: number }
   /** v0.12: `steps` — a plan and where it stands; `chart` — data Aion draws (src/core/chart.ts). */
-  | { kind: "artifact"; type: ArtifactType; title: string; content?: string; language?: string; media?: MediaRef; items?: string[]; changes?: FileChange[]; steps?: PlanStep[]; chart?: ChartSpec }
+  | { kind: "artifact"; type: ArtifactType; title: string; content?: string; language?: string; media?: MediaRef; items?: string[]; changes?: FileChange[]; steps?: PlanStep[]; chart?: ChartSpec; /** v0.13: a solver's plot (src/circuit/measure.ts), by reference. */ plot?: MediaRef }
   /**
    * A symbol, word or name written stroke by stroke (v0.4.3; v0.4.4 words and the Chinese Writing Pack). `source` is
    * everything needed to compose it (animation/stroke/compose.ts) — curated symbols by id, Chinese characters with their
@@ -337,7 +339,8 @@ export function describePresentation(presentation: PresentationContent): string 
     case "model": return `model: ${presentation.label} (${presentation.colors === "original" ? "original colours" : "Aion silver"}${presentation.playing && presentation.animation ? `, ${presentation.animation}` : ""})`;
     case "music": return `music: ${presentation.title}${presentation.lesson ? ` (lesson ${presentation.lesson.id}, step ${presentation.lesson.step}/${presentation.lesson.steps})` : ""}`;
     case "artifact": return presentation.type === "plan" && presentation.steps ? `plan: ${presentation.title} (${planProgress(presentation.steps)})`
-      : presentation.type === "chart" && presentation.chart ? `${presentation.chart.kind} chart: ${presentation.title}` : `${presentation.type} artifact: ${presentation.title}`;
+      : presentation.type === "chart" && presentation.chart ? `${presentation.chart.kind} chart: ${presentation.title}`
+        : presentation.type === "plot" ? `plot: ${presentation.title}` : `${presentation.type} artifact: ${presentation.title}`;
     case "writing": return `writing: ${presentation.label}`;
     case "animation": return `animation: ${presentation.label}`;
     case "interactive": return `interactive card: ${presentation.title}`;

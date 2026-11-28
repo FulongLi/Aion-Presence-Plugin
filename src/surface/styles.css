@@ -96,6 +96,14 @@ body { overflow: hidden; background: #090e16; }
 .card table.chart-table { margin-top: 8px; } .card table.chart-table th { padding: 5px 12px 5px 0; text-align: left; font-weight: 500; color: #8597a9; border-top: 1px solid #ffffff0b; }
 .card table.chart-table td { text-align: right; font-variant-numeric: tabular-nums; color: #cfdbe6; } .card table.chart-table tr:first-child th { border-top: 0; text-align: right; }
 .card table.chart-table tr:first-child th:first-child { text-align: left; }
+/* v0.13: a solver's plot — panels over one x axis. */
+.card .chart.plot svg.chart-plot.panel { margin-top: 2px; }
+.card .chart.plot .chart-frame { outline: none; border-radius: 8px; } .card .chart.plot .chart-frame:focus-visible { box-shadow: 0 0 0 1px #ffffff40; }
+.card .chart-panel-label { fill: var(--chart-muted); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; paint-order: stroke; stroke: var(--chart-surface); stroke-width: 3px; }
+.card table.chart-table.readings { margin-top: 12px; } .card table.chart-table.readings th { width: 1%; padding-right: 14px; white-space: nowrap; text-align: left; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; color: #cfdbe6; vertical-align: top; }
+.card table.chart-table.readings tr:first-child th { text-align: left; border-top: 0; } .card table.chart-table.readings td { text-align: left; color: #b7c5d2; line-height: 1.5; }
+.card .caption.warning { color: #e6c9a0; }
+.card ul.plot-circuit { margin: 8px 0 0; } .card ul.plot-circuit li { padding: 4px 0; font-size: 12px; color: #9fb0c0; }
 /* A plan: the step in hand stands out; what is done recedes; every state also has its word. */
 .card .plan-progress { margin: 0; font-size: 21px; line-height: 1.38; font-weight: 300; color: #e8eff6; }
 .card ol.plan-steps { margin: 14px 0 0; padding: 0; list-style: none; }

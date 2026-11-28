@@ -1,3 +1,4 @@
+import { checkPlot, PLOT_LIMITS, PLOT_MIME } from "../circuit/measure";
 import { randomBytes } from "node:crypto";
 import { readFile, realpath, stat } from "node:fs/promises";
 import { extname, isAbsolute } from "node:path";
@@ -78,12 +79,18 @@ function checked(data: Buffer, declared: string) {
 
 /**
  * What a media buffer actually is, from its bytes: one of the image types, a height field (terrain the resolver
- * built), a map (outlines the geography module projected), a validated 3D model (v0.4.5) or a validated simulation
- * field result (v0.8). Anything else is refused.
+ * built), a map (outlines the geography module projected), a validated 3D model (v0.4.5), a validated simulation
+ * field result (v0.8) or a validated plot (v0.13). Anything else is refused.
  */
 export function sniffMedia(data: Buffer): string | null {
   return sniffImage(data) ?? (isHeightField(data) ? HEIGHTFIELD_MIME : isMapMedia(data) ? MAP_MIME : isModel(data) ? GLB_MIME : isField(data) ? FIELD_MIME
-    : isParticles(data) ? PARTICLES_MIME : null);
+    : isParticles(data) ? PARTICLES_MIME : isPlot(data) ? PLOT_MIME : null);
+}
+
+/** A solver's plot that passes its validation (v0.13, src/circuit/measure.ts): JSON of bounded size, checked value by value. */
+function isPlot(data: Buffer): boolean {
+  if (data.length < 2 || data.length > PLOT_LIMITS.bytes || data[0] !== 0x7b) return false;
+  try { return checkPlot(JSON.parse(data.toString("utf8"))) !== null; } catch { return false; }
 }
 
 /** A converted model's particle bundle that passes its validation (v0.9, src/visual/models/bundle.ts). */

@@ -2,6 +2,9 @@ import {
   chartTable, formatValue, layoutPlot, layoutShare, MARKS, planProgress, tallyParts, withUnit,
   type ChartSpec, type PlanStep, type PlotLayout, type Tally,
 } from "../core/chart";
+import type { PlotSpec } from "../circuit/measure";
+import { fromX, layoutPanel, plotDomain, plotLeft, toX, valueAt } from "../circuit/plotLayout";
+import { formatEng } from "../circuit/units";
 
 /**
  * The views of work in a card (v0.12): a chart drawn from checked data, a plan with where it stands, a test tally.
@@ -230,5 +233,103 @@ export function buildTally(tally: Tally): HTMLElement {
     words.append(item);
   }
   root.append(bar, words);
+  return root;
+}
+
+// ── v0.13: a solver's plot — waveforms over time, a response over frequency ─────────────────────────────────
+
+const PLOT_WIDTH = 520, PANEL_HEIGHT = 150;
+
+/** A plot for a card: its panels over one x axis, a legend, a read-out that follows the pointer, the readings, the circuit. */
+export function buildPlotCard(spec: PlotSpec): HTMLElement {
+  const root = el("div", "chart plot");
+  const domain = plotDomain(spec), left = plotLeft(spec), frame = el("div", "chart-frame"), tip = el("div", "chart-tip");
+  tip.hidden = true;
+  const names = [...new Set(spec.panels.flatMap(panel => panel.traces.map(trace => trace.name)))];
+  const slot = (name: string) => names.indexOf(name) % 4 + 1;
+  const cursors: SVGLineElement[] = [];
+  let reference: { left: number; width: number; plotX: number; plotWidth: number } | null = null;
+  for (const [index, panel] of spec.panels.entries()) {
+    const last = index === spec.panels.length - 1;
+    const layout = layoutPanel(panel, spec, domain, PLOT_WIDTH, PANEL_HEIGHT + (last ? 14 : 0), last, left);
+    const node = svg("svg", { viewBox: `0 0 ${layout.width} ${layout.height}`, role: "img" }, "chart-plot line panel");
+    node.setAttribute("aria-label", `${panel.label} (${panel.unit}) over ${spec.x.label.toLowerCase()}: ${panel.traces.map(trace => trace.name).join(", ")}. The readings below give the numbers.`);
+    const { plot: box } = layout;
+    for (const tick of layout.yTicks) {
+      node.append(svg("line", { x1: box.x, x2: box.x + box.width, y1: round(tick.y), y2: round(tick.y) }, tick.value === 0 ? "chart-axis" : "chart-grid"));
+      const text = svg("text", { x: box.x - 8, y: round(tick.y + 3.5), "text-anchor": "end" }, "chart-tick");
+      text.textContent = tick.text;
+      node.append(text);
+    }
+    for (const tick of layout.xTicks) {
+      node.append(svg("line", { x1: round(tick.x), x2: round(tick.x), y1: box.y, y2: box.y + box.height }, "chart-grid"));
+      if (!last) continue;
+      const text = svg("text", { x: round(tick.x), y: box.y + box.height + 16, "text-anchor": tick.x > box.x + box.width - 24 ? "end" : tick.x < box.x + 24 ? "start" : "middle" }, "chart-tick");
+      text.textContent = tick.text;
+      node.append(text);
+    }
+    const label = svg("text", { x: box.x + 6, y: box.y + 11 }, "chart-panel-label");
+    label.textContent = `${panel.label} · ${panel.unit}`;
+    for (const path of layout.paths) node.append(svg("path", { d: path.points.map(([x, y], i) => `${i ? "L" : "M"}${round(x)},${round(y)}`).join("") }, `chart-line series-${slot(path.name)}`));
+    node.append(label);
+    const cursor = svg("line", { y1: box.y, y2: box.y + box.height, x1: 0, x2: 0, visibility: "hidden" }, "chart-cursor");
+    node.append(cursor);
+    cursors.push(cursor);
+    frame.append(node);
+    if (index === 0) node.dataset.first = "1";
+    reference ??= { left: 0, width: layout.width, plotX: box.x, plotWidth: box.width };
+  }
+  frame.append(tip);
+  const show = (x: number) => {
+    const px = toX(x, domain, reference!.plotX, reference!.plotWidth);
+    for (const cursor of cursors) { cursor.setAttribute("x1", String(round(px))); cursor.setAttribute("x2", String(round(px))); cursor.setAttribute("visibility", "visible"); }
+    tip.replaceChildren(el("strong", undefined, formatEng(x, spec.x.unit, 4)));
+    for (const panel of spec.panels) for (const trace of panel.traces) {
+      const row = el("span", "chart-tip-row");
+      const value = valueAt(trace, x);
+      row.append(el("span", `chart-key line series-${slot(trace.name)}`), el("span", "chart-figure", panel.unit === "dB" || panel.unit === "°" ? `${value.toFixed(panel.unit === "dB" ? 2 : 1)} ${panel.unit}` : formatEng(value, panel.unit, 4)), el("span", "chart-name", spec.panels.length > 1 && panel.unit !== "dB" && panel.unit !== "°" ? trace.name : `${trace.name}${panel.unit === "°" ? " phase" : ""}`));
+      tip.append(row);
+    }
+    tip.style.left = `${Math.min(70, Math.max(4, px / reference!.width * 100))}%`;
+    tip.hidden = false;
+  };
+  const hide = () => { tip.hidden = true; for (const cursor of cursors) cursor.setAttribute("visibility", "hidden"); };
+  let focused = domain.log ? Math.sqrt(domain.min * domain.max) : (domain.min + domain.max) / 2;
+  frame.tabIndex = 0;
+  frame.addEventListener("pointermove", event => {
+    const bounds = frame.getBoundingClientRect();
+    show(focused = fromX((event.clientX - bounds.left) / bounds.width * reference!.width, domain, reference!.plotX, reference!.plotWidth));
+  });
+  frame.addEventListener("pointerleave", hide);
+  frame.addEventListener("focus", () => show(focused));
+  frame.addEventListener("blur", hide);
+  frame.addEventListener("keydown", event => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const px = toX(focused, domain, reference!.plotX, reference!.plotWidth) + (event.key === "ArrowRight" ? 1 : -1) * reference!.plotWidth / 50;
+    show(focused = fromX(px, domain, reference!.plotX, reference!.plotWidth));
+  });
+  root.append(frame);
+  if (names.length > 1) {
+    const list = el("ul", "chart-legend");
+    for (const name of names) { const item = el("li"); const key = el("span", `chart-key line series-${slot(name)}`); key.setAttribute("aria-hidden", "true"); item.append(key, el("span", "chart-name", name)); list.append(item); }
+    root.append(list);
+  }
+  // The readings: every number the solver's traces gave, in words — nothing is readable only by hovering.
+  if (spec.rows.length) {
+    const readings = el("table", "chart-table readings");
+    for (const [probe, text] of spec.rows) { const row = el("tr"); row.append(el("th", undefined, probe), el("td", undefined, text)); readings.append(row); }
+    root.append(readings);
+  }
+  for (const note of spec.notes) root.append(el("p", `caption${/no DC path|not set by/i.test(note) ? " warning" : ""}`, note));
+  if (spec.circuit.length) {
+    const toggle = el("button", "chart-toggle", "Show the circuit"), list = el("ul", "plot-circuit");
+    toggle.type = "button";
+    toggle.setAttribute("aria-expanded", "false");
+    list.hidden = true;
+    for (const line of spec.circuit) list.append(el("li", undefined, line));
+    toggle.addEventListener("click", () => { list.hidden = !list.hidden; toggle.textContent = list.hidden ? "Show the circuit" : "Hide the circuit"; toggle.setAttribute("aria-expanded", String(!list.hidden)); });
+    root.append(toggle, list);
+  }
   return root;
 }

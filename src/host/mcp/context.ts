@@ -8,6 +8,7 @@ import type { PresenceBackend, PresenceLink } from "../hub/link";
 import type { HubSnapshot } from "../hub/protocol";
 import { loadImageSource, MediaError } from "../media";
 import { activeProfile, type ActiveProfile } from "../profile";
+import type { CircuitService } from "../circuit/service";
 import { detectHost, type AionHost } from "../../core/host";
 import type { ModelService } from "../models/service";
 import { VisualResolver } from "../resolver";
@@ -50,6 +51,8 @@ export interface AionServerOptions {
   simRunner?: string;
   /** v0.8: the simulation service (injectable for tests). */
   sim?: SimulationService;
+  /** v0.13: the circuit simulation service (injectable for tests). */
+  circuits?: CircuitService;
   /** v0.9: the model library service (injectable for tests). */
   models?: ModelService;
   /** v0.9.2: the user's own models folder, mirrored into the library (the plugin entry point passes sharedModelsDir()). */

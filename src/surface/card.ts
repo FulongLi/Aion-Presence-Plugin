@@ -7,7 +7,8 @@ import { highlight, renderScore, type RenderedScore } from "./music/notation";
 import { MUSIC_CONCEPTS } from "../music/glossary";
 import { sequenceFor } from "../animation/control";
 import { buildStrokeCard, type StrokeCard } from "./strokeCard";
-import { buildChart, buildPlan, buildTally } from "./chart";
+import { buildChart, buildPlan, buildPlotCard, buildTally } from "./chart";
+import { checkPlot } from "../circuit/measure";
 
 /**
  * A card: information Aion presents beside its body when exactness or recognizability matters (the CARD and
@@ -165,6 +166,12 @@ export async function buildCard(presentation: Presentation, sources: CardSources
         root.append(el("p", "prose", presentation.content));
       } else if (presentation.type === "plan" && presentation.steps) {
         root.append(buildPlan(presentation.steps));
+      } else if (presentation.type === "plot" && presentation.plot) {
+        // A solver's plot arrives by reference and is checked here again before a line of it is drawn.
+        wide = true;
+        let spec: ReturnType<typeof checkPlot> = null;
+        try { spec = checkPlot(JSON.parse(await (await sources.media(presentation.plot.id)).text())); } catch { spec = null; }
+        root.append(spec ? buildPlotCard(spec) : el("p", "prose", "This plot could not be shown."));
       } else if (presentation.type === "chart" && presentation.chart) {
         wide = presentation.chart.kind !== "share";
         root.append(buildChart(presentation.chart));
