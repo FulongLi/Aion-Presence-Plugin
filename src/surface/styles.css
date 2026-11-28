@@ -52,6 +52,72 @@ body { overflow: hidden; background: #090e16; }
 .card td.kind { width: 1%; padding-right: 12px; color: #8597a9; white-space: nowrap; }
 .card td.delta { width: 1%; padding-left: 12px; white-space: nowrap; text-align: right; color: #8597a9; }
 .card .add { color: #a9d1b8; } .card .del { color: #d9a7a2; }
+/* v0.12: views of work — a chart, a plan, a test tally. Series colours are roles, validated as a set on this card's own
+   dark surface (CVD-safe in this order; see docs/WORK-VIEWS.md); text keeps the card's inks, never a series colour. */
+.card { --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; --series-6: #0aac23;
+  --chart-surface: #0b121b; --chart-grid: #ffffff12; --chart-axis: #ffffff2e; --chart-ink: #e8eff6; --chart-muted: #8597a9;
+  --good: #00a888; --bad: #eb6263; --idle: #7c8a99; }
+.card .chart { margin-top: 12px; }
+.card .chart-unit { margin: 0 0 2px; font-size: 11px; letter-spacing: .04em; color: var(--chart-muted); }
+.card .chart-frame { position: relative; }
+.card svg.chart-plot { display: block; width: 100%; height: auto; overflow: visible; outline: none; border-radius: 8px; }
+.card svg.chart-plot:focus-visible { box-shadow: 0 0 0 1px #ffffff40; }
+.card .chart-grid { stroke: var(--chart-grid); stroke-width: 1; } .card .chart-axis { stroke: var(--chart-axis); stroke-width: 1; }
+.card .chart-tick { fill: var(--chart-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.card .chart-value { fill: var(--chart-ink); font-size: 11.5px; font-weight: 500; paint-order: stroke; stroke: var(--chart-surface); stroke-width: 3px; }
+.card .chart-bar { transition: opacity .15s ease; } .card .chart-bar.dim { opacity: .45; }
+.card .chart-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.card .chart-dot { stroke: var(--chart-surface); stroke-width: 2; }
+.card .chart-cursor { stroke: var(--chart-axis); stroke-width: 1; }
+.card .chart-bar.series-1, .card .chart-dot.series-1 { fill: var(--series-1); } .card .chart-line.series-1 { stroke: var(--series-1); }
+.card .chart-bar.series-2, .card .chart-dot.series-2 { fill: var(--series-2); } .card .chart-line.series-2 { stroke: var(--series-2); }
+.card .chart-bar.series-3, .card .chart-dot.series-3 { fill: var(--series-3); } .card .chart-line.series-3 { stroke: var(--series-3); }
+.card .chart-bar.series-4, .card .chart-dot.series-4 { fill: var(--series-4); } .card .chart-line.series-4 { stroke: var(--series-4); }
+.card .chart-key { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 2px; }
+.card .chart-key.line { width: 14px; height: 2px; border-radius: 1px; }
+.card .chart-key.series-1, .card .chart-part.series-1 { background: var(--series-1); } .card .chart-key.series-2, .card .chart-part.series-2 { background: var(--series-2); }
+.card .chart-key.series-3, .card .chart-part.series-3 { background: var(--series-3); } .card .chart-key.series-4, .card .chart-part.series-4 { background: var(--series-4); }
+.card .chart-key.series-5, .card .chart-part.series-5 { background: var(--series-5); } .card .chart-key.series-6, .card .chart-part.series-6 { background: var(--series-6); }
+.card ul.chart-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; }
+.card ul.chart-legend li { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; font-size: 12.5px; color: #c9d5e0; }
+.card .chart.share ul.chart-legend { display: block; margin-top: 12px; }
+.card .chart.share ul.chart-legend li { padding: 5px 0; border-top: 1px solid #ffffff0b; } .card .chart.share ul.chart-legend li:first-child { border-top: 0; }
+.card .chart-figure { margin-left: auto; color: var(--chart-ink); font-variant-numeric: tabular-nums; }
+.card .chart-share { display: flex; gap: 2px; height: 28px; margin-top: 4px; }
+.card .chart-part { min-width: 0; padding: 0 8px; border-radius: 4px; font-size: 12px; font-weight: 600; line-height: 28px; color: #fff; overflow: visible; white-space: nowrap; }
+.card .chart-part.series-4 { color: #0b0b0b; }
+.card .chart-tip { position: absolute; top: 0; transform: translateX(-12%); min-width: 96px; padding: 7px 10px 8px; border-radius: 9px; background: #05080df2; border: 1px solid #ffffff14;
+  font-size: 12px; line-height: 1.5; color: #c9d5e0; pointer-events: none; box-shadow: 0 10px 30px -12px #000c; }
+.card .chart-tip strong { display: block; font-weight: 500; color: var(--chart-muted); }
+.card .chart-tip-row { display: flex; align-items: center; gap: 7px; } .card .chart-tip-row .chart-figure { margin-left: 0; font-weight: 600; }
+.card .chart-tip-row .chart-name { color: var(--chart-muted); }
+.card .chart-toggle { margin-top: 10px; padding: 0; border: 0; background: none; font: inherit; font-size: 11.5px; letter-spacing: .03em; color: #7f91a3; cursor: pointer; text-decoration: underline; text-decoration-color: #ffffff1f; text-underline-offset: 3px; }
+.card .chart-toggle:hover, .card .chart-toggle:focus-visible { color: #c9d5e0; outline: none; }
+.card table.chart-table { margin-top: 8px; } .card table.chart-table th { padding: 5px 12px 5px 0; text-align: left; font-weight: 500; color: #8597a9; border-top: 1px solid #ffffff0b; }
+.card table.chart-table td { text-align: right; font-variant-numeric: tabular-nums; color: #cfdbe6; } .card table.chart-table tr:first-child th { border-top: 0; text-align: right; }
+.card table.chart-table tr:first-child th:first-child { text-align: left; }
+/* A plan: the step in hand stands out; what is done recedes; every state also has its word. */
+.card .plan-progress { margin: 0; font-size: 21px; line-height: 1.38; font-weight: 300; color: #e8eff6; }
+.card ol.plan-steps { margin: 14px 0 0; padding: 0; list-style: none; }
+.card li.plan-step { display: flex; align-items: baseline; gap: 12px; padding: 7px 0; border-top: 1px solid #ffffff0b; color: #b7c5d2; }
+.card li.plan-step:first-child { border-top: 0; }
+.card .plan-mark { flex: none; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #5f7184; transform: translateY(-.5px); }
+.card .plan-text { flex: 1; } .card .plan-state { flex: none; font-size: 11px; letter-spacing: .04em; color: #6f8296; }
+.card li.plan-step.done { color: #8597a9; } .card li.plan-step.done .plan-mark { background: var(--good); border-color: var(--good); }
+.card li.plan-step.active { color: #eef4f9; } .card li.plan-step.active .plan-mark { background: #eef4f9; border-color: #eef4f9; box-shadow: 0 0 0 4px #ffffff1a; }
+.card li.plan-step.active .plan-state { color: #c9d5e0; }
+.card li.plan-step.failed .plan-mark { background: var(--bad); border-color: var(--bad); border-radius: 2px; } .card li.plan-step.failed .plan-state { color: #e6b3b0; }
+.card li.plan-step.skipped { color: #6f8296; } .card li.plan-step.skipped .plan-text { text-decoration: line-through; text-decoration-color: #ffffff26; }
+.card li.plan-step.skipped .plan-mark { border-style: dashed; }
+/* A test tally: a thin bar in parts with a gap between them, and the same counts in words. */
+.card .tally { margin-top: 14px; }
+.card .tally-bar { display: flex; gap: 2px; height: 8px; }
+.card .tally-part { min-width: 3px; border-radius: 4px; } .card .tally-part.passed, .card .tally-key.passed { background: var(--good); }
+.card .tally-part.failed, .card .tally-key.failed { background: var(--bad); } .card .tally-part.skipped, .card .tally-key.skipped { background: var(--idle); }
+.card ul.tally-words { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 9px 0 0; }
+.card ul.tally-words li { display: flex; align-items: center; gap: 7px; padding: 0; border: 0; font-size: 12.5px; color: #b7c5d2; }
+.card .tally-key { width: 8px; height: 8px; border-radius: 50%; } .card .tally-key.failed { border-radius: 2px; }
+.card .tally-count { color: #e8eff6; font-variant-numeric: tabular-nums; font-weight: 500; }
 /* A picture or code is the information itself: more room, the body further aside. */
 .card.wide { width: min(560px, 46vw); }
 /* Music (v0.4.2): engraved notation in the body's silver; what is explained is lit in the accent, what sounds glows. */

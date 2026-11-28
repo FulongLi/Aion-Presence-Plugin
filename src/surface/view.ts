@@ -395,6 +395,8 @@ export class PresenceView {
    */
   private readonly welcome: Welcome | null;
   private readonly welcomeScript: readonly string[];
+  /** v0.12: the title of the plan on show, so that showing it again is an update in place. */
+  private planOnShow: string | null = null;
   private readonly narration = new WelcomeNarration();
   private readonly speech: WelcomeSpeech | null;
   /** null until the voice list has been checked. */
@@ -572,12 +574,16 @@ export class PresenceView {
     const hold = presentation.bodyHold > 0 ? presentation.bodyHold : Infinity;
     this.formBody(plan.body, hold);
     if (!plan.card) { this.closeCard(); return; }
+    // v0.12: a plan shown again as its steps finish is the same card updating: the body does not turn to it each time.
+    const planKey = presentation.kind === "artifact" && presentation.type === "plan" ? presentation.title : null;
+    const update = planKey !== null && planKey === this.planOnShow && this.cardState === "shown";
+    this.planOnShow = planKey;
     // A card alone: the body turns toward it for a moment, then carries on living (listening, answering).
-    if (plan.body.type === "none") this.aion.gesture("offering");
-    await this.showCard(presentation);
+    if (plan.body.type === "none" && !update) this.aion.gesture("offering");
+    await this.showCard(presentation, update);
   }
 
-  private async showCard(presentation: Presentation) {
+  private async showCard(presentation: Presentation, update = false) {
     const id = presentation.id;
     this.cardState = "loading";
     try {
@@ -603,13 +609,13 @@ export class PresenceView {
       card.dataset.kind = presentation.kind;
       this.wide = content.wide;
       card.hidden = false;
-      card.scrollTop = 0;
+      if (!update) card.scrollTop = 0;
       this.cardState = "shown";
       // Next frame, so the transition runs from the hidden state.
       requestAnimationFrame(() => this.elements.root.classList.add("with-card"));
       // Once the body has stepped aside, it turns to the card: the figure points at it (and explains an emphasised
       // term), the eyes glance at it.
-      setTimeout(() => { if (this.presentationId === id) this.attendToCard(); }, 1_100);
+      if (!update) setTimeout(() => { if (this.presentationId === id) this.attendToCard(); }, 1_100);
     } catch {
       if (this.presentationId === id) this.closeCard();
     }

@@ -5,6 +5,7 @@ import { OPENABLE_CARD_APP_IDS } from "../cards/registry";
 import { CARD_LAYOUTS } from "../cards/manifest";
 import { AION_BODIES } from "../core/body";
 import { PROFILE_IDS } from "../core/profiles";
+import { CHART_KINDS, CHART_LIMITS, PLAN_LIMITS, STEP_STATUSES, TALLY_MAX } from "../core/chart";
 import { AION_IDENTITY } from "../core/identity";
 import { ARTIFACT_TYPES, CHANGE_KINDS, cleanCode, cleanLine, cleanText, IMAGE_MODES, LIMITS, MARKER_LIMITS, RESULT_STATUSES } from "../core/presentation";
 import { ACTIVITY_STATES } from "../core/state";
@@ -214,12 +215,15 @@ export const showGlyphInput = z.object({
   if ("problem" in checked) ctx.addIssue({ code: "custom", message: checked.problem });
 });
 
+const count = z.number().int().min(0).max(TALLY_MAX);
+
 export const showResultInput = z.object({
   title: line(LIMITS.title, "title").describe("What finished, e.g. \"Tests\", \"Refactor complete\"."),
   summary: text(LIMITS.summary, "summary").describe("One or two lines: the outcome, e.g. \"48 / 48 tests passed\"."),
   status: z.enum(RESULT_STATUSES).optional().describe("success (a check), failure (a cross), partial (an exclamation) or info (no mark). Default info."),
   details: z.array(line(LIMITS.detail, "detail")).max(LIMITS.details).optional()
     .describe(`Up to ${LIMITS.details} short lines, e.g. ["8 files changed", "Build successful"]. Never paste logs.`),
+  tally: z.object({ passed: count, failed: count, skipped: count.optional() }).strict().optional().describe("A test run's counts."),
   presentation: presentation.optional(),
   hold_seconds: hold.optional(),
 }).strict();
@@ -232,13 +236,23 @@ export const fileChangeSchema = z.object({
 }).strict();
 
 export const showArtifactInput = z.object({
-  type: z.enum(ARTIFACT_TYPES).describe("text, code, list (items), changes (a file-change summary), svg (inline SVG markup) or image (a local file, see source)."),
+  type: z.enum(ARTIFACT_TYPES).describe("text, code, list (items), changes (a file-change summary), svg (inline SVG markup), image (a local file, see source), plan or chart."),
   title: line(LIMITS.title, "title").describe(`A short heading (≤ ${LIMITS.title} characters).`),
   content: z.string().min(1).max(LIMITS.artifact * 2).optional().describe(`For text, code and svg: the content (≤ ${LIMITS.artifact} characters). Show an excerpt, not a whole file.`),
   language: z.string().regex(/^[a-z0-9+#.-]{1,24}$/i).optional().describe("For code: the language name, e.g. typescript."),
   items: z.array(line(LIMITS.item, "item")).min(1).max(LIMITS.items).optional().describe("For list: the items."),
   changes: z.array(fileChangeSchema).min(1).max(LIMITS.changes).optional().describe("For changes: one entry per file."),
   source: z.string().min(1).max(12_000_000).optional().describe("For image: an absolute local path or a data:image URL, as in show_image."),
+  steps: z.array(z.object({
+    text: line(PLAN_LIMITS.text, "step"), status: z.enum(STEP_STATUSES).optional(),
+  }).strict()).min(1).max(PLAN_LIMITS.steps).optional().describe("For plan: the steps in order (status: default pending). Show it again, same title, as steps finish."),
+  chart: z.object({
+    kind: z.enum(CHART_KINDS).describe("bar: compare amounts. line: change over an ordered axis. share: one whole in ≤ 6 parts."),
+    labels: z.array(z.string().max(CHART_LIMITS.label)),
+    series: z.array(z.object({ name: z.string().max(CHART_LIMITS.name).optional(), values: z.array(z.number()) }).strict()).min(1).max(CHART_LIMITS.series)
+      .describe("One value per label; several series need names."),
+    unit: z.string().max(CHART_LIMITS.unit).optional(),
+  }).strict().optional().describe("For chart: numbers you really have, never estimates. Aion draws it."),
   presentation: presentation.optional(),
   hold_seconds: hold.optional(),
 }).strict();

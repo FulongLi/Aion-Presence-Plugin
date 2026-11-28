@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { checkChart, PLAN_LIMITS, STEP_STATUSES, TALLY_MAX, type ChartSpec } from "../../core/chart";
 import { AION_BODIES } from "../../core/body";
 import {
   ARTIFACT_TYPES, CHANGE_KINDS, cleanCode, cleanLine, cleanText, IMAGE_FITS, IMAGE_MODES, LIMITS, PORTRAIT_STYLES, RESULT_STATUSES, SYMBOL_NAMES, TERRAIN_STYLES,
@@ -137,6 +138,7 @@ export type HubCommand =
 
 const clean = (fn: (value: unknown, max: number) => string | null, max: number) =>
   z.string().refine(value => fn(value, max) === value, `at most ${max} characters of clean text`);
+const tallyCount = z.number().int().min(0).max(TALLY_MAX);
 const mediaRef = z.object({ id: z.string().regex(/^m[a-f0-9]{18}$/), mime: z.string().regex(/^image\/(?:png|jpeg|webp|gif|svg\+xml)$/), bytes: z.number().int().positive() }).strict();
 const heightFieldRef = z.object({ id: z.string().regex(/^m[a-f0-9]{18}$/), mime: z.literal("application/vnd.aion.heightfield"), bytes: z.number().int().positive() }).strict();
 const particlesRef = z.object({ id: z.string().regex(/^m[a-f0-9]{18}$/), mime: z.literal("application/vnd.aion.particles"), bytes: z.number().int().positive() }).strict();
@@ -175,7 +177,8 @@ const cardAsset = z.object({
 }).strict();
 const cardValue: z.ZodType<CardValue> = z.lazy(() => z.union([z.string().max(400), z.number().finite(), z.boolean(), z.null(), z.array(z.union([z.string().max(120), z.record(z.string(), z.unknown())])).max(500)])) as z.ZodType<CardValue>;
 
-const presentationSchema = z.discriminatedUnion("kind", [
+/** What may be presented, checked field by field (exported for tests: the hub re-validates whoever sends it). */
+export const presentationSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("form"), form: z.string().regex(/^[a-z][a-z0-9]*\.[a-z0-9]+(?:-[a-z0-9]+)*$/), variant: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(), label: clean(cleanLine, 120) }).strict(),
   z.object({
     kind: z.literal("text"), text: clean(cleanText, LIMITS.text), title: clean(cleanLine, LIMITS.title).optional(), emphasis: clean(cleanLine, LIMITS.emphasis).optional(),
@@ -183,6 +186,7 @@ const presentationSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("result"), title: clean(cleanLine, LIMITS.title), summary: clean(cleanText, LIMITS.summary), status: z.enum(RESULT_STATUSES),
     details: z.array(clean(cleanLine, LIMITS.detail)).max(LIMITS.details),
+    tally: z.object({ passed: tallyCount, failed: tallyCount, skipped: tallyCount.optional() }).strict().optional(),
   }).strict(),
   z.object({
     kind: z.literal("image"), media: mediaRef, alt: clean(cleanLine, LIMITS.alt).optional(), mode: z.enum(IMAGE_MODES).optional(),
@@ -269,7 +273,10 @@ const presentationSchema = z.discriminatedUnion("kind", [
       path: clean(cleanLine, LIMITS.path), change: z.enum(CHANGE_KINDS),
       additions: z.number().int().min(0).optional(), deletions: z.number().int().min(0).optional(),
     }).strict()).max(LIMITS.changes).optional(),
-  }).strict(),
+    // v0.12: a plan's steps, and a chart exactly as the checker returns it (data, never markup).
+    steps: z.array(z.object({ text: clean(cleanLine, PLAN_LIMITS.text), status: z.enum(STEP_STATUSES) }).strict()).min(1).max(PLAN_LIMITS.steps).optional(),
+    chart: z.custom<ChartSpec>(value => { const checked = checkChart(value); return checked.ok && JSON.stringify(checked.chart) === JSON.stringify(value); }, "a valid chart").optional(),
+  }).strict().refine(value => (value.type === "plan") === (value.steps !== undefined) && (value.type === "chart") === (value.chart !== undefined), "steps belong to a plan, a chart to a chart"),
 ]);
 
 export const hubCommandSchema = z.discriminatedUnion("type", [

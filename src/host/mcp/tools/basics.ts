@@ -1,3 +1,4 @@
+import { checkChart, planProgress } from "../../../core/chart";
 import type { ServerContext } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { cleanCode, cleanText, LIMITS, type SymbolName } from "../../../core/presentation";
@@ -8,6 +9,9 @@ import type { ToolContext } from "../context";
 import { TOOL_DESCRIPTIONS } from "../descriptions";
 
 /** Aion's own forms, the small glyphs, text, results and artifacts — and the way back to the body. */
+/** How long a plan stands when nothing says otherwise: the work it describes is usually still going on. */
+const PLAN_HOLD_SECONDS = 300;
+
 export function registerBasicTools(t: ToolContext) {
   const { link, now, server, failure, run, present, media, mediaFailure } = t;
   const showForm = (ctx: ServerContext, args: z.infer<typeof showFormInput>) => {
@@ -62,12 +66,12 @@ export function registerBasicTools(t: ToolContext) {
     description: "Present the outcome of a task concisely: a title, a one- or two-line summary, a status (success ✓, failure ✕, partial !, info) and up to 8 short detail lines — e.g. title \"Done\", summary \"48 / 48 tests passed\", details [\"8 files changed\", \"Build successful\"]. Use once when meaningful work finishes (tests, a build, a refactor). Never paste logs: the full detail stays in your reply.",
     inputSchema: showResultInput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-  }, (args, ctx) => present(ctx, { kind: "result", title: args.title, summary: args.summary, status: args.status ?? "info", details: args.details ?? [] },
+  }, (args, ctx) => present(ctx, { kind: "result", title: args.title, summary: args.summary, status: args.status ?? "info", details: args.details ?? [], ...(args.tally ? { tally: args.tally } : {}) },
     args.hold_seconds, {}, { presentation: args.presentation }));
 
   server.registerTool("show_artifact", {
     title: "Show an artifact",
-    description: `Show a concise artifact beside Aion: a code excerpt, short text, a list, a file-change summary, an SVG diagram (e.g. an architecture sketch) or a local image. Use when seeing it helps more than describing it. Keep it short (≤ ${LIMITS.artifact} characters — an excerpt, not a whole file). Required fields by type: text/code/svg → content; list → items; changes → changes; image → source.`,
+    description: `Show a concise artifact beside Aion: a code excerpt, short text, a list, a file-change summary, an SVG diagram (e.g. an architecture sketch), a local image, a plan (a task's steps and where each stands) or a chart. Use when seeing it helps more than describing it. Keep it short (≤ ${LIMITS.artifact} characters — an excerpt, not a whole file). Required fields by type: text/code/svg → content; list → items; changes → changes; image → source; plan → steps; chart → chart.`,
     inputSchema: showArtifactInput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   }, async (args, ctx) => {
@@ -82,6 +86,18 @@ export function registerBasicTools(t: ToolContext) {
         const content = cleanCode(args.content, LIMITS.artifact);
         return content ? present(ctx, { ...base, content, ...(args.language ? { language: args.language.toLowerCase() } : {}) }, args.hold_seconds, {}, routed)
           : failure("content-required: a code artifact needs content.");
+      }
+      case "plan": {
+        if (!args.steps) return failure("steps-required: a plan needs steps ([{ text, status }]).");
+        const steps = args.steps.map(step => ({ text: step.text, status: step.status ?? "pending" as const }));
+        // A plan stands while the work goes on (five minutes unless told otherwise); showing it again updates it in place.
+        return present(ctx, { ...base, steps }, args.hold_seconds ?? PLAN_HOLD_SECONDS, { shown: planProgress(steps) }, routed);
+      }
+      case "chart": {
+        if (!args.chart) return failure("chart-required: a chart needs chart ({ kind, labels, series }).");
+        const checked = checkChart(args.chart);
+        if (!checked.ok) return failure(`chart-invalid: ${checked.problem}. Fix it and try again; never invent numbers to fill a chart.`);
+        return present(ctx, { ...base, chart: checked.chart }, args.hold_seconds, {}, routed);
       }
       case "list":
         return args.items ? present(ctx, { ...base, items: args.items }, args.hold_seconds, {}, routed) : failure("items-required: a list artifact needs items.");
