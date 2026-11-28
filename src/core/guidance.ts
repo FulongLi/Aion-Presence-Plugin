@@ -1,3 +1,4 @@
+import { DEFAULT_HOST, HOSTS } from "./host";
 import { AION_IDENTITY, type AionIdentity } from "./identity";
 
 /**
@@ -55,14 +56,14 @@ export const WELCOME_EXAMPLES: readonly WelcomeExample[] = [
  * The welcome's on-screen words (v0.7: the introduction itself is spoken — `welcomeScript` in welcomeNarration.ts — so
  * only a title, the controls and the examples' help remain). Aion is Codex's visual presence, never a second AI.
  */
-export function welcomeText(language: WelcomeLanguage, identity: AionIdentity = AION_IDENTITY) {
+export function welcomeText(language: WelcomeLanguage, identity: AionIdentity = AION_IDENTITY, host: string = HOSTS[DEFAULT_HOST].name) {
   return language === "zh" ? {
     title: `欢迎使用 ${identity.name}`,
-    hint: "在 Codex 中说出或输入其中任何一句；点击即可复制。", copy: "复制", copied: "已复制，粘贴到 Codex 即可。", select: "已选中，按 ⌘C 或 Ctrl+C 复制。",
+    hint: `在 ${host} 中说出或输入其中任何一句；点击即可复制。`, copy: "复制", copied: `已复制，粘贴到 ${host} 即可。`, select: "已选中，按 ⌘C 或 Ctrl+C 复制。",
     listen: "收听欢迎语", replay: "重播", skip: "跳过", close: "关闭", help: "可以试试这些", offered: `点击即可听 ${identity.name} 的简短问候。`,
   } : {
     title: `Welcome to ${identity.name}`,
-    hint: "Say or type any of these in Codex — click one to copy it.", copy: "Copy", copied: "Copied: paste it into Codex.", select: "Selected: press ⌘C or Ctrl+C to copy.",
+    hint: `Say or type any of these in ${host} — click one to copy it.`, copy: "Copy", copied: `Copied: paste it into ${host}.`, select: "Selected: press ⌘C or Ctrl+C to copy.",
     listen: "Listen to the welcome", replay: "Replay", skip: "Skip", close: "Close", help: "Things to try", offered: `Click to hear ${identity.name}'s short welcome.`,
   };
 }

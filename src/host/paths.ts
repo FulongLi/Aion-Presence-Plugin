@@ -4,11 +4,11 @@ import { join } from "node:path";
 /**
  * Where Aion keeps its small local runtime files (the hub's address and token, the hook heartbeat). Codex
  * gives every plugin a persistent data directory and passes it to both the MCP server and hook commands as
- * PLUGIN_DATA, so they agree without configuration. AION_PRESENCE_HOME overrides it (development, tests);
+ * PLUGIN_DATA (Claude Code: CLAUDE_PLUGIN_DATA, v0.11), so they agree without configuration. AION_PRESENCE_HOME overrides it (development, tests);
  * outside a plugin host it falls back to ~/.aion-presence. Nothing here holds credentials or user content.
  */
 export function presenceHome(env: NodeJS.ProcessEnv = process.env): string {
-  return env.AION_PRESENCE_HOME || env.PLUGIN_DATA || join(homedir(), ".aion-presence");
+  return env.AION_PRESENCE_HOME || env.PLUGIN_DATA || env.CLAUDE_PLUGIN_DATA || join(homedir(), ".aion-presence");
 }
 
 /**

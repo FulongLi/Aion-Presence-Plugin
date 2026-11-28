@@ -1,6 +1,7 @@
 # Sound (`set_audio_visualizer`)
 
-How Aion moves with real sound: the user's voice, Codex's voice, music.
+How Aion moves with real sound: the user's voice, Codex's voice, music. Codex Voice Sync follows the Codex app's own
+audio on macOS; under a host without a spoken voice, `source: "codex"` and `voice_sync` answer `voice-unavailable`.
 
 Aion can move with real sound. Change it only when the user asks (`set_audio_visualizer`), and say only what the
 result's `audio` confirms:

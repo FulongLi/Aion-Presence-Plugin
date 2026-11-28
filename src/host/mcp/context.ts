@@ -8,6 +8,7 @@ import type { PresenceBackend, PresenceLink } from "../hub/link";
 import type { HubSnapshot } from "../hub/protocol";
 import { loadImageSource, MediaError } from "../media";
 import { activeProfile, type ActiveProfile } from "../profile";
+import { detectHost, type AionHost } from "../../core/host";
 import type { ModelService } from "../models/service";
 import { VisualResolver } from "../resolver";
 import { imageSize } from "../resolver/imageInfo";
@@ -53,6 +54,8 @@ export interface AionServerOptions {
   models?: ModelService;
   /** v0.9.2: the user's own models folder, mirrored into the library (the plugin entry point passes sharedModelsDir()). */
   sharedModels?: string | null;
+  /** v0.11: the host this server runs under (injectable for tests); default from AION_HOST or the host's own environment. */
+  host?: AionHost;
   /** v0.10: the profile this server runs in (injectable for tests); default from AION_PROFILE or settings.json. */
   profile?: ActiveProfile;
   env?: NodeJS.ProcessEnv;
@@ -110,6 +113,8 @@ export function createToolContext(options: AionServerOptions) {
   const openWindow = options.openWindow ?? openBrowser;
   const resolver = options.resolver ?? new VisualResolver({ env, assetsDir: options.assetsDir });
   const now = options.now ?? (() => new Date());
+  /** v0.11: the agent whose body Aion is here (src/core/host.ts): its name where it must be said, and what it offers. */
+  const host = options.host ?? detectHost(env);
   /** v0.10: which groups of tools this conversation is given (src/core/profiles.ts). Fixed for the life of the server. */
   const active = options.profile ?? activeProfile(link.home, env);
   const server = new McpServer({ name: "aion-presence", title: "Aion Presence", version: options.version }, {
@@ -192,7 +197,7 @@ export function createToolContext(options: AionServerOptions) {
     + `green, teal, cyan, blue, sky blue, navy, purple, violet, pink, rose, white, grey — or in Chinese, e.g. 红色, 紫色), a preset (${COLOR_PRESETS.join(", ")}) or #RRGGBB.`);
 
   return {
-    options, link, env, openWindow, resolver, now, server, active, session, capabilities, modeFor, summarize, result, failure, run, present,
+    options, link, env, openWindow, resolver, now, server, host, active, session, capabilities, modeFor, summarize, result, failure, run, present,
     media, mediaFailure, hand, credit, label, size, presentLocal, appearance, colorFailure,
   };
 }

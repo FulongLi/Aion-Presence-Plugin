@@ -1,3 +1,4 @@
+import { DEFAULT_HOST, HOSTS } from "./host";
 import { AION_IDENTITY, type AionIdentity } from "./identity";
 import type { WelcomeLanguage } from "./guidance";
 
@@ -17,15 +18,15 @@ import type { WelcomeLanguage } from "./guidance";
  * The hub remembers the welcome as complete only with one of those outcomes: a narration that never began (refused,
  * no voice, the window closed first) is never taken for one that was heard.
  */
-export function welcomeScript(language: WelcomeLanguage, identity: AionIdentity = AION_IDENTITY): readonly string[] {
+export function welcomeScript(language: WelcomeLanguage, identity: AionIdentity = AION_IDENTITY, host: string = HOSTS[DEFAULT_HOST].name): readonly string[] {
   return language === "zh" ? [
     `你好，我是 ${identity.name}。`,
-    "我是你的视觉伙伴，由 Codex 驱动。",
+    `我是你的视觉伙伴，由 ${host} 驱动。`,
     "我可以帮你探索世界、呈现想法、创建三维模型，让你的项目生动起来。",
     "告诉我你想创造或探索什么就好。",
   ] : [
     `Hello, I'm ${identity.name}.`,
-    "I'm your visual companion, powered by Codex.",
+    `I'm your visual companion, powered by ${host}.`,
     "I can help you explore the world, visualize ideas, create three-dimensional models, and bring your projects to life.",
     "Just tell me what you'd like to create or explore.",
   ];

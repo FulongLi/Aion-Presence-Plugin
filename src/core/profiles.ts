@@ -68,7 +68,7 @@ export const PROFILES: Record<ProfileId, AionProfile> = {
     id: "full", label: "Full", description: "Everything Aion can do.", groups: TOOL_GROUPS,
   },
   focus: {
-    id: "focus", label: "Focus", description: "A quiet body beside the work: it reflects what Codex is doing and shows results, code and changes.",
+    id: "focus", label: "Focus", description: "A quiet body beside the work: it reflects the work in progress and shows results, code and changes.",
     groups: [], guidance: "references/profile-focus.md",
   },
   learning: {

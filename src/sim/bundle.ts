@@ -104,7 +104,7 @@ export function resultBundle(study: SimulationStudy, geometry: SimGeometry, setu
   const includeTets = base + interior <= FIELD_LIMITS.bytes - 256 * 1024 && tets <= FIELD_LIMITS.tetrahedra;
   if (base > FIELD_LIMITS.bytes - 256 * 1024) throw new Error(`the result (${n.toLocaleString("en")} nodes) is too large for the card; its numbers are still available, and the VTU file can be opened in ParaView`);
   if (includeTets) blocks.push({ id: "tets", data: Uint32Array.from(mesh.tets) }, { id: "tetSolid", data: Uint32Array.from(mesh.tetSolid) });
-  else omitted.push(`The mesh's ${tets.toLocaleString("en")} interior elements exceed the card's size limit: sections and interior probes are not available in the card (surface fields and Codex's probes are).`);
+  else omitted.push(`The mesh's ${tets.toLocaleString("en")} interior elements exceed the card's size limit: sections and interior probes are not available in the card (surface fields and probes asked for in conversation are).`);
   blocks.push(...fieldBlocks);
   if (mask) blocks.push({ id: "mask:electric", data: mask });
   const lines = summaryLines(summary);

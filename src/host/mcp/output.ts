@@ -20,7 +20,7 @@ export const presenceOutput = z.object({
   surface: z.object({
     mode: z.enum(["embedded", "companion"]),
     open: z.boolean().describe("A companion window is connected, or the host is embedding Aion."),
-    hooks: z.enum(["active", "not-detected"]).describe("active: Codex lifecycle hooks already reflect reading, editing, testing, building and completion."),
+    hooks: z.enum(["active", "not-detected"]).describe("active: the host's lifecycle hooks already reflect reading, editing, testing, building and completion."),
   }),
   shown: z.string().optional().describe("What the body shows, when you may want to say it: the local time, the form a name found, the person or place found."),
   source: z.object({ provider: z.string(), page: z.string().optional(), license: z.string().optional() }).optional()

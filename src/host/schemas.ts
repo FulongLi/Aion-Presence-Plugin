@@ -65,7 +65,7 @@ export const activityStateSchema = z.enum(ACTIVITY_STATES);
 export const bodySchema = z.enum(AION_BODIES);
 
 export const setPresenceStateInput = z.object({
-  state: activityStateSchema.describe("What Codex is doing now."),
+  state: activityStateSchema.describe("What you are doing now."),
   label: line(LIMITS.label, "label").optional().describe("Optional short status line, e.g. \"Running the test suite\". No logs."),
 }).strict();
 

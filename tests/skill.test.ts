@@ -47,7 +47,8 @@ test("Embodiment Mode: one presence — the host is the intelligence, Aion is ho
   assert.match(skill.body, /never records, stores, uploads or\s+transcribes anything/);
   assert.match(skill.body, /speak in the first person and simply present/);
   assert.match(skill.body, /Explain the architecture only when the user asks/);
-  assert.match(skill.body, /The intelligence underneath\s+comes from the host GPT\/Codex system/, "honest when asked");
+  assert.match(skill.body, /naming what you really are/, "honest when asked");
+  assert.match(skill.body, /intelligence underneath is Codex \[or: Claude, in Claude Code — whichever you are\]; Aion is how it becomes present/);
   assert.match(skill.body, /When Aion is not open, this section does not apply/);
 });
 
@@ -179,7 +180,7 @@ test("the skill asks for restraint, privacy in lookups and honesty about host ca
   assert.match(skill.body, /Do not call Aion tools for internal steps/);
   assert.match(skill.body, /Most replies need no visual/);
   assert.match(skill.body, /never put code, file contents or personal data in a query/);
-  assert.match(skill.body, /I use Codex lifecycle hooks only to reflect\s+states such as reading, editing, testing and building/);
+  assert.match(skill.body, /I use lifecycle hooks only to reflect\s+states such as reading, editing, testing and building/);
 });
 
 test("the skill teaches the Presentation Router with restraint", () => {

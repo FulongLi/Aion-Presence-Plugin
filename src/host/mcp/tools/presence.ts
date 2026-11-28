@@ -1,5 +1,6 @@
 import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { bodyLabel } from "../../../core/body";
+import { DEFAULT_HOST } from "../../../core/host";
 import { contrastOnBlack, hexToRgb, type NamedColor, parseColor } from "../../../core/colors";
 import { greetingLine, greetingLineChinese } from "../../../core/guidance";
 import { AION_IDENTITY } from "../../../core/identity";
@@ -15,7 +16,7 @@ import type { PresenceOutput } from "../output";
 
 /** Aion itself: its surface (open_presence), the state it reflects, its persistent body and its expressions. */
 export function registerPresenceTools(t: ToolContext) {
-  const { options, link, env, openWindow, server, active, session, capabilities, modeFor, summarize, result, failure, run } = t;
+  const { options, link, env, openWindow, server, host, active, session, capabilities, modeFor, summarize, result, failure, run } = t;
   const RELAUNCH_QUIET_MS = options.relaunchQuietMs ?? 15_000;
   /** v0.10: the profile this conversation runs in, and the one the next will, for open_presence's result. */
   const profileOutput = (): NonNullable<PresenceOutput["profile"]> => {
@@ -64,7 +65,7 @@ export function registerPresenceTools(t: ToolContext) {
       return result({ ...summarize(snapshot, modeFor(ctx), now
         ? `Profile: ${wanted.label} — this conversation already runs in it. Say so in a few words.`
         : `Profile set to ${wanted.label} (${wanted.description}) It applies from the next conversation: a conversation keeps the tools it started with, so this one stays `
-          + `in ${active.profile.label}. Tell the user to start a new conversation (or restart Codex) to use it; do not claim it has changed here.`), profile: profileOutput() });
+          + `in ${active.profile.label}. Tell the user to start a new conversation (or restart ${host.name}) to use it; do not claim it has changed here.`), profile: profileOutput() });
     }
     const decision = decideSurface(capabilities(ctx), args.surface ?? "auto", env);
     session.chosenSurface = decision.mode;
@@ -81,7 +82,8 @@ export function registerPresenceTools(t: ToolContext) {
     // v0.6: "Show me the introduction again": the getting-started welcome returns (in the window).
     if (args.welcome) snapshot = await link.run(backend => backend.apply({ type: "welcome", show: true }));
     // AION_PRESENCE_DEBUG=1 opens the companion with its diagnostics (for `npm run diagnose`; development only).
-    const url = link.current?.surfaceUrl && `${link.current.surfaceUrl}${env.AION_PRESENCE_DEBUG === "1" ? "&debug=1" : ""}`;
+    // v0.11: the window names the host it was opened by (its welcome says "powered by …"); Codex is its default.
+    const url = link.current?.surfaceUrl && `${link.current.surfaceUrl}${host.id === DEFAULT_HOST ? "" : `&host=${host.id}`}${env.AION_PRESENCE_DEBUG === "1" ? "&debug=1" : ""}`;
     let opened = false, waiting = false;
     const launch = async () => {
       // Every Aion process sees that a window is on its way (several conversations asking at once open one window).
@@ -130,8 +132,8 @@ export function registerPresenceTools(t: ToolContext) {
   server.registerTool("set_presence_state", {
     title: "Set Aion's state",
     description: [
-      `Reflect what Codex is doing in Aion's body language: ${ACTIVITY_STATES.join(", ")}.`,
-      "When open_presence reports hooks: active, reading, editing, testing, building and completion already follow Codex automatically; then use this only",
+      `Reflect what you are doing in Aion's body language: ${ACTIVITY_STATES.join(", ")}.`,
+      "When open_presence reports hooks: active, reading, editing, testing, building and completion already follow your work automatically; then use this only",
       "for phases hooks cannot see (thinking through a design, an error you diagnosed). When hooks are not detected, set the state at the start of each",
       "meaningful phase. Never call it for every small step or claim a state that is not true.",
     ].join(" "),

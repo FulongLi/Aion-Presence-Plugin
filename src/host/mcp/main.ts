@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import manifest from "../../../plugins/aion-presence/plugin.json" with { type: "json" };
+import { DEFAULT_HOST, detectHost } from "../../core/host";
 import { markFirstRun, shouldAutoOpen } from "../firstRun";
 import { PresenceLink } from "../hub/link";
 import { sharedModelsDir } from "../paths";
@@ -39,7 +40,8 @@ async function firstRun(host: { embedded: boolean }) {
   const before = await link.run(backend => backend.state());
   if (before.hub.viewers > 0) return;
   await link.run(backend => backend.apply({ type: "open", greet: true, introduce: true, surface: "companion" }));
-  const url = link.current?.surfaceUrl;
+  const agent = detectHost(process.env);
+  const url = link.current?.surfaceUrl && `${link.current.surfaceUrl}${agent.id === DEFAULT_HOST ? "" : `&host=${agent.id}`}`;
   // v0.6: other Aion processes (another conversation's "Open Aion") wait for this window instead of opening another.
   if (url) {
     await link.run(backend => backend.apply({ type: "launching" }));
