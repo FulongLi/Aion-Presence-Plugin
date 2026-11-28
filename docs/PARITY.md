@@ -30,6 +30,9 @@ Plugin:  Codex (the host agent)     ─► Presence Core
 
 ### Identity, state and body
 
+v0.9.3: the plugin offers the clock, number, symbol and emoji below through one tool, `show_glyph` (`kind` and `value`),
+with the same validation and rendering; the table keeps the names under which parity was established.
+
 | Capability | SCF implementation | Plugin current state (v0.1) | Action taken | Final state |
 | --- | --- | --- | --- | --- |
 | Aion identity | `aion/identity.ts` frozen manifest | **present** (`core/identity.ts`, + embodiment statement) | Kept; greeting and Skill read the manifest. | **parity** — core.test (literals only in the manifest), skill.test |

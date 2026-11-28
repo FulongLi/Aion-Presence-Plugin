@@ -116,28 +116,32 @@ test("show_terrain resolves real elevation into a height field the surface can s
 test("clock, number, symbol and emoji are drawn locally, with SCF's validation", async () => {
   const aion = await connectAion({ now: () => new Date(2026, 9, 1, 9, 5) });
   try {
-    const clock = output(await aion.call("show_clock", {}));
+    const clock = output(await aion.call("show_glyph", { kind: "clock" }));
     assert.match(clock.shown!, /^09:05 \(local time, .+\)$/, "the result tells Codex the local time so it can say it");
     assert.equal(clock.presentation?.description, "clock: 09:05");
-    assert.equal(output(await aion.call("show_clock", { time: "3:42 PM" })).presentation?.description, "clock: 15:42");
-    assert.equal((await aion.call("show_clock", { time: "25:99" }) as Result).isError, true);
-    for (const value of ["42%", "£28,000", "23°C", "3.14", "-7"]) assert.equal(output(await aion.call("show_number", { value })).presentation?.description, `number: ${value}`);
-    for (const value of ["forty-two", "1234567890123", "<b>1</b>"]) assert.equal((await aion.call("show_number", { value }) as Result).isError, true, value);
+    assert.equal(output(await aion.call("show_glyph", { kind: "clock", value: "3:42 PM" })).presentation?.description, "clock: 15:42");
+    assert.equal((await aion.call("show_glyph", { kind: "clock", value: "25:99" }) as Result).isError, true);
+    for (const value of ["42%", "£28,000", "23°C", "3.14", "-7"]) assert.equal(output(await aion.call("show_glyph", { kind: "number", value })).presentation?.description, `number: ${value}`);
+    for (const value of ["forty-two", "1234567890123", "<b>1</b>"]) assert.equal((await aion.call("show_glyph", { kind: "number", value }) as Result).isError, true, value);
     assert.deepEqual(planPresentation({ kind: "number", value: "42%" }).body, { type: "text", text: "42%" });
-    output(await aion.call("show_symbol", { symbol: "heart" }));
+    output(await aion.call("show_glyph", { kind: "symbol", value: "heart" }));
     assert.deepEqual(planPresentation((await state(aion)).presentation!).body, { type: "form", form: "symbol.heart" });
-    assert.equal((await aion.call("show_symbol", { symbol: "skull" }) as Result).isError, true);
-    for (const emoji of ["🎉", "👍🏻", "👨‍🚀", "🇬🇧", "❤️"]) assert.equal(output(await aion.call("show_emoji", { emoji })).presentation?.description, `emoji: ${emoji}`);
-    for (const emoji of ["😊😂", "hello", "1", "<b>", ""]) assert.equal((await aion.call("show_emoji", { emoji }) as Result).isError, true, emoji);
+    assert.equal((await aion.call("show_glyph", { kind: "symbol", value: "skull" }) as Result).isError, true);
+    for (const emoji of ["🎉", "👍🏻", "👨‍🚀", "🇬🇧", "❤️"]) assert.equal(output(await aion.call("show_glyph", { kind: "emoji", value: emoji })).presentation?.description, `emoji: ${emoji}`);
+    assert.equal((await aion.call("show_glyph", { kind: "number" }) as Result).isError, true, "a number needs its value");
+    for (const emoji of ["😊😂", "hello", "1", "<b>", ""]) assert.equal((await aion.call("show_glyph", { kind: "emoji", value: emoji }) as Result).isError, true, emoji);
   } finally { await aion.close(); }
 });
 
-test("show_form names what it found; show_visual_form still works for older clients", async () => {
+test("show_form names what it found; the tools v0.9.3 merged or retired are gone from the list", async () => {
   const aion = await connectAion();
   try {
     assert.equal(output(await aion.call("show_form", { form: "猎户座" })).shown, "Orion (constellation)");
     assert.equal(output(await aion.call("show_form", { form: "yin yang" })).presentation?.description, "form: Yin-yang ☯ (太极)");
-    assert.equal(output(await aion.call("show_visual_form", { form: "Leo zodiac sign" })).presentation?.description, "form: Leo ♌ (zodiac sign)");
+    assert.equal(output(await aion.call("show_form", { form: "Leo zodiac sign" })).presentation?.description, "form: Leo ♌ (zodiac sign)");
+    const listed = new Set((await aion.client.listTools()).tools.map(tool => tool.name));
+    assert.ok(listed.has("show_glyph"));
+    for (const old of ["show_clock", "show_number", "show_symbol", "show_emoji", "show_visual_form"]) assert.ok(!listed.has(old), old);
     assert.match(text(await aion.call("show_form", { form: "dragon" })), /form-not-found/);
   } finally { await aion.close(); }
 });

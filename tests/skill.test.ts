@@ -17,8 +17,8 @@ const INPUTS: Record<string, { safeParse(value: unknown): { success: boolean } }
   show_music: schemas.showMusicInput, play_music: schemas.playMusicInput, music_lesson: schemas.musicLessonInput, set_audio_visualizer: schemas.setAudioVisualizerInput,
   open_presence: schemas.openPresenceInput, set_presence_state: schemas.setPresenceStateInput, set_body_form: schemas.setBodyFormInput,
   show_image: schemas.showImageInput, show_portrait: schemas.showPortraitInput, show_terrain: schemas.showTerrainInput, show_form: schemas.showFormInput,
-  show_clock: schemas.showClockInput, show_number: schemas.showNumberInput, show_text: schemas.showTextInput, show_symbol: schemas.showSymbolInput,
-  show_emoji: schemas.showEmojiInput, express: schemas.expressInput, show_scene: schemas.showSceneInput, set_scene_view: schemas.setSceneViewInput, show_model: schemas.showModelInput, show_result: schemas.showResultInput, show_artifact: schemas.showArtifactInput, show_visual_form: schemas.showVisualFormInput,
+  show_glyph: schemas.showGlyphInput, show_text: schemas.showTextInput,
+  express: schemas.expressInput, show_scene: schemas.showSceneInput, set_scene_view: schemas.setSceneViewInput, show_model: schemas.showModelInput, show_result: schemas.showResultInput, show_artifact: schemas.showArtifactInput,
   show_map: schemas.showMapInput, mark_map: schemas.markMapInput, set_colors: schemas.setColorsInput, plan_route: schemas.planRouteInput,
   control_interactive_card: schemas.controlInteractiveCardInput, show_interactive_card: schemas.showInteractiveCardInput,
   show_stroke_animation: schemas.showStrokeAnimationInput, play_animation: schemas.playAnimationInput, control_animation: schemas.controlAnimationInput,
@@ -79,7 +79,7 @@ test("the skill only names tools and states that exist, and teaches every tool",
   const named = new Set([...skill.body.matchAll(/`([a-z]+(?:_[a-z_]+)?)`/g)].map(match => match[1]).filter(name => /^(?:show|set|open|clear|mark|play|plan|music|control|inspect|cad)_|^express$|^simulate$/.test(name)));
   // v0.7: cad_model's actions (open_document, set_parameter…) look like tool names; they are real actions. v0.8: so do simulate's (set_material…).
   for (const name of named) assert.ok((TOOL_NAMES as readonly string[]).includes(name) || (CAD_ACTIONS as readonly string[]).includes(name) || (SIM_ACTIONS as readonly string[]).includes(name), `${name} is a real tool, cad_model or simulate action`);
-  for (const name of TOOL_NAMES.filter(name => name !== "show_visual_form")) assert.ok(named.has(name), `${name} is taught`);
+  for (const name of TOOL_NAMES) assert.ok(named.has(name), `${name} is taught`);
   const states = [...skill.body.matchAll(/`(idle|listening|thinking|working|reading|editing|testing|building|responding|presenting|complete|error)`/g)].map(match => match[1]);
   for (const state of states) assert.ok((ACTIVITY_STATES as readonly string[]).includes(state), `${state} is a real state`);
 });
@@ -117,7 +117,7 @@ test("Visual Intent Policy: natural requests map to the right tool, with argumen
     ["What did Nikola Tesla look like?", "show_portrait"], ["Show me Nikola Tesla.", "show_portrait"],
     ["What is the terrain of the UK like?", "show_terrain"], ["Show me Scotland's topography.", "show_terrain"],
     ["What does Orion look like?", "show_form"], ["Show me the yin-yang.", "show_form"],
-    ["What time is it?", "show_clock"], ["Show me 42%.", "show_number"], ["Take a human form.", "set_body_form"],
+    ["What time is it?", "show_glyph"], ["Show me 42%.", "show_glyph"], ["Take a human form.", "set_body_form"],
     // v0.4.1: the acceptance requests for maps, markers and colours.
     ["Show me the United States.", "show_map"], ["Show me where Los Angeles is in the USA.", "show_map"], ["Mark Los Angeles in red.", "mark_map"],
     ["Add New York in yellow.", "mark_map"], ["Change the Los Angeles marker to blue.", "mark_map"], ["Remove the New York marker.", "mark_map"],
@@ -153,7 +153,7 @@ test("Visual Intent Policy: natural requests map to the right tool, with argumen
   assert.match(TOOL_DESCRIPTIONS.show_portrait, /What did Nikola Tesla look\s+like\?/);
   assert.match(TOOL_DESCRIPTIONS.show_terrain, /What is the terrain of Scotland like\?/);
   assert.match(TOOL_DESCRIPTIONS.show_form(), /What does Orion look like\?.*Show me the yin-yang/);
-  assert.match(TOOL_DESCRIPTIONS.show_clock, /what time it is/);
+  assert.match(TOOL_DESCRIPTIONS.show_glyph, /asks the time/);
   assert.match(TOOL_DESCRIPTIONS.set_body_form, /take a human form/);
   assert.match(TOOL_DESCRIPTIONS.show_form(), /astronomy\.\{orion,/);
 });

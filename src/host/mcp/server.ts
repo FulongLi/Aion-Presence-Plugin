@@ -32,18 +32,18 @@ import { loadImageSource, MediaError } from "../media";
 import { imageSize } from "../resolver/imageInfo";
 import { VisualResolver } from "../resolver";
 import {
-  expressInput, mediaInput, setSceneViewInput, showSceneInput, openPresenceInput, setBodyFormInput, setPresenceStateInput, showArtifactInput, showClockInput, showEmojiInput,
-  showFormInput, showImageInput, showNumberInput, showPortraitInput, showResultInput, showSymbolInput, showTerrainInput, showMapInput, markMapInput, setColorsInput,
+  expressInput, mediaInput, setSceneViewInput, showSceneInput, openPresenceInput, setBodyFormInput, setPresenceStateInput, showArtifactInput, glyphValue, showGlyphInput,
+  showFormInput, showImageInput, showPortraitInput, showResultInput, showTerrainInput, showMapInput, markMapInput, setColorsInput,
   showMusicInput, playMusicInput, musicLessonInput, setAudioVisualizerInput, showStrokeAnimationInput, playAnimationInput, controlAnimationInput,
   type markerInput,
-  showTextInput, showVisualFormInput, svgSource, syncInput,
+  showTextInput, svgSource, syncInput,
   showInteractiveCardInput, controlInteractiveCardInput, inspectInteractiveCardInput, cardReportInput, planRouteInput, cadModelInput, simulateInput, showModelInput,
 } from "../schemas";
 import { decideSurface, hostSupportsMcpApps, openBrowser, type SurfaceMode } from "../surface";
 import { answerStep, buildScore, defaultTempo, events, highlights, moveLesson, noteFacts, type LessonPosition } from "../music";
 import { checkScore, type CheckedScore, type MusicHighlight } from "../../music/notation/score";
 import { lessonById, LESSONS, type Language } from "../../music/lessons/lessons";
-import type { MediaRef, MusicLessonRef } from "../../core/presentation";
+import type { MediaRef, MusicLessonRef, SymbolName } from "../../core/presentation";
 import { ModelLibrary } from "../models/library";
 import { ModelService } from "../models/service";
 import { PARTICLES_MIME } from "../../visual/models/bundle";
@@ -274,18 +274,14 @@ export const TOOL_DESCRIPTIONS = {
     + "Taoist symbols (yin-yang/taiji, yin and yang lines, the trigrams 乾 兑 离 震 巽 坎 艮 坤, the bagua), constellations as star maps, "
     + "zodiac, planetary and music symbols. Prefer it to show_image for these (\"What does Orion look like?\", \"Show me the yin-yang\"). "
     + `Pass a form id or a plain name in English or Chinese ("yin yang", "Orion", "猎户座"). Form ids: ${formCatalog()}.`,
-  show_clock: "Form a clock face showing a time with Aion's particle body. Use when seeing a time helps: the user asks what time it is, or "
-    + "a specific time matters to the answer. Omit time to show the user's current local time; the result tells you that time so you can say it.",
-  show_number: "Show one short, key number with Aion's particle body (e.g. 42%, 84, 23°C, £28,000, 3.14). Use only for the single number "
-    + "that is the heart of the answer, not for every number mentioned.",
   show_text: `Show text with Aion. One short word or label (up to 16 plain characters, e.g. a city, a name, "48/48") becomes the particle `
     + `body itself: use it sparingly, when a single word is the answer or a useful anchor. Longer text (≤ ${LIMITS.text} characters) appears as `
     + "quiet typography beside the presenting body, for one point the user should see at a glance. Not for logs or code (show_artifact).",
-  show_symbol: "Show a simple symbol with Aion's particle body, e.g. a check for yes/correct, a cross for no/wrong, a heart, a star, or an "
-    + "arrow for a direction or trend.",
-  show_emoji: "Briefly form one emoji with Aion's particle body as a short expressive reaction, like a gesture: e.g. 🎉 for a celebration, "
-    + "😂 amusement, 🤔 thinking, 😮 surprise, 👍 approval, 💡 an idea, 🚀 a launch. Also use it when the user asks to see an emoji. It is drawn "
-    + "instantly on the device (no image search). Use it only when a reaction genuinely adds to the moment, never on every reply or as filler.",
+  show_glyph: "Form one small glyph with Aion's particle body, drawn at once on the device. clock: a clock face, when the user asks the "
+    + "time or a time matters (without a value it shows the local time, and the result tells you that time so you can say it). number: "
+    + "the single key number of an answer, not every number. symbol: a universal mark — a check for yes/correct, a cross for no/wrong, "
+    + "an arrow for a direction or trend. emoji: one emoji as a brief reaction, like a gesture (🎉 🤔 👍 💡), or when the user asks to see "
+    + "one; only when it adds to the moment, never as filler.",
   clear_presentation: "Immediately end the temporary visual, presentation or interactive card: Aion returns to its current persistent body "
     + "(set_body_form changes that). Presentations also end by themselves after their hold.",
   set_body_form: "Change Aion's persistent body, the form it rests in between visuals: "
@@ -1855,23 +1851,25 @@ export function createAionServer(options: AionServerOptions): McpServer {
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   }, (args, ctx) => showForm(ctx, args));
 
-  server.registerTool("show_clock", {
-    title: "Show a clock",
-    description: TOOL_DESCRIPTIONS.show_clock,
-    inputSchema: showClockInput,
+  server.registerTool("show_glyph", {
+    title: "Show a clock, number, symbol or emoji",
+    description: TOOL_DESCRIPTIONS.show_glyph,
+    inputSchema: showGlyphInput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   }, (args, ctx) => {
-    const time = args.time ?? clockText(now());
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    return present(ctx, { kind: "clock", time }, args.hold_seconds, { shown: args.time ? time : `${time} (local time, ${zone})` });
+    const checked = glyphValue(args.kind, args.value);
+    if ("problem" in checked) return failure(checked.problem);
+    const value = checked.value;
+    switch (args.kind) {
+      case "clock": {
+        const time = value ?? clockText(now());
+        return present(ctx, { kind: "clock", time }, args.hold_seconds, { shown: value ? time : `${time} (local time, ${Intl.DateTimeFormat().resolvedOptions().timeZone})` });
+      }
+      case "number": return present(ctx, { kind: "number", value: value! }, args.hold_seconds);
+      case "symbol": return present(ctx, { kind: "symbol", symbol: value as SymbolName }, args.hold_seconds);
+      case "emoji": return present(ctx, { kind: "emoji", emoji: value! }, args.hold_seconds);
+    }
   });
-
-  server.registerTool("show_number", {
-    title: "Show a number",
-    description: TOOL_DESCRIPTIONS.show_number,
-    inputSchema: showNumberInput,
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-  }, (args, ctx) => present(ctx, { kind: "number", value: args.value }, args.hold_seconds));
 
   server.registerTool("show_text", {
     title: "Show text",
@@ -1883,20 +1881,6 @@ export function createAionServer(options: AionServerOptions): McpServer {
     return present(ctx, { kind: "text", text: args.text, ...(args.title ? { title: args.title } : {}), ...(args.emphasis ? { emphasis: args.emphasis } : {}) },
       args.hold_seconds, {}, { presentation: args.presentation });
   });
-
-  server.registerTool("show_symbol", {
-    title: "Show a symbol",
-    description: TOOL_DESCRIPTIONS.show_symbol,
-    inputSchema: showSymbolInput,
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-  }, (args, ctx) => present(ctx, { kind: "symbol", symbol: args.symbol }, args.hold_seconds));
-
-  server.registerTool("show_emoji", {
-    title: "Show an emoji",
-    description: TOOL_DESCRIPTIONS.show_emoji,
-    inputSchema: showEmojiInput,
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-  }, (args, ctx) => present(ctx, { kind: "emoji", emoji: args.emoji }, args.hold_seconds));
 
   server.registerTool("show_result", {
     title: "Show a result",
@@ -1947,13 +1931,6 @@ export function createAionServer(options: AionServerOptions): McpServer {
     inputSchema: z.object({}).strict(),
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   }, (_args, ctx) => run(ctx, backend => backend.apply({ type: "clear" }), () => "Cleared: back to the persistent body."));
-
-  server.registerTool("show_visual_form", {
-    title: "Show a visual form (older name)",
-    description: "Older name of show_form, kept so earlier clients keep working. Prefer show_form; it behaves identically.",
-    inputSchema: showVisualFormInput,
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-  }, (args, ctx) => showForm(ctx, args));
 
   // Tools only the embedded view calls. They exist only for hosts that render MCP Apps: elsewhere they would
   // be noise in the agent's tool list.

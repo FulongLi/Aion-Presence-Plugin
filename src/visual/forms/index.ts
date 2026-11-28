@@ -11,7 +11,7 @@ export type * from "./types";
 /**
  * Every visual form pack, in the order their forms are listed to the host agent. A new pack (math,
  * physics, chemistry, architecture, …) is one more entry here: its categories, its forms and their
- * renderers. Nothing else changes: show_visual_form, validation, the surface and the body all read the
+ * renderers. Nothing else changes: show_form, validation, the surface and the body all read the
  * registry.
  */
 export const VISUAL_FORM_PACKS: readonly VisualFormPack[] = [taoPack, celestialPack, symbolPack, musicPack];

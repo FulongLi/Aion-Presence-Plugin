@@ -99,10 +99,10 @@ test("state, body, forms, text and results produce structured output and update 
     assert.equal(output.state, "testing");
     output = structured(await aion.call("set_body_form", { body: "figure" }));
     assert.equal(output.body, "figure");
-    output = structured(await aion.call("show_visual_form", { form: "Big Dipper" }));
+    output = structured(await aion.call("show_form", { form: "Big Dipper" }));
     assert.equal(output.presentation?.kind, "form");
     assert.match(output.presentation!.description, /Ursa Major/);
-    output = structured(await aion.call("show_visual_form", { form: "bagua", variant: "later heaven bagua" }));
+    output = structured(await aion.call("show_form", { form: "bagua", variant: "later heaven bagua" }));
     assert.match(output.presentation!.description, /Later Heaven/);
     output = structured(await aion.call("show_text", { text: "48/48" }));
     assert.equal(output.presentation?.kind, "text");
@@ -136,7 +136,7 @@ test("tool input validation rejects unknown states, fields, oversize text and un
     await rejected("show_text", { text: "x".repeat(700) }, /600/);
     await rejected("show_text", { text: "   " }, /text/);
     await rejected("show_result", { title: "t", summary: "s", details: Array(9).fill("d") }, /details|8/);
-    await rejected("show_visual_form", { form: "dragon" }, /form-not-found/);
+    await rejected("show_form", { form: "dragon" }, /form-not-found/);
     // A variant is a hint (SCF): an unknown one falls back to the form's default instead of failing.
     const fallback = await aion.call("show_form", { form: "orion", variant: "rainbow" }) as Result;
     assert.equal(fallback.isError, undefined);
