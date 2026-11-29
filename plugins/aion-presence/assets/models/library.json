@@ -111,7 +111,12 @@
       },
       "particle": {
         "colors": "original",
-        "detail": "high"
+        "detail": "high",
+        "states": {
+          "idle": "Survey",
+          "thinking": "Walk",
+          "working": "Run"
+        }
       },
       "file": "khronos/fox.glb"
     }

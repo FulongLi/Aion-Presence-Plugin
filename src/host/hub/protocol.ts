@@ -1,3 +1,4 @@
+import { CLIP_STATES } from "../../visual/models/states";
 import { z } from "zod";
 import { checkChart, PLAN_LIMITS, STEP_STATUSES, TALLY_MAX, type ChartSpec } from "../../core/chart";
 import { PLOT_LIMITS, PLOT_MIME } from "../../circuit/measure";
@@ -217,6 +218,8 @@ export const presentationSchema = z.discriminatedUnion("kind", [
     kind: z.literal("model"), media: particlesRef, model: z.string().regex(/^[a-z0-9][a-z0-9-]{1,63}$/), label: clean(cleanLine, LIMITS.title),
     colors: z.enum(["original", "silver"]), credit: clean(cleanLine, 240).optional(), animation: clean(cleanLine, 60).optional(), playing: z.boolean().optional(),
     speed: z.number().min(0.25).max(2.5).optional(), restart: z.number().int().min(0).max(1_000_000).optional(),
+    // v0.20: clips for Aion's states — references to particle bundles and clip names, nothing else.
+    states: z.partialRecord(z.enum(CLIP_STATES), z.object({ media: particlesRef, animation: clean(cleanLine, 60) }).strict()).optional(),
   }).strict(),
   z.object({
     kind: z.literal("music"), title: clean(cleanLine, LIMITS.title), score: z.custom<MusicScore>(value => checkScore(value).ok, "a valid score"),

@@ -30,6 +30,7 @@ import { HOLD_SECONDS, markerWords, type GeoMarker } from "../core/presentation"
 import { normalizeImage } from "../visual/image";
 import { isSolidTarget, type MorphTarget } from "../visual/types";
 import { decodeBundle } from "../visual/models/bundle";
+import { clipFor } from "../visual/models/states";
 import { buildCard } from "./card";
 import { decodeImage, rasterizeEmoji, rasterizeText } from "./glyphs";
 import { ImmersiveController } from "./immersive";
@@ -373,6 +374,7 @@ export class PresenceView {
     if (this.cardHost && snapshot.card?.instance === this.cardHost.instance) this.cardHost.apply(snapshot.card);
     // v0.6: the route on the terrain is the card's own route; its highlight and section follow what the card reports.
     this.applyRoute(snapshot);
+    this.applyStateClip(snapshot);
     this.applyWelcome(snapshot, previous);
     // v0.5.1: a hybrid scene that changed shape: the body re-forms it for a moment beside the card, then returns.
     if (presentation?.kind === "interactive" && presentation.bodyEcho && presentation.bodyScene && presentation.id === this.presentationId && presentation.bodyEcho !== this.bodyEcho) {
@@ -504,6 +506,31 @@ export class PresenceView {
     }
     this.bodyKey = key;
     void this.visual.submit(body.type === "none" ? null : { ...body, hold });
+  }
+
+  /**
+   * v0.20: a model with clips for Aion's states plays the one for the state it is in. The clip is another bundle of the
+   * same particles, so it is swapped in place — the model is never formed again — and the playback hands over smoothly.
+   */
+  private stateClip = "";
+  private applyStateClip(snapshot: HubSnapshot) {
+    const presentation = snapshot.presentation;
+    if (presentation?.kind !== "model" || !presentation.states) return;
+    const formed = this.visual.target?.visual;
+    if (formed?.kind !== "model" || formed.id !== presentation.model || !this.stateClip) return;
+    const wanted = (clipFor(presentation.states, snapshot.activity.state)?.media ?? presentation.media).id;
+    if (wanted === this.stateClip) return;
+    this.stateClip = wanted;
+    void (async () => {
+      try {
+        const blob = await this.transport.media(wanted);
+        const next = decodeBundle(new Uint8Array(await blob.arrayBuffer()));
+        const now = this.visual.target?.visual;
+        // Still the same model, still wanted, and really the same particles: otherwise the clip on show stays.
+        if (now !== formed || this.stateClip !== wanted || next.count !== formed.particles.count || next.frames.length < 2) return;
+        formed.particles = { ...formed.particles, frames: next.frames, fps: next.fps };
+      } catch { /* the clip on show stays */ }
+    })();
   }
 
   /** The route over the particle terrain (v0.6), from the hub's card: the same document the Route Explorer draws. */
@@ -780,7 +807,10 @@ export class PresenceView {
         };
       case "model": {
         // v0.9: a model's particles, converted on the host; it forms in depth, slightly elevated, turning slowly.
-        const blob = await this.transport.media(request.media.id);
+        // v0.20: with clips for Aion's states, it forms already playing the one for the state Aion is in.
+        const clip = request.states && this.snapshot ? clipFor(request.states, this.snapshot.activity.state) : undefined;
+        this.stateClip = clip ? clip.media.id : request.media.id;
+        const blob = await this.transport.media(this.stateClip);
         signal.throwIfAborted();
         const particles = decodeBundle(new Uint8Array(await blob.arrayBuffer()));
         signal.throwIfAborted();

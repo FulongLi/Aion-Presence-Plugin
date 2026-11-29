@@ -354,3 +354,6 @@ v0.18: transient runs are arguments of `set_physics` (no new action); `simulate`
 v0.19: `cad_model` gains the actions `pattern` and `mirror` (+19 B); hole patterns are arguments of `add_holes`.
 Full: **59,120 B**; engineering 42,754 B.
 
+v0.20: `show_model`'s `animation` says it also takes `auto` (+28 B). Full: **59,148 B**; learning 56,968 B;
+engineering 42,782 B.
+

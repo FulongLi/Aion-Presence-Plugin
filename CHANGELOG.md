@@ -4,6 +4,24 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.20.0] — Unreleased
+
+Animation logic: a model's clips follow Aion's states. Docs: [MODEL-LIBRARY.md](docs/MODEL-LIBRARY.md#animation-logic-v020).
+
+### Added
+- **`show_model { animation: "auto" }`**: a model's own clips play by Aion's state — idle, listening, thinking,
+  working, responding, complete, error — found by their names ("Idle", "Thinking_01", "Armature|Talk") or named in the
+  model's sidecar (`"states"`). The bundled Fox surveys when idle, walks when thinking and runs when working.
+  Deploying an animation is exporting a clip with the right name.
+- A change of state swaps the clip in place on the same particles (the model is not formed again), with a 0.45 s
+  hand-over; a state without a clip plays the idle clip; a model with no state clip is refused with what to do.
+
+### Verified
+- `tests/v020-states.test.ts` (8): naming, manifest choices, fall-backs, the bundles being the same particles, an FBX
+  with a sidecar, hub validation, the hand-over. `npm run smoke -- --only=models`: Survey → Run → Walk with Aion's
+  state in the WebGPU and canvas renderers.
+- Not verified: a character animated for this; real Codex or Claude Code sessions.
+
 ## [0.19.0] — Unreleased
 
 Engineering: patterns and mirrors in CAD. Docs: [FREECAD.md](docs/FREECAD.md#what-can-be-modelled).

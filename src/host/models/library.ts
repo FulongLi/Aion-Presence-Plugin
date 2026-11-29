@@ -18,6 +18,7 @@ import {
   CATALOGUE_SCHEMA, DETAIL_COUNTS, MODEL_CATEGORIES, MODEL_SCHEMA, modelCatalogue, validateManifest, type ModelDetail, type ModelManifest,
 } from "../../visual/models/manifest";
 import { ModelRegistry, normalizeName, type RegistryEntry } from "../../visual/models/registry";
+import { CLIP_STATES, type StateClips } from "../../visual/models/states";
 import { presenceHome } from "../paths";
 import { colourImages, decodeTextures } from "./textures";
 
@@ -68,6 +69,8 @@ export interface Provenance {
   /** v0.9.1: who owns the depicted design, when the user knows (a franchise character is third-party). */
   rights?: { underlyingIp: "original" | "third-party" | "public-domain" | "unknown"; ipOwner?: string; notes?: string };
   category?: ModelManifest["category"];
+  /** v0.20: the model's clips for Aion's states (from its sidecar). */
+  states?: StateClips;
 }
 
 export interface ConvertedModel {
@@ -92,11 +95,14 @@ const sidecarSchema = z.object({
   underlyingIp: z.enum(["original", "third-party", "public-domain", "unknown"]).optional(),
   ipOwner: z.string().max(120).optional(),
   notes: z.string().max(400).optional(),
+  /** v0.20: which clip plays in which of Aion's states: { "idle": "Breathe", "thinking": "Scratch" }. */
+  states: z.partialRecord(z.enum(CLIP_STATES), z.string().trim().min(1).max(60)).optional(),
 }).strict();
 type Sidecar = z.infer<typeof sidecarSchema>;
 const sidecarProvenance = (sidecar: Sidecar, name: string): Provenance => ({
   name: sidecar.name ?? name,
   ...(sidecar.category ? { category: sidecar.category } : {}),
+  ...(sidecar.states ? { states: sidecar.states } : {}),
   source: { ...(sidecar.author ? { author: sidecar.author } : {}), ...(sidecar.licence ? { licence: sidecar.licence } : {}), ...(sidecar.url ? { url: sidecar.url } : {}) },
   rights: {
     underlyingIp: sidecar.underlyingIp ?? "unknown", ...(sidecar.ipOwner ? { ipOwner: sidecar.ipOwner } : {}),
@@ -293,6 +299,7 @@ export class ModelLibrary {
           redistributionVerified: false, notes: (provenance.rights?.notes ?? "Imported by the user from a local file; kept on this machine only.").slice(0, 400),
         },
         availability: "local", download: { available: false, method: "manual", requiresAccount: false, status: "downloaded" }, checked: today(),
+        ...(provenance.states && Object.keys(provenance.states).length ? { particle: { states: provenance.states } } : {}),
       };
     delete (manifest as { file?: string }).file;
     manifest.stats = { triangles: gltf.info.triangles, textures: gltf.info.textures, animations: gltf.animations.length };

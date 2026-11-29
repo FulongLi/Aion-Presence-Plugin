@@ -1,3 +1,4 @@
+import { CLIP_STATES } from "./states";
 import { z } from "zod";
 import { UP_AXES } from "./normalization";
 
@@ -87,6 +88,8 @@ export const modelManifest = z.object({
     }).strict().optional(),
     /** Material or node names to leave out (substrings, case-insensitive): a ground plane, a backdrop. */
     exclude: z.array(line(60)).max(16).optional(),
+    /** v0.20: which of the model's clips plays in which of Aion's states (where its clip names do not say so). */
+    states: z.partialRecord(z.enum(CLIP_STATES), line(60)).optional(),
   }).strict().optional(),
   /** Bundled models only: the file, relative to the plugin's assets/models folder. */
   file: z.string().regex(/^[a-z0-9][a-z0-9._/-]{0,120}\.glb$/).optional(),

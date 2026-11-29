@@ -1,5 +1,6 @@
 import { creditLine, type ModelColors, type ModelDetail, type ModelManifest } from "../../visual/models/manifest";
 import type { RegistryEntry } from "../../visual/models/registry";
+import { CLIP_STATES, stateClips, type ClipState } from "../../visual/models/states";
 import type { ModelLibrary} from "./library";
 import { ModelLibraryError, type ConvertedModel } from "./library";
 
@@ -15,7 +16,7 @@ export interface ModelRequest {
 export interface CurrentModel { model: string; colors: ModelColors; animation?: string; playing?: boolean; media: { id: string } }
 
 export type ModelOutcome =
-  | { kind: "show"; converted: ConvertedModel; colors: ModelColors; playing: boolean; message: string }
+  | { kind: "show"; converted: ConvertedModel; colors: ModelColors; playing: boolean; message: string; states?: Partial<Record<ClipState, ConvertedModel>> }
   | { kind: "text"; message: string }
   | { kind: "error"; message: string };
 
@@ -132,6 +133,8 @@ export class ModelService {
     const same = current?.model === manifest.id;
     const clip = stop ? undefined : request.animation ?? (same && !request.detail ? current?.animation : undefined);
     const colors = request.colors ?? (same ? current!.colors : manifest.particle?.colors ?? "original");
+    // v0.20: "auto" — the model's clips follow Aion's states (its clip names, or its manifest, say which).
+    if (clip !== undefined && /^auto$/i.test(clip)) return this.showStates(manifest, detail, colors);
     const converted = await this.library.particles(manifest.id, detail, clip);
     const playing = Boolean(converted.animation) && !stop;
     const clips = converted.info.animations;
@@ -145,4 +148,35 @@ export class ModelService {
       message: `Formed ${manifest.name} (${colors === "original" ? "original colours" : "Aion silver"}${playingWords}) — ${facts.join("; ")}. Credit: ${creditLine(manifest)}.`,
     };
   }
+  /** The model with a clip for each of Aion's states it has one for: one bundle a clip, the same particles in each. */
+  private async showStates(manifest: ModelManifest, detail: ModelDetail, colors: ModelColors): Promise<ModelOutcome> {
+    const still = await this.library.particles(manifest.id, detail);
+    const names = still.info.animations;
+    const { clips, problems } = stateClips(names, manifest.particle?.states);
+    const mapped = CLIP_STATES.filter(state => clips[state]);
+    if (!mapped.length) {
+      return { kind: "error", message: `model-no-state-clips: ${manifest.name} has no clip for any of Aion's states — ${names.length ? `its clips are ${names.join(", ")}` : "it has no animation of its own"}. `
+        + `A clip plays in a state when it is named for it (Idle, Listening, Thinking, Working, Talking, Success, Error) or when the model's .aion.json says so ("states": { "idle": "<clip>" }). `
+        + `${problems.length ? `(${problems.join("; ")}.) ` : ""}Nothing was changed; a single clip can still be played by name.` };
+    }
+    const converted = new Map<string, ConvertedModel>();
+    for (const state of mapped) {
+      const name = clips[state]!;
+      if (!converted.has(name)) converted.set(name, await this.library.particles(manifest.id, detail, name));
+    }
+    const usable = mapped.filter(state => { const c = converted.get(clips[state]!)!; return c.animation && c.count === still.count; });
+    if (!usable.length) return { kind: "error", message: `model-no-state-clips: the clips of ${manifest.name} could not be converted for playback. Nothing was changed.` };
+    const states: Partial<Record<ClipState, ConvertedModel>> = {};
+    for (const state of usable) states[state] = converted.get(clips[state]!)!;
+    const first = states.idle ?? states[usable[0]]!;
+    const list = usable.map(state => `${state}: ${clips[state]}`).join(", ");
+    const without = CLIP_STATES.filter(state => !usable.includes(state));
+    return {
+      kind: "show", converted: first, colors, playing: true, states,
+      message: `Formed ${manifest.name} (${colors === "original" ? "original colours" : "Aion silver"}), its clips following your states — ${list}. `
+        + `${without.length ? `No clip for ${without.join(", ")}: those play the idle clip${states.idle ? "" : " (it has none: the clip on show stays)"}. ` : ""}`
+        + `${problems.length ? `Not used: ${problems.join("; ")}. ` : ""}${first.count.toLocaleString("en")} particles. Credit: ${creditLine(manifest)}.`,
+    };
+  }
+
 }
