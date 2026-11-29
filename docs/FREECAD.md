@@ -119,17 +119,30 @@ assemblies with nested sub-assemblies.
 | Sketches | Sketcher sketches on XY, XZ or YZ (with an offset), made of rectangles and circles, **fully constrained** with named dimensions (`Width`, `Height`, `Diameter`, `X`, `Y`); `set_constraint` changes one. |
 | Pad / pocket | `Part::Extrusion` of a sketch (pad), or extrusion cut from a body (pocket, a depth or through all). |
 | Booleans | Union, subtract, intersect of two visible solids. |
+| Hole patterns (v0.19) | `add_holes` with `bolt_circle` (diameter, count, centre, start angle) or `grid` (rows, columns, spacing): each hole is an ordinary hole, with its own parameters. |
+| Patterns (v0.19) | `pattern`: a body repeated in a row (`step`) or around an axis (`axis`, `center`, `angle`) — FreeCAD's own array object (Draft), so the copies **follow the body** and the pattern keeps `Count`, `Spacing` and `Angle` as parameters. Separate solids unless `fuse`. |
+| Mirror (v0.19) | `mirror`: the image of a body in a plane parallel to XY, XZ or YZ (`offset`), joined with the body into one symmetric part (`Part::Mirroring` + `Part::MultiFuse`) or alone (`keep: false`). The image follows the body. |
 | Fillets / chamfers | On an **edge rule** — all, vertical, top or bottom edges — kept with the feature and re-applied after every change (FreeCAD 1.x re-links edges by topological names, which an upstream change can break; Aion re-selects by the rule). |
 | Parameters | `set_parameter` with `value` or `delta`; moves (`transform`); visibility; colour and a material name (metadata). |
-| Delete | A hole, fillet, chamfer, pocket or boolean is unwrapped (whatever used it uses its base again); a body still used is refused. |
+| Delete | A hole, fillet, chamfer, pocket or boolean is unwrapped (whatever used it uses its base again); a pattern or a symmetric part gives its body back; a body still used is refused. |
 | Units | Millimetres and degrees throughout; Codex converts other units before calling. |
 
 **Not supported** (refused or simply not offered): PartDesign bodies and its feature tree (Pad/Pocket/Hole as PartDesign
 features), arbitrary sketch geometry (lines, arcs, polylines), sketch constraints other than the named dimensions, fillets
-on individually picked edges, face selection (a click selects a *feature*), patterns and mirrors, threads, assemblies and
+on individually picked edges, face selection (a click selects a *feature*), patterns of features other than holes, mirror planes
+that are not parallel to a principal plane, threads, assemblies and
 constraints between parts, drawings, arbitrary Python. Units other than millimetres in the document. (Finite-element
 analysis of the model: `simulate`, v0.8 — the worker's `sim_geometry` exports its conformal geometry and face table;
 see [SIMULATION.md](SIMULATION.md).)
+
+![A row of fins made from one fin and six holes on a bolt circle, on an imported enclosure](media/v0.19/pattern-bolt-circle.png)
+
+Patterns and mirrors verified with FreeCAD 1.0.0 (`tests/v019-patterns.test.ts`): a bolt circle and a grid cut the
+volume they should, on the circle they should; five fins become seven, thicker, wider apart, and back by undo; six pegs
+around Z; a symmetric bracket whose image follows its body; deleting gives the body back; the saved file opened by a new
+FreeCAD process is still a pattern (its count changes). With Gmsh and Elmer, a heat sink made of a base and a row of
+fins is solved as one conformal model: 83.9 °C with five fins (an isothermal sink of that area: 83.1 °C) against
+252.6 °C for the bare base, at 10 W and 25 W/(m²·K).
 
 ## Geometry in Aion
 
@@ -186,6 +199,7 @@ Kept apart, as for scenes ([SCENE-GENERATION-TESTS.md](SCENE-GENERATION-TESTS.md
 | Mocked backend | `tests/v07-cad.test.ts` | the tool: arguments checked before FreeCAD, `$selected`, a refusal never reported as success, no FreeCAD → a clear message |
 | Real FreeCAD | `tests/v07-cad.test.ts` (skipped without FreeCAD), `npm run cad:verify` | scenarios A–G; sketches, pockets, fillets, STEP/STL, reopen in another FreeCAD process, the hand-off and reload, external changes refused |
 | Real FreeCAD, imported parts | `tests/v015-import.test.ts` (skipped without FreeCAD; the last test also needs Gmsh and Elmer) | STEP/BREP import with names, features on imported bodies, the round trip, refusals, a thermal run on an imported assembly |
+| Real FreeCAD, patterns | `tests/v019-patterns.test.ts` (skipped without FreeCAD; the last test also needs Gmsh and Elmer) | bolt circles, grids, rows, rings, mirrors, their parameters, undo, delete, reopening in another FreeCAD, a finned heat sink solved |
 | Real FreeCAD, real renderer | `npm run smoke -- --only=cad` | the viewer follows revisions, keeps the view and the selection, reports a lost one, keeps the previous revision on a refusal |
 | Real Codex | `npm run scene:eval -- --only freecad` | natural language → `cad_model` → FreeCAD → viewer (scenario K): every request one call, first attempt; 6–10 s from request to the viewer's confirmation, almost all of it Codex's turn ([results](SCENE-GENERATION-TESTS.md#results--2026-10-22-freecad-scenario-k-v07)) |
 
