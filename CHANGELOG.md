@@ -4,6 +4,38 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.14.0] — Unreleased
+
+FBX models: the animation pipeline. Docs: [MODEL-LIBRARY.md](docs/MODEL-LIBRARY.md#fbx-v014).
+
+### Added
+- **`.fbx` import** (`show_model { action: "import" }`, and the `my-models` folder): a character exported from Maya,
+  3ds Max, Blender or Mixamo is converted once to a self-contained GLB — meshes (welded), skeleton and skin, shape
+  keys and their animation, colours, embedded or neighbouring PNG/JPEG textures, and every take as a clip that
+  `show_model {animation}` plays by name. Z-up files stand up. Deploying an animation is exporting an FBX.
+- The FBX reader is its own runtime file (`runtime/aion-fbx.mjs`), loaded on the first `.fbx`; the MCP server is 271
+  bytes larger.
+- `scripts/models/fbx-fixture.py`: Aion's own FBX fixtures, written by Blender's exporter, with Blender's own vertex
+  positions as the reference (`tests/fixtures/fbx/`).
+
+### Fixed
+- **Bent limbs from FBX rotation curves.** three.js's FBXLoader (0.182, still so in 0.187) reads the Y and Z rotation
+  curves by the X curve's key index; exporters reduce keys per curve, so they came from the wrong keys (the Fox's legs
+  and tail 6–15 % of its length off). Aion uses a copy (`src/vendor/three/FBXLoader.js`, MIT) with that routine
+  rewritten; converted clips now match the original to 0.005–1 %.
+- **FreeCAD not found by the verification scripts and real-toolchain tests** when it is not in a standard location:
+  a backend given only extra variables ignored `AION_FREECAD` and `PATH`. (The MCP server was not affected.)
+- `npm run runtime:check` now also compares `aion-sim.mjs` byte for byte (it only checked that the file existed).
+
+### Verified
+- 7 FBX tests against Blender's reference positions (a 200° turn between two keys, a Z-up file, an animated shape
+  key, a missing texture); the built server importing and playing an FBX over stdio; the Fox from FBX in the real
+  renderer (canvas renderer, headless Chrome).
+- With FreeCAD 1.0.0, Gmsh 4.12.1 and Elmer 26.2.1 installed in the development container, the 8 real-toolchain tests
+  that were skipped there now run and pass (`cad:verify`; resistance, heat conduction and electro-thermal cases
+  against closed forms).
+- Not verified: FBX files from Maya, 3ds Max, Mixamo or motion capture; ASCII FBX; real Codex or Claude Code sessions.
+
 ## [0.13.0] — Unreleased
 
 Circuit simulation with ngspice. Docs: [CIRCUIT.md](docs/CIRCUIT.md).

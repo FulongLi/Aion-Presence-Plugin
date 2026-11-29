@@ -13,7 +13,7 @@ form" while a model is on show is `clear_presentation`. `action: "find"` lists o
 installed, what is only catalogued, what is restricted). Honesty and rights: if the result says
 `model-not-installed` or `model-unknown`, tell the user plainly that Aion does not have that model, never show
 something else instead, and offer the import path the result gives. Aion never downloads models; `action: "import"`
-takes a file the user downloaded themselves (`file`: absolute path, `.glb`/`.gltf`/`.obj`/`.stl`; `model`: the
+takes a file the user downloaded themselves (`file`: absolute path, `.glb`/`.gltf`/`.fbx`/`.obj`/`.stl`; `model`: the
 catalogue id the result named, or a name). Models the user puts in `~/.aion-presence/my-models/` are imported
 automatically on every install; `find` names that folder (suggest it when the user wants a model everywhere). A fan-made model of a franchise character (Pokémon) is for the user's
 private use; its design belongs to its rights holder. Credit the model's author when the user asks who made it.
