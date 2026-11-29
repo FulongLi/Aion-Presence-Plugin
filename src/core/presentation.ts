@@ -10,6 +10,7 @@ import type { CardAssetRef } from "../cards/state";
 import type { CardValue } from "../cards/values";
 import type { SceneDocument } from "../scene/ir";
 import type { GeoRoute } from "../visual/geo/route";
+import type { ClipState } from "../visual/models/states";
 import { cardSeconds, isGlyphText, routePresentation, type PresentationCapabilities, type PresentationPreference, type PresentationRoute, type RouteReason } from "./presentationRouter";
 
 export { GLYPH_TEXT_MAX, isGlyphText } from "./presentationRouter";
@@ -86,6 +87,9 @@ export const MARKER_LIMITS = { markers: 12, label: 40 } as const;
 
 export interface FileChange { path: string; change: ChangeKind; additions?: number; deletions?: number }
 
+/** A model's clip for each of Aion's states it has one for (v0.20): the particle bundle and the clip's name. */
+export type ModelStateClips = Partial<Record<ClipState, { media: MediaRef; animation: string }>>;
+
 export type PresentationContent =
   | { kind: "form"; form: string; variant?: string; label: string }
   /** `emphasis`: one term of the text the card highlights (and the figure points at), e.g. "c²" in "a² + b² = c²". */
@@ -123,7 +127,11 @@ export type PresentationContent =
    * the media, and whether it plays; v0.9.1 `speed` (0.25–2.5) and `restart` (changes when the clip should start over), set
    * by control_animation. Showing the same media again with other colours or playback changes them in place.
    */
-  | { kind: "model"; media: MediaRef; model: string; label: string; colors: "original" | "silver"; credit?: string; animation?: string; playing?: boolean; speed?: number; restart?: number }
+  | {
+    kind: "model"; media: MediaRef; model: string; label: string; colors: "original" | "silver"; credit?: string; animation?: string; playing?: boolean; speed?: number; restart?: number;
+    /** v0.20: the model's clips for Aion's states (the same particles, another clip each): the surface plays the one for the state Aion is in. */
+    states?: ModelStateClips;
+  }
   /**
    * Music notation (v0.4.2): a validated score drawn exactly on a card (the notation engine), with what to highlight.
    * `symbol`: a music form the body may become beside it (the clef being explained). `lesson`: where in a Music
@@ -273,7 +281,7 @@ export type BodyVisual =
   | { type: "emoji"; emoji: string }
   | { type: "scene"; scene: Scene3D }
   /** v0.9: a model's particles (the media), in its colours, its clip playing or not. */
-  | { type: "model"; media: MediaRef; model: string; colors: "original" | "silver"; playing?: boolean; speed?: number; restart?: number }
+  | { type: "model"; media: MediaRef; model: string; colors: "original" | "silver"; playing?: boolean; speed?: number; restart?: number; states?: ModelStateClips }
   /** v0.4.3: the body writes a symbol (a writing target revealed stroke by stroke); v0.4.4: from its source. */
   | { type: "writing"; stroke: string; source: WritingSource; highlight?: "radical" }
   /** v0.4.3: the body itself (as the figure) performs an action sequence; nothing is formed. */
@@ -302,6 +310,7 @@ function bodyVisual(presentation: PresentationContent): BodyVisual {
     case "scene": return { type: "scene", scene: presentation.scene };
     case "model": return {
       type: "model", media: presentation.media, model: presentation.model, colors: presentation.colors, ...(presentation.playing ? { playing: true } : {}),
+      ...(presentation.states ? { states: presentation.states } : {}),
       ...(presentation.speed !== undefined ? { speed: presentation.speed } : {}), ...(presentation.restart !== undefined ? { restart: presentation.restart } : {}),
     };
     case "music": return presentation.symbol ? { type: "form", form: presentation.symbol } : { type: "none" };

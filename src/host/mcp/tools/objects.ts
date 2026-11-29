@@ -1,9 +1,10 @@
-import { LIMITS, type MediaRef, type PresentationContent } from "../../../core/presentation";
+import { LIMITS, type MediaRef, type ModelStateClips, type PresentationContent } from "../../../core/presentation";
 import { PARTICLES_MIME } from "../../../visual/models/bundle";
 import { creditLine } from "../../../visual/models/manifest";
 import { SCENE_PRESETS, type ScenePreset } from "../../../visual/scene3d/presets";
 import { checkScene } from "../../../visual/scene3d/validate";
-import { ModelLibrary } from "../../models/library";
+import type { ClipState } from "../../../visual/models/states";
+import { ModelLibrary, type ConvertedModel } from "../../models/library";
 import { ModelService } from "../../models/service";
 import { setSceneViewInput, showModelInput, showSceneInput } from "../../schemas";
 import type { ToolContext } from "../context";
@@ -58,9 +59,19 @@ export function registerObjectTools(t: ToolContext) {
     const ref = modelMedia && modelMedia.key === converted.key && current?.media.id === modelMedia.ref.id ? modelMedia.ref : await hand(converted.bundle, PARTICLES_MIME);
     modelMedia = { key: converted.key, ref };
     const manifest = converted.manifest;
+    // v0.20: a clip for each of Aion's states — one bundle a clip (the same clip for two states is handed over once).
+    let states: ModelStateClips | undefined;
+    if (outcome.states) {
+      states = {};
+      const handed = new Map<string, MediaRef>([[converted.key, ref]]);
+      for (const [state, clip] of Object.entries(outcome.states) as [ClipState, ConvertedModel][]) {
+        if (!handed.has(clip.key)) handed.set(clip.key, await hand(clip.bundle, PARTICLES_MIME));
+        states[state] = { media: handed.get(clip.key)!, animation: (clip.animation?.name ?? state).slice(0, 60) };
+      }
+    }
     const content: PresentationContent = {
       kind: "model", media: ref, model: manifest.id, label: manifest.name.slice(0, LIMITS.title), colors: outcome.colors, credit: creditLine(manifest).slice(0, 240),
-      ...(converted.animation ? { animation: converted.animation.name.slice(0, 60) } : {}), ...(outcome.playing ? { playing: true } : {}),
+      ...(states ? { animation: "auto", states } : converted.animation ? { animation: converted.animation.name.slice(0, 60) } : {}), ...(outcome.playing ? { playing: true } : {}),
     };
     return run(ctx, backend => backend.apply({ type: "present", content }),
       () => `${outcome.message} Answer in your own voice, in the first person (you have become it); do not narrate this tool call.`, { shown: manifest.name });
