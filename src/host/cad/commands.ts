@@ -40,7 +40,11 @@ export const CAD_ARGUMENTS = {
     target: ref, diameter: mm, depth: z.number().finite().min(0).lt(100_000).optional(),
     face: z.enum(["top", "bottom", "front", "back", "left", "right"]).optional(),
     corners: mm.optional(), positions: z.array(z.tuple([coord, coord])).min(1).max(32).optional(),
-  }).strict().refine(v => (v.corners === undefined) !== (v.positions === undefined), "give corners (inset in mm) or positions ([[u, v], …])"),
+    /** v0.19: holes evenly on a circle (centred on the face unless `center` [u, v] is given), or in a grid. */
+    bolt_circle: z.object({ diameter: mm, count: z.number().int().min(2).max(32), center: z.tuple([coord, coord]).optional(), start_angle: z.number().finite().min(-360).max(360).optional() }).strict().optional(),
+    grid: z.object({ rows: z.number().int().min(1).max(16).optional(), columns: z.number().int().min(1).max(16).optional(), spacing: z.union([mm, z.tuple([mm, mm])]), at: z.tuple([coord, coord]).optional() }).strict()
+      .refine(v => { const n = (v.rows ?? 1) * (v.columns ?? 1); return n >= 2 && n <= 32; }, "a grid has 2 to 32 holes (rows × columns)").optional(),
+  }).strict().refine(v => [v.corners, v.positions, v.bolt_circle, v.grid].filter(x => x !== undefined).length === 1, "give one of corners (inset in mm), positions ([[u, v], …]), bolt_circle or grid"),
   add_sketch: z.object({ name: name.optional(), plane: z.enum(["XY", "XZ", "YZ"]).optional(), offset: coord.optional(), profiles: z.array(profile).min(1).max(16) }).strict(),
   pad: z.object({ sketch: ref, length: mm, name: name.optional(), reversed: z.boolean().optional(), color: color.optional() }).strict(),
   pocket: z.object({ sketch: ref, target: ref, depth: mm.optional(), through: z.boolean().optional(), reversed: z.boolean().optional() }).strict()
@@ -49,6 +53,11 @@ export const CAD_ARGUMENTS = {
   boolean: z.object({ operation: z.enum(["union", "subtract", "intersect"]), base: ref, tool: ref, name: name.optional() }).strict(),
   fillet: z.object({ target: ref, radius: mm, edges: z.enum(["all", "vertical", "top", "bottom"]).optional(), name: name.optional() }).strict(),
   chamfer: z.object({ target: ref, size: mm, edges: z.enum(["all", "vertical", "top", "bottom"]).optional(), name: name.optional() }).strict(),
+  pattern: z.object({
+    component: ref, count: z.number().int().min(2).max(64), step: vec3.optional(), axis: vec3.optional(), center: vec3.optional(),
+    angle: z.number().finite().min(-360).max(360).optional(), fuse: z.boolean().optional(), name: name.optional(),
+  }).strict().refine(v => (v.step !== undefined) !== (v.axis !== undefined || v.angle !== undefined || v.center !== undefined), "give step [dx, dy, dz] for a row, or axis (with angle, center) for copies around an axis"),
+  mirror: z.object({ component: ref, plane: z.enum(["XY", "XZ", "YZ"]), offset: coord.optional(), keep: z.boolean().optional(), name: name.optional() }).strict(),
   set_parameter: z.object({ component: ref, parameter: name, value: z.number().finite().optional(), delta: z.number().finite().optional() }).strict()
     .refine(v => (v.value === undefined) !== (v.delta === undefined), "give value or delta"),
   transform: z.object({ component: ref, move: vec3.optional(), to: vec3.optional(), rotate: rotate.optional() }).strict()
@@ -72,7 +81,7 @@ export const CAD_ACTIONS = Object.keys(CAD_ARGUMENTS) as [CadAction, ...CadActio
 /** Actions that need an open document (all but status, create and open). */
 export const NEEDS_DOCUMENT = new Set<CadAction>(CAD_ACTIONS.filter(a => !["status", "create_document", "open_document"].includes(a)));
 /** Actions that change the model (they take `revision`, and the viewer follows). */
-export const CHANGES_MODEL = new Set<CadAction>(["import_part", "add_primitive", "add_holes", "add_sketch", "pad", "pocket", "set_constraint", "boolean", "fillet", "chamfer",
+export const CHANGES_MODEL = new Set<CadAction>(["import_part", "pattern", "mirror", "add_primitive", "add_holes", "add_sketch", "pad", "pocket", "set_constraint", "boolean", "fillet", "chamfer",
   "set_parameter", "transform", "set_visibility", "set_appearance", "delete", "undo", "redo"]);
 
 /** Argument names that refer to a component: "$selected" there means the component selected in the CAD viewer. */

@@ -2025,6 +2025,18 @@ async function cad() {
     check(!r.isError && r.structuredContent?.cad?.shown_revision === r.structuredContent?.cad?.revision, `an imported body is drilled like any other${r.isError ? `: ${r.content[0].text}` : ""}`);
     await pause(1_400);
     await shot("5-imported-step");
+    // v0.19: a row of fins from one fin, holes on a bolt circle, and a mirror image — shown like any other revision.
+    await call("add_primitive", { kind: "box", length: 3, width: 80, height: 15, at: [12, 0, 40], name: "Fin", color: "#e0a458" });
+    r = await call("pattern", { component: "Fin", count: 8, step: [19, 0, 0], name: "Fins" });
+    check(!r.isError && r.structuredContent?.cad?.shown_revision === r.structuredContent?.cad?.revision && (r.structuredContent?.cad as { result?: { solids?: number } } | undefined)?.result?.solids === 8,
+      `a row of eight fins from one is shown${r.isError ? `: ${r.content[0].text}` : ""}`);
+    r = await call("add_holes", { target: "Imported enclosure", diameter: 6, face: "right", bolt_circle: { diameter: 24, count: 6 } });
+    check(!r.isError && r.structuredContent?.cad?.shown_revision === r.structuredContent?.cad?.revision, `six holes on a bolt circle are shown${r.isError ? `: ${r.content[0].text}` : ""}`);
+    r = await call("set_parameter", { component: "Fins", parameter: "Count", value: 5 });
+    check(!r.isError && r.structuredContent?.cad?.shown_revision === r.structuredContent?.cad?.revision, "the pattern's count is changed in place");
+    await pause(2_500);
+    check(((card()?.state.components ?? []) as { id: string }[]).filter(c => /^Hole/.test(c.id)).length === 8, "the viewer lists the six new holes with the two before");
+    await shot("6-pattern-bolt-circle");
     const keys = ["freecad_ms", "tessellation_ms", "preview_build_ms", "asset_transfer_ms", "card_render_ms", "total_ms"];
     console.log(`  timings (ms): ${keys.map(k => `${k} ${timings.map(t => Math.round(t[k] ?? 0)).join("/")}`).join("; ")}`);
     check(!errors.length, `no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
