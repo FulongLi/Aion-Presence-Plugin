@@ -86,6 +86,30 @@ the file again (a new revision, the user's changes included). A file changed els
 its modification time. Verified with a second FreeCAD process standing in for the application (`npm run cad:verify`);
 `-- --open-gui` also opens the real application (it started with the file; its window was not inspected).
 
+## Existing parts (v0.15)
+
+Engineering rarely starts from an empty document. `import_part` brings a part from any CAD system into the current
+document (or starts one, named after the file):
+
+![An enclosure that left as STEP, imported again and drilled on its front face, in the CAD viewer](media/v0.15/imported-step.png)
+
+- **Formats**: STEP (`.step`, `.stp`), IGES (`.iges`, `.igs`), BREP (`.brep`, `.brp`) — an absolute path, up to 256 MB
+  and 64 solid bodies. A mesh (STL) is not a solid model and is refused; FreeCAD's own files are `open_document`.
+- **A STEP assembly** arrives as one body per part, in place, **with the names the file gives them** (read through
+  FreeCAD's STEP importer in a scratch document); IGES and BREP bodies are named after the file. Surfaces that close a
+  volume become solids; open surfaces are refused with that reason.
+- **What an imported body is**: a fixed shape (role `imported`). It has no dimensions to edit — there is no feature
+  history in a STEP file — but it is real geometry: `transform`, `add_holes`, `pocket`, `boolean`, `fillet`, `chamfer`,
+  `set_appearance`, undo and redo, `export`, and every simulation work on it as on a body made in Aion.
+- A file that cannot be read, has no solids or too many is refused with the reason, and the document is unchanged.
+
+Verified with FreeCAD 1.0.0 (`tests/v015-import.test.ts`): a two-body STEP written by another FreeCAD process keeps its
+names and volumes; holes cut the expected volume from an imported body; a BREP joins and is united; a STEP round trip
+keeps the volume; and the same assembly runs through Gmsh and Elmer (a chip's 5 W leaves through the heatsink's base,
+energy balance 5 × 10⁻⁷). Not verified: files written by SolidWorks, Fusion, CATIA, NX or Onshape (none was
+available — STEP is their common language, read here by the same OpenCASCADE importer FreeCAD users rely on), and
+assemblies with nested sub-assemblies.
+
 ## What can be modelled
 
 | Operation | Notes |
@@ -161,6 +185,7 @@ Kept apart, as for scenes ([SCENE-GENERATION-TESTS.md](SCENE-GENERATION-TESTS.md
 | Unit | `tests/v07-cad.test.ts` | the command schema, discovery order, the preview GLB (ids, units, axes), the viewer manifest |
 | Mocked backend | `tests/v07-cad.test.ts` | the tool: arguments checked before FreeCAD, `$selected`, a refusal never reported as success, no FreeCAD → a clear message |
 | Real FreeCAD | `tests/v07-cad.test.ts` (skipped without FreeCAD), `npm run cad:verify` | scenarios A–G; sketches, pockets, fillets, STEP/STL, reopen in another FreeCAD process, the hand-off and reload, external changes refused |
+| Real FreeCAD, imported parts | `tests/v015-import.test.ts` (skipped without FreeCAD; the last test also needs Gmsh and Elmer) | STEP/BREP import with names, features on imported bodies, the round trip, refusals, a thermal run on an imported assembly |
 | Real FreeCAD, real renderer | `npm run smoke -- --only=cad` | the viewer follows revisions, keeps the view and the selection, reports a lost one, keeps the previous revision on a refusal |
 | Real Codex | `npm run scene:eval -- --only freecad` | natural language → `cad_model` → FreeCAD → viewer (scenario K): every request one call, first attempt; 6–10 s from request to the viewer's confirmation, almost all of it Codex's turn ([results](SCENE-GENERATION-TESTS.md#results--2026-10-22-freecad-scenario-k-v07)) |
 

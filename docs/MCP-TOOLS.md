@@ -343,3 +343,6 @@ the tool's schema at all — `args` stays an open record, checked by `src/circui
 circuit reference — so a whole simulator costs 113 B of metadata. Full: **59,066 B** (target 60,000 B); engineering
 42,700 B; focus and learning unchanged (20,051 B, 56,940 B).
 
+v0.15: `cad_model` gains the action `import_part` (+14 B: one name in the action list; its arguments are checked by
+`src/host/cad/commands.ts` and taught by the Skill's FreeCAD reference). Full: **59,080 B**; engineering 42,714 B.
+

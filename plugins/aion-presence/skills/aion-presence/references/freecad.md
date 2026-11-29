@@ -19,6 +19,7 @@ naming the body or the result both work; parameters are on the body. `"$selected
 | `status` | — | FreeCAD's version and the open documents |
 | `create_document` | `name?` | a new, empty, unsaved document |
 | `open_document` | `path` (absolute `.FCStd`) | |
+| `import_part` | `path` (absolute `.step`/`.stp`/`.iges`/`.igs`/`.brep`); `name?`, `at?`, `rotate?`, `color?` | an existing part joins the document as fixed solids (a STEP assembly: one body per part, with the file's names). With no document open it starts one. Bodies have no dimensions to edit; move, drill, pocket, combine, fillet and simulate them |
 | `inspect` | — | every component with its parameters, the history, undo/redo |
 | `add_primitive` | `kind` box (`length`, `width`, `height`) · cylinder (`radius` or `diameter`, `height`) · sphere (`radius` or `diameter`) · cone (`radius1`, `radius2`, `height`); `name?`, `at?` [x, y, z] (the minimum corner of a box; a cylinder's base centre), `rotate?` {`axis`, `angle`}, `color?` #rrggbb | |
 | `add_holes` | `target`, `diameter`, `depth?` (0 or absent: through), `face?` top · bottom · front · back · left · right (default top), and **either** `corners` (inset in mm from the edges: four holes) **or** `positions` [[u, v], …] (mm from the face's minimum corner; u, v = x, y on top/bottom, x, z on front/back, y, z on left/right) | holes on a box follow its size (FreeCAD expressions); each hole has `Inset X`, `Inset Y` from its anchor edges |
@@ -53,7 +54,9 @@ naming the body or the result both work; parameters are on the body. `"$selected
 ## Working rules
 
 - **Start**: `create_document` (a name), then `add_primitive` / `add_sketch` + `pad`, then features (`add_holes`,
-  `pocket`, `fillet`, `chamfer`, `boolean`). An existing file: `open_document` with its absolute `.FCStd` path.
+  `pocket`, `fillet`, `chamfer`, `boolean`). An existing file: `open_document` with its absolute `.FCStd` path;
+  a part from another CAD system (STEP, IGES, BREP): `import_part` with its absolute path, then work on its bodies by
+  the names the result lists ("simulate the heat in this STEP" is `import_part`, then `simulate`).
 - **"This part"**: a click in the viewer selects a component (its id is FreeCAD's object name). Use `"$selected"` as the
   `component` (or `target`) — or `inspect_interactive_card` first if you need its parameters. If the result says the
   selection was lost (the component no longer exists), say so; never guess another part.
