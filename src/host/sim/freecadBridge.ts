@@ -18,5 +18,25 @@ export function freecadBridge(cad: FreecadBackend): CadBridge {
       const response = await cad.call("sim_geometry", { document, out_dir: dir, ...(bodies === "visible" ? {} : { bodies }) });
       return response.ok ? { ok: true } : { ok: false, code: response.error.code, message: response.error.message };
     },
+    // v0.16 (sweeps): a dimension as `cad_model inspect` lists it ("Length": "120 mm"), found by the component's id or label.
+    parameter: async (document, component, parameter) => {
+      const response = await cad.call("inspect", { document }, { detail: true });
+      if (!response.ok) return { ok: false, message: response.error.message };
+      const components = response.document?.components ?? [];
+      const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+      const found = components.find(c => c.id === component) ?? components.find(c => same(c.label, component));
+      if (!found) return { ok: false, message: `There is no component "${component}" in the CAD model (components: ${components.map(c => c.label).slice(0, 12).join(", ") || "none"}).` };
+      const name = Object.keys(found.parameters).find(key => same(key, parameter));
+      const listed = Object.keys(found.parameters).join(", ") || "none (an imported body has no dimensions)";
+      if (!name) return { ok: false, message: `${found.label} has no parameter "${parameter}" (its parameters: ${listed}).` };
+      const raw = found.parameters[name];
+      const match = typeof raw === "number" ? [String(raw), String(raw), ""] : /^\s*(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\s*(\S*)\s*$/.exec(String(raw));
+      if (!match) return { ok: false, message: `${found.label}'s ${name} is "${String(raw)}", not a number that can be swept.` };
+      return { ok: true, component: found.id, parameter: name, value: Number(match[1]), unit: match[2] };
+    },
+    setParameter: async (document, component, parameter, value) => {
+      const response = await cad.call("set_parameter", { document, component, parameter, value });
+      return response.ok ? { ok: true, revision: response.document?.revision ?? 0 } : { ok: false, message: response.error.message };
+    },
   };
 }

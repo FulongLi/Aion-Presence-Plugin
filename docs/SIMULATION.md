@@ -191,6 +191,32 @@ range; checked by the hub before it stores the bytes and by the card before it d
 
 Details, commands and state: [SIMULATION-CARD.md](SIMULATION-CARD.md).
 
+## Sweeps (v0.16)
+
+"How hot does it get from 3 to 8 mm thick?" is answered by solving, not by guessing. `sweep` takes one dimension of the
+CAD model (`component`, `parameter` — as `cad_model inspect` lists them) through 2–12 values (`values`, or `from`, `to`,
+`steps`): at each value FreeCAD recomputes the model, the faces of the setup are found again, Gmsh meshes it and Elmer
+solves the same study. What the solver found is plotted against the dimension on a real axis (the plot card), one
+panel per quantity that changes — maximum temperature, resistance, Joule heating, current — with a row per value.
+
+![A busbar's height swept over 3, 5 and 8 mm: temperature, resistance and Joule heating](media/v0.16/sweep.png)
+
+- **Resumable.** A sweep's state is a file beside the study. A call solves as many values as fit in its `wait_s`
+  (45 s by default) and says how many are left; `sweep {}` continues — in the same conversation, the next turn or a new
+  MCP server. A run that outlives its call is picked up, not repeated.
+- **The model is set back** to the value it had when the sweep ends or is cancelled (`cancel: true`), and the result
+  says so. Each solved value is an ordinary run: `show {run}` opens its fields, `compare` sets two side by side.
+- **A value without a result is said, not skipped**: a dimension the model refuses (a negative length), a setup that no
+  longer applies on the changed shape, a solve that failed — each is reported at its value with the backend's reason,
+  and the other values are still solved.
+- **Limits**: one dimension at a time; dimensions of bodies made in Aion (an imported body has none); nothing is
+  claimed between the solved values, and Aion tells the host so.
+
+Verified with FreeCAD 1.0.0, Gmsh 4.12.1 and Elmer 26.2.1 (`tests/v016-sweep.test.ts`): a copper busbar's length at
+50, 100 and 150 mm gives 17.241, 34.483 and 51.724 µΩ — L/(σA) each, within 0.1 %; an aluminium plate's thickness
+against the closed form for conduction into a convecting face, within 0.05 K; interruption after the first value and
+continuation; a refused value; cancellation; the model's dimension afterwards.
+
 ## Studies persist
 
 A study is a versioned, schema-checked document (`src/sim/study.ts`, format `aion.sim.study/1`): id, name, analysis,
@@ -264,6 +290,7 @@ Kept apart, as for scenes and CAD ([SCENE-GENERATION-TESTS.md](SCENE-GENERATION-
 | --- | --- | --- |
 | Unit | `tests/v08-sim.test.ts` (22) | units, materials, face selectors (sides, features, picks, fill, edges refused), binding and stale picks, validation, the Gmsh and Elmer inputs, log parsing (an exit 0 with errors), VTU reading, probes, sections, the field bundle, the card's manifest and colour maps, the service and the tool with stand-ins |
 | Real tools | `tests/v08-sim-real.test.ts` (7, skipped without the tools), `npm run sim:verify` | models generated through the public interfaces, against analytic references (below) |
+| Sweeps | `tests/v016-sweep.test.ts` (2 pure; 2 with the real tools) | values and plot; a length sweep against L/(σA), a thickness sweep against the closed form, resuming, refusals, cancelling, the model set back, the plot card |
 | Real renderer | `npm run smoke -- --only=sim` | setup, a face picked with the mouse, conditions, an electro-thermal run, fields with legends, vectors, a section, the maximum probed (the solver's value), colour maps and bands, a missing field refused, the result reopened without a solve |
 | Real Codex | `npm run scene:eval -- --only simulation` (scenario L) | natural language → `simulate` → Elmer → card: a busbar created, a 100 A DC analysis (R = 34.48 µΩ, as L/(σA)), the temperature from its losses (39.93–40.00 °C, as the fin solution), a section "inside the conductor", thicker and re-run (R × 5/8), a transient analysis declined — every call first time ([results](SCENE-GENERATION-TESTS.md#results--2026-10-23-engineering-simulation-scenario-l-v08)) |
 

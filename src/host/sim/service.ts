@@ -6,7 +6,9 @@ import { setupBundle } from "../../sim/bundle";
 import { describeFaces, facingOf, geometryKey, isExterior, isFill, resolveBody, resolveSelector, type SimGeometry } from "../../sim/geometry";
 import { meshSizing } from "../../sim/gmsh";
 import { findMaterial, materialNames, type MaterialProperties } from "../../sim/materials";
+import type { PlotSpec } from "../../circuit/measure";
 import { probe as probeAt, readVtu, type ResultSummary } from "../../sim/results";
+import { SWEEP_FORMAT, sweepPlot, sweepQuantities, sweepRemaining, sweepRows, sweepValues, type SweepPoint, type SweepState } from "../../sim/sweep";
 import { bind, blocking, validate, type BoundSetup, type Issue } from "../../sim/setup";
 import {
   ANALYSIS_LABEL, describeCondition, newStudy, nextId, physicsOf, touch, type Condition, type ConditionType, type SimulationStudy,
@@ -33,6 +35,10 @@ export interface CadBridge {
   documents(): Promise<{ id: string; name: string; revision: number }[] | null>;
   /** Exports the analysis geometry of a document into a directory of the simulation workspace. */
   exportGeometry(document: string, bodies: string[] | "visible", dir: string): Promise<{ ok: true } | { ok: false; code: string; message: string }>;
+  /** v0.16: a numeric dimension of a component, as the CAD backend names and reports it (for sweeps). */
+  parameter?(document: string, component: string, parameter: string): Promise<{ ok: true; component: string; parameter: string; value: number; unit: string } | { ok: false; message: string }>;
+  /** v0.16: sets that dimension (a new revision of the document), or says why the model refused it. */
+  setParameter?(document: string, component: string, parameter: string, value: number): Promise<{ ok: true; revision: number } | { ok: false; message: string }>;
 }
 
 export interface ServiceOptions {
@@ -55,6 +61,9 @@ export interface SimReply {
   /** Card commands to follow the show (field, view…). */
   card?: { command: string; value?: string | number | boolean }[];
   progress?: JobStatus;
+  /** v0.16: a sweep as a plot (the plot card), with its title. */
+  plot?: PlotSpec;
+  title?: string;
 }
 
 const fail = (message: string, data: Record<string, unknown> = {}): SimReply => ({ ok: false, message, data });
@@ -101,6 +110,7 @@ export class SimulationService {
         case "set_mesh": return this.setMesh(study, geometry, args, context.selectedFace, notes);
         case "mesh": return this.mesh(study, geometry, notes);
         case "run": return this.run(study, geometry, Number(args.wait_s ?? 40), notes, context.onProgress);
+        case "sweep": return this.sweep(study, geometry, args, context.onProgress);
         default: return fail(`unsupported: ${action}`);
       }
     });
@@ -465,6 +475,91 @@ export class SimulationService {
     const reply = this.finish(study, run, status);
     if (notes.length) reply.message = `${notes.join(" ")} ${reply.message}`;
     return reply;
+  }
+
+  // ── Sweeps (v0.16) ────────────────────────────────────────────────────────────────────────────────────────────
+  /**
+   * One dimension of the CAD model through a list of values, the study solved at each. The state lives beside the study
+   * (sweep.json), so a sweep that outlasts a tool call — or the MCP server — is continued by the next `sweep` call, and
+   * the model is always set back to the value it had.
+   */
+  private async sweep(study: SimulationStudy, geometry: SimGeometry, args: Record<string, unknown>, onProgress?: (status: JobStatus) => void): Promise<SimReply> {
+    const bridge = this.options.cad;
+    if (!bridge?.parameter || !bridge.setParameter) return fail("cad-unavailable: a sweep changes the CAD model, and the CAD backend is not available here.");
+    const file = join(this.store.studyDir(study.id), "sweep.json");
+    const save = (state: SweepState) => atomicWrite(file, JSON.stringify(state));
+    const document = study.geometry.document;
+    let state = readJson<SweepState>(file);
+    const over = (s: SweepState | null) => !s || (s.finished && s.restored);
+    const starting = ["component", "parameter", "values", "from", "to", "steps"].some(key => args[key] !== undefined);
+    const words = (s: SweepState, value: number) => `${s.parameter} ${Number(value.toPrecision(6))}${s.unit ? ` ${s.unit}` : ""}`;
+    if (args.cancel === true) {
+      if (over(state)) return fail("no-sweep: no sweep is under way.");
+      state!.cancelled = true; state!.finished = true; delete state!.pending;
+    } else if (starting) {
+      if (!over(state)) return fail(`sweep-unfinished: a sweep of ${state!.component} ${state!.parameter} is under way (${state!.points.length} of ${state!.values.length} solved). Continue it (sweep with no arguments) or cancel it (cancel: true) first.`);
+      if (typeof args.component !== "string" || typeof args.parameter !== "string") return fail("invalid-arguments: a sweep needs component and parameter (a dimension of the CAD model, as cad_model inspect lists them) and its values.");
+      const values = sweepValues(args as { values?: number[]; from?: number; to?: number; steps?: number });
+      if (!values.ok) return fail(`invalid-arguments: ${values.problem}. Nothing was changed.`);
+      if (this.activeRun(study)) return fail("busy: a run of this study is still going; ask for its results first.");
+      const errors = blocking(this.check(study, geometry).issues);
+      if (errors.length) return fail(`not-ready: the study cannot be solved yet — ${errors.map(e => e.message).join(" ")} Nothing was changed.`);
+      const current = await bridge.parameter(document, args.component, args.parameter);
+      if (!current.ok) return fail(`sweep-parameter: ${current.message} Nothing was changed.`);
+      state = {
+        format: SWEEP_FORMAT, component: current.component, parameter: current.parameter, unit: current.unit, original: current.value,
+        values: values.values, points: [], finished: false, restored: false, started: new Date().toISOString(),
+      };
+      save(state);
+    } else if (over(state)) return fail("no-sweep: no sweep is under way. Start one with component, parameter and values (or from, to, steps).");
+    const sweep = state!;
+    const deadline = Date.now() + Math.max(0, Number(args.wait_s ?? 45)) * 1000;
+    const record = (point: SweepPoint) => { sweep.points.push(point); delete sweep.pending; save(sweep); };
+    const taken = (reply: SimReply, value: number): SweepPoint => reply.ok
+      ? { value, run: Number((reply.data as { run?: number }).run), quantities: sweepQuantities(reply.data as unknown as ResultSummary) }
+      : { value, error: reply.message.replace(/ No result was produced; say so plainly\.$/, ""), quantities: {} };
+    while (!sweep.finished) {
+      if (sweep.pending) {
+        // A run started by an earlier call: read it when it is done.
+        const dir = this.store.runDir(study.id, sweep.pending.run);
+        let status = readStatus(dir);
+        while (status && isActive(status) && alive(status.pid) && Date.now() < deadline) { await new Promise(r => setTimeout(r, 200)); status = readStatus(dir); }
+        if (status && isActive(status) && alive(status.pid)) break;
+        record(status && !isActive(status) ? taken(this.finish(study, sweep.pending.run, status), sweep.pending.value) : { value: sweep.pending.value, error: "the run stopped without a result", quantities: {} });
+        continue;
+      }
+      const next = sweepRemaining(sweep)[0];
+      if (next === undefined) { sweep.finished = true; break; }
+      if (Date.now() >= deadline && sweep.points.length) break;
+      const set = await bridge.setParameter(document, sweep.component, sweep.parameter, next);
+      if (!set.ok) { record({ value: next, error: set.message, quantities: {} }); continue; }
+      const geo = await this.geometry(study, true);
+      if (!geo.ok) { record({ value: next, error: geo.message, quantities: {} }); continue; }
+      onProgress?.({ state: "queued", message: `Sweep: ${words(sweep, next)} (${sweep.points.length + 1} of ${sweep.values.length})`, started: new Date().toISOString(), updated: new Date().toISOString() } as JobStatus);
+      const reply = await this.run(study, geo.geometry, Math.max(1, (deadline - Date.now()) / 1000), [], onProgress);
+      if (reply.ok && reply.progress && isActive(reply.progress)) { sweep.pending = { value: next, run: Number((reply.data as { run?: number }).run) }; save(sweep); break; }
+      record(taken(reply, next));
+    }
+    const notes: string[] = [];
+    if (sweep.finished && !sweep.restored) {
+      const back = await bridge.setParameter(document, sweep.component, sweep.parameter, sweep.original);
+      if (back.ok) { await this.geometry(study, true); sweep.restored = true; }
+      else notes.push(`The model could not be set back to ${words(sweep, sweep.original)} (${back.message}): set it with cad_model, then call sweep again.`);
+      save(sweep);
+    }
+    const solved = sweep.points.filter(point => !point.error).length, failed = sweep.points.length - solved, left = sweepRemaining(sweep).length;
+    const rows = sweepRows(sweep);
+    const plot = sweepPlot(sweep, study);
+    const head = sweep.cancelled ? `Sweep cancelled after ${sweep.points.length} of ${sweep.values.length} values.`
+      : sweep.finished ? `Sweep of ${sweep.component} ${sweep.parameter} done: ${solved} of ${sweep.values.length} values solved${failed ? `, ${failed} without a result` : ""}.`
+        : `Sweep of ${sweep.component} ${sweep.parameter}: ${sweep.points.length} of ${sweep.values.length} values done${sweep.pending ? `, ${words(sweep, sweep.pending.value)} is being solved` : ""}; ${left} to go — call sweep again (no arguments) to continue.`;
+    const restored = sweep.restored ? ` The model is back at ${words(sweep, sweep.original)}.` : "";
+    return {
+      ok: true, study,
+      message: `${head}${restored} ${rows.map(([value, found]) => `${value}: ${found}`).join("; ")}.${notes.length ? ` ${notes.join(" ")}` : ""} These are the solver's numbers at the solved values only; say nothing about values in between that it did not solve.`,
+      data: { sweep: { component: sweep.component, parameter: sweep.parameter, unit: sweep.unit, original: sweep.original, values: sweep.values, points: sweep.points, finished: sweep.finished, restored: sweep.restored, remaining: left } },
+      ...(plot ? { plot, title: plot.title } : {}),
+    };
   }
 
   /** Records a finished run on the study (once) and returns its result. */

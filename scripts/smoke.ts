@@ -2119,6 +2119,17 @@ async function sim() {
     await shot("7-viridis-bands-mesh");
     const missing = await control("set-field", "magnetic_flux_density");
     check(!!missing.isError && /has no field/.test(missing.content[0].text), "a field the result does not carry is refused, never substituted");
+    // v0.16: a sweep of the busbar's height — solved at each value, plotted on a real axis, the model set back.
+    let swept = await simulate("sweep", { component: "Busbar", parameter: "Height", values: [3, 5, 8], wait_s: 50 });
+    for (let i = 0; i < 6 && !swept.isError && !(swept.structuredContent?.simulation?.sweep as { finished?: boolean } | undefined)?.finished; i++) swept = await simulate("sweep", { wait_s: 45 });
+    const sweepData = swept.structuredContent?.simulation?.sweep as { finished: boolean; restored: boolean; points: { value: number; error?: string; quantities: Record<string, number> }[] } | undefined;
+    const hot = (sweepData?.points ?? []).filter(p => !p.error).sort((x, y) => x.value - y.value).map(p => p.quantities.max_temperature_K);
+    check(!swept.isError && !!sweepData?.finished && sweepData.restored && hot.length === 3 && hot[0] > hot[1] && hot[1] > hot[2],
+      `a height sweep is solved at 3, 5 and 8 mm: a thinner bar runs hotter (${hot.map(k => k.toFixed(1)).join(" > ")} K), and the model is set back${swept.isError ? `: ${swept.content[0].text}` : ""}`);
+    await pause(1_500);
+    const plotted = await page.evaluate(() => document.querySelectorAll(".plot-card svg, .card svg path, svg polyline").length);
+    check(hub.snapshot().presentation?.kind === "artifact" && plotted > 0, `the sweep is on screen as a plot (${plotted} drawn elements)`);
+    await page.screenshot({ path: join(OUT, "v016-sweep.png") });
     // A new service (as a new MCP server would be) shows the stored result without solving.
     const fresh = new SimulationService({ root: join(home, "sim"), cad: null });
     const aion2 = await connectAion({ home, sim: fresh });

@@ -38,6 +38,7 @@ moved); sides and features are found again on the new geometry.
 | `show` | `run?`, `field?`, `setup?: true` | shows a result (or the setup) in the card |
 | `sync` | — | re-reads the CAD geometry now and reports what changed for each boundary |
 | `compare` | `runs?` [a, b] (default the last two) | key numbers side by side with % change, and what differed (geometry, mesh, setup) |
+| `sweep` | `component`, `parameter` (a dimension `cad_model inspect` lists), `values` [..] or `from`, `to`, `steps?` (2–12 values); `wait_s?`; `cancel?` | solves the study at each value of that dimension and plots what the solver found against it; the model is set back afterwards. While the result says values are left, call `sweep {}` again to continue |
 
 In the open card (`control_interactive_card`): `set-field` potential · electric_field · current_density · joule_heating ·
 temperature · heat_flux, `set-colormap`, `set-range` ("auto" or "min,max" in the legend's unit), `bands`, `show-mesh`,
@@ -62,7 +63,9 @@ then `show {field: "current_density"}`. "Use the losses to calculate the tempera
 ends held at 40 °C" → `set_physics {analysis: "electrothermal"}`, `set_boundary {faces: "left", type: "temperature",
 temperature: "40 °C"}` (and right), `set_boundary {faces: "remaining", type: "convection", h: "10 W/(m2*K)", ambient: "25 °C"}`,
 `run`, `show {field: "temperature"}`. "Make it 8 mm thick and run again" → `cad_model set_parameter {component:
-"Busbar", parameter: "Height", value: 8}`, `simulate run` (the sides are found again on the new geometry), `compare`.
+"Busbar", parameter: "Height", value: 8}`, `simulate run` (the sides are found again on the new geometry), `compare`. "How does the temperature change from 3 to
+8 mm thick?" → `sweep {component: "Busbar", parameter: "Height", from: 3, to: 8, steps: 4}`, then `sweep {}` until it
+says done. Report the solved values only: nothing is known between them, and a value the model refused has no result.
 
 ## Working rules
 
