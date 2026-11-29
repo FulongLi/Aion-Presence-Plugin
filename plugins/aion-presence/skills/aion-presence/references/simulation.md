@@ -38,7 +38,7 @@ moved); sides and features are found again on the new geometry.
 | `show` | `run?`, `field?`, `setup?: true` | shows a result (or the setup) in the card |
 | `sync` | — | re-reads the CAD geometry now and reports what changed for each boundary |
 | `compare` | `runs?` [a, b] (default the last two) | key numbers side by side with % change, and what differed (geometry, mesh, setup) |
-| `sweep` | `component`, `parameter` (a dimension `cad_model inspect` lists), `values` [..] or `from`, `to`, `steps?` (2–12 values); `wait_s?`; `cancel?` | solves the study at each value of that dimension and plots what the solver found against it; the model is set back afterwards. While the result says values are left, call `sweep {}` again to continue |
+| `sweep` | what to change — `component` + `parameter` (a dimension `cad_model inspect` lists), **or** `boundary` (its id or name; `quantity` h · ambient for a convection one) **or** `source` (its id) with `unit?` of the values (default SI: A, V, K, W; e.g. `"°C"`) — and `values` [..] or `from`, `to`, `steps?` (2–12 values); `wait_s?`; `cancel?` | solves the study at each value and plots what the solver found against it; the model (or the study) is set back afterwards. While the result says values are left, call `sweep {}` again to continue |
 
 In the open card (`control_interactive_card`): `set-field` potential · electric_field · current_density · joule_heating ·
 temperature · heat_flux, `set-colormap`, `set-range` ("auto" or "min,max" in the legend's unit), `bands`, `show-mesh`,
@@ -67,6 +67,7 @@ temperature: "40 °C"}` (and right), `set_boundary {faces: "remaining", type: "c
 8 mm thick?" → `sweep {component: "Busbar", parameter: "Height", from: 3, to: 8, steps: 4}`, then `sweep {}` until it
 says done. "How long until it is warm?" → `set_physics {duration: "10 min", initial_temperature: "25 °C"}`, `run`: say what
 the result says about the end (still heating at so many K/s, or settled) — a run that has not settled is not the steady state.
+"From 100 to 400 A?" → `sweep {boundary: "Terminal +", from: 100, to: 400, steps: 4}`.
 Report the solved values only: nothing is known between them, and a value the model refused has no result.
 
 ## Working rules

@@ -209,13 +209,21 @@ panel per quantity that changes — maximum temperature, resistance, Joule heati
 - **A value without a result is said, not skipped**: a dimension the model refuses (a negative length), a setup that no
   longer applies on the changed shape, a solve that failed — each is reported at its value with the backend's reason,
   and the other values are still solved.
-- **Limits**: one dimension at a time; dimensions of bodies made in Aion (an imported body has none); nothing is
+- **Operating conditions too (v0.22)**: instead of a dimension, a sweep can take a value of the study itself — a
+  boundary's current, voltage, temperature, heat flux or flow, a convection boundary's `h` or `ambient` (`quantity`),
+  or a heat source's power — named by `boundary` (its id or name) or `source` (its id), with the `unit` its values are
+  in (`"°C"`; SI by default). The geometry does not change, so every value is solved on the same mesh; the study is set
+  back to its value afterwards. A value the condition cannot take (a negative coefficient) is reported at that value.
+- **Limits**: one thing at a time; dimensions of bodies made in Aion (an imported body has none); nothing is
   claimed between the solved values, and Aion tells the host so.
 
 Verified with FreeCAD 1.0.0, Gmsh 4.12.1 and Elmer 26.2.1 (`tests/v016-sweep.test.ts`): a copper busbar's length at
 50, 100 and 150 mm gives 17.241, 34.483 and 51.724 µΩ — L/(σA) each, within 0.1 %; an aluminium plate's thickness
 against the closed form for conduction into a convecting face, within 0.01 K; interruption after the first value and
-continuation; a refused value; cancellation; the model's dimension afterwards.
+continuation; a refused value; cancellation; the model's dimension afterwards. Operating conditions
+(`tests/v022-operating-sweep.test.ts`): a terminal's current at 100, 200 and 300 A gives the rise I²R/(hA) each time with
+the resistance unchanged; 20 K warmer air gives a 20 K warmer bar; a heat source's 1, 3 and 5 W give 16.14, 48.41 and
+80.69 K (P/(hA): 16.13, 48.39, 80.65).
 
 ## Two-way coupling (v0.21)
 
@@ -366,7 +374,7 @@ Kept apart, as for scenes and CAD ([SCENE-GENERATION-TESTS.md](SCENE-GENERATION-
 | --- | --- | --- |
 | Unit | `tests/v08-sim.test.ts` (22) | units, materials, face selectors (sides, features, picks, fill, edges refused), binding and stale picks, validation, the Gmsh and Elmer inputs, log parsing (an exit 0 with errors), VTU reading, probes, sections, the field bundle, the card's manifest and colour maps, the service and the tool with stand-ins |
 | Real tools | `tests/v08-sim-real.test.ts` (7, skipped without the tools), `npm run sim:verify` | models generated through the public interfaces, against analytic references (below) |
-| Sweeps | `tests/v016-sweep.test.ts` (2 pure; 2 with the real tools) | values and plot; a length sweep against L/(σA), a thickness sweep against the closed form, resuming, refusals, cancelling, the model set back, the plot card |
+| Sweeps | `tests/v016-sweep.test.ts`, `tests/v022-operating-sweep.test.ts` (3 pure; 3 with the real tools) | values and plot; a length sweep against L/(σA), a thickness sweep against the closed form, resuming, refusals, cancelling, the model set back, the plot card |
 | Circuit → field | `tests/v017-coupling.test.ts` (1 pure; 1 with ngspice — it runs on CI; 1 with the whole toolchain) | the mean power and RMS current handed over, refusals (not measured, a source, an AC run), a plate heated by the circuit's power, a bar carrying its RMS current |
 | Two-way coupling | `tests/v021-two-way.test.ts` (1 pure; 1 with the real tools) | the coefficients and σ(T) table; resistance at temperature, the self-heating balance and its transient against closed forms; a material without a coefficient refused |
 | Transient | `tests/v018-transient.test.ts` (3 pure; 1 with the real tools) | units and specific heats, the solver's time series, the lumped-capacitance law, settling, the return to steady state, the curve card |

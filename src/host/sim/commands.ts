@@ -70,9 +70,11 @@ export const SIM_ARGUMENTS = {
   // every problem at once; here only the envelope.
   sweep: z.object({
     component: ref.optional(), parameter: z.string().trim().min(1).max(40).optional(),
+    /** v0.22: an operating condition instead of a dimension — a boundary (id or name) or a heat source (id), `quantity` where it has two (convection: h, ambient), `unit` of the values (default SI). */
+    boundary: ref.optional(), source: z.string().trim().min(1).max(20).optional(), quantity: z.string().trim().min(1).max(20).optional(), unit: z.string().trim().min(1).max(24).optional(),
     values: z.array(z.number().finite()).min(2).max(12).optional(), from: z.number().finite().optional(), to: z.number().finite().optional(),
     steps: z.number().int().min(2).max(12).optional(), cancel: z.boolean().optional(), wait_s: z.number().min(0).max(50).optional(),
-  }).strict(),
+  }).strict().refine(v => [v.component, v.boundary, v.source].filter(x => x !== undefined).length <= 1, "sweep one thing: a component's parameter, a boundary's value or a source's power"),
   circuit: z.object({
     circuit: z.record(z.string(), z.unknown()).optional(), set: z.record(z.string().max(40), z.unknown()).optional(),
     analysis: z.record(z.string(), z.unknown()).optional(), probes: z.array(z.string().max(40)).max(8).optional(),
