@@ -107,7 +107,8 @@ export class FreecadBackend {
   }
 
   private launch(): Promise<WorkerHello> {
-    const install = findFreecad(this.options.env);
+    // The same environment the worker is started with: options add to the process's, so AION_FREECAD and PATH still count.
+    const install = findFreecad({ ...process.env, ...this.options.env });
     this.install = install;
     if (!install) return Promise.reject(Object.assign(new Error(FREECAD_INSTALL_HELP), { code: "backend-unavailable" }));
     if (!existsSync(this.options.script)) return Promise.reject(Object.assign(new Error(`The FreeCAD worker script is missing (${this.options.script}).`), { code: "backend-unavailable" }));
