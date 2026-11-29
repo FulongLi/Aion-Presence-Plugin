@@ -323,12 +323,13 @@ export function buildPlotCard(spec: PlotSpec): HTMLElement {
   }
   for (const note of spec.notes) root.append(el("p", `caption${/no DC path|not set by/i.test(note) ? " warning" : ""}`, note));
   if (spec.circuit.length) {
-    const toggle = el("button", "chart-toggle", "Show the circuit"), list = el("ul", "plot-circuit");
+    const about = spec.about ?? "the circuit";
+    const toggle = el("button", "chart-toggle", `Show ${about}`), list = el("ul", "plot-circuit");
     toggle.type = "button";
     toggle.setAttribute("aria-expanded", "false");
     list.hidden = true;
     for (const line of spec.circuit) list.append(el("li", undefined, line));
-    toggle.addEventListener("click", () => { list.hidden = !list.hidden; toggle.textContent = list.hidden ? "Show the circuit" : "Hide the circuit"; toggle.setAttribute("aria-expanded", String(!list.hidden)); });
+    toggle.addEventListener("click", () => { list.hidden = !list.hidden; toggle.textContent = `${list.hidden ? "Show" : "Hide"} ${about}`; toggle.setAttribute("aria-expanded", String(!list.hidden)); });
     root.append(toggle, list);
   }
   return root;
