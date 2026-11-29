@@ -516,36 +516,122 @@ export class SimulationService {
    * (sweep.json), so a sweep that outlasts a tool call — or the MCP server — is continued by the next `sweep` call, and
    * the model is always set back to the value it had.
    */
+  /**
+   * v0.22: what a sweep changes — a dimension of the CAD model (through the CAD backend: a new geometry each time), or a
+   * value of the study itself (a boundary condition, a heat source: the same geometry and mesh).
+   */
+  private sweepTarget(study: SimulationStudy, geometry: SimGeometry, target: SweepState["target"] | undefined, component: string, parameter: string): {
+    read(): Promise<{ ok: true; component: string; parameter: string; unit: string; value: number } | { ok: false; message: string }>;
+    set(value: number): Promise<{ ok: true; geometry: SimGeometry } | { ok: false; message: string }>;
+  } {
+    if (!target) {
+      const bridge = this.options.cad, document = study.geometry.document;
+      const missing = { ok: false as const, message: "a sweep of a dimension changes the CAD model, and the CAD backend is not available here." };
+      return {
+        read: async () => bridge?.parameter ? bridge.parameter(document, component, parameter) : missing,
+        set: async value => {
+          if (!bridge?.setParameter) return missing;
+          const set = await bridge.setParameter(document, component, parameter, value);
+          if (!set.ok) return set;
+          const geo = await this.geometry(study, true);
+          return geo.ok ? { ok: true, geometry: geo.geometry } : { ok: false, message: geo.message };
+        },
+      };
+    }
+    const kinds: Record<string, QuantityKind> = { voltage: "voltage", current: "current", temperature: "temperature", h: "heatTransfer", ambient: "temperature", flux: "heatFlux", power: "power", density: "powerDensity" };
+    const kind = kinds[target.quantity];
+    // The sweep's unit is linear in the stored one (°C is K with an offset): stored = a·x + b.
+    const stored = (x: number) => { const v = toStored(kind, { value: x, unit: target.unit }); return v.ok ? v.value : NaN; };
+    const offset = stored(0), slope = stored(1) - offset;
+    const holder = (): Record<string, number> | null => target.kind === "boundary"
+      ? (study.boundaries.find(b => b.id === target.id)?.condition as unknown as Record<string, number> | undefined) ?? null
+      : (study.sources.find(q => q.id === target.id) as unknown as Record<string, number> | undefined) ?? null;
+    const name = target.kind === "boundary" ? study.boundaries.find(b => b.id === target.id)?.name ?? target.id : `Source ${target.id}`;
+    return {
+      read: async () => {
+        const h = holder();
+        if (!h || typeof h[target.quantity] !== "number" || !Number.isFinite(slope) || slope === 0) return { ok: false, message: `${name} has no ${target.quantity} to sweep.` };
+        return { ok: true, component: name, parameter: target.quantity, unit: target.unit, value: Number(((h[target.quantity] - offset) / slope).toPrecision(10)) };
+      },
+      set: async value => {
+        const h = holder();
+        if (!h) return { ok: false, message: `${name} is no longer in the study.` };
+        const next = stored(value);
+        const positive = ["temperature", "ambient", "h", "density"].includes(target.quantity);
+        if (!Number.isFinite(next) || (positive && !(next > 0)) || (target.quantity === "current" && next === 0)) {
+          return { ok: false, message: `${target.quantity} ${value} ${target.unit} is not a value this condition can take.` };
+        }
+        h[target.quantity] = next;
+        touch(study, `Sweep: ${name} ${target.quantity} ${value} ${target.unit}`);
+        this.store.write(study);
+        return { ok: true, geometry };
+      },
+    };
+  }
+
+  /** The study's own value a sweep names: a boundary's (by id or name) or a heat source's (by id), and which of its values. */
+  private sweepStudyTarget(study: SimulationStudy, args: Record<string, unknown>): { ok: true; target: NonNullable<SweepState["target"]> } | { ok: false; message: string } {
+    const units: Record<string, string> = { voltage: "V", current: "A", temperature: "K", h: "W/(m2*K)", ambient: "K", flux: "W/m2", power: "W", density: "W/m3" };
+    const kinds: Record<string, QuantityKind> = { voltage: "voltage", current: "current", temperature: "temperature", h: "heatTransfer", ambient: "temperature", flux: "heatFlux", power: "power", density: "powerDensity" };
+    let kind: "boundary" | "source", id: string, values: string[];
+    if (typeof args.boundary === "string") {
+      const wanted = args.boundary.trim().toLowerCase();
+      const b = study.boundaries.find(x => x.id.toLowerCase() === wanted) ?? study.boundaries.find(x => x.name.toLowerCase() === wanted);
+      if (!b) return { ok: false, message: `there is no boundary "${args.boundary}" (boundaries: ${study.boundaries.map(x => `${x.id} ${x.name}`).join(", ") || "none"}).` };
+      kind = "boundary"; id = b.id;
+      values = Object.keys(b.condition).filter(key => key !== "type");
+      if (!values.length) return { ok: false, message: `${b.id} ${b.name} (${b.condition.type}) has no value to sweep.` };
+    } else {
+      const q = study.sources.find(x => x.id.toLowerCase() === String(args.source).trim().toLowerCase());
+      if (!q) return { ok: false, message: `there is no heat source "${String(args.source)}" (sources: ${study.sources.map(x => x.id).join(", ") || "none"}).` };
+      kind = "source"; id = q.id;
+      values = q.power !== undefined ? ["power"] : ["density"];
+    }
+    const quantity = typeof args.quantity === "string" ? args.quantity.trim().toLowerCase().replace(/^power_density$/, "density") : values.length === 1 ? values[0] : "";
+    if (!values.includes(quantity)) return { ok: false, message: `${id} has ${values.join(" and ")}: say which with quantity.` };
+    const unit = typeof args.unit === "string" ? args.unit : units[quantity];
+    const check = toStored(kinds[quantity], { value: 1, unit });
+    if (!check.ok) return { ok: false, message: check.problem };
+    return { ok: true, target: { kind, id, quantity, unit: typeof args.unit === "string" ? args.unit.trim() : unit === "W/(m2*K)" ? "W/(m²·K)" : unit === "W/m2" ? "W/m²" : unit === "W/m3" ? "W/m³" : unit } };
+  }
+
   private async sweep(study: SimulationStudy, geometry: SimGeometry, args: Record<string, unknown>, onProgress?: (status: JobStatus) => void): Promise<SimReply> {
-    const bridge = this.options.cad;
-    if (!bridge?.parameter || !bridge.setParameter) return fail("cad-unavailable: a sweep changes the CAD model, and the CAD backend is not available here.");
     const file = join(this.store.studyDir(study.id), "sweep.json");
     const save = (state: SweepState) => atomicWrite(file, JSON.stringify(state));
-    const document = study.geometry.document;
     let state = readJson<SweepState>(file);
     const over = (s: SweepState | null) => !s || (s.finished && s.restored);
-    const starting = ["component", "parameter", "values", "from", "to", "steps"].some(key => args[key] !== undefined);
+    const starting = ["component", "parameter", "boundary", "source", "quantity", "unit", "values", "from", "to", "steps"].some(key => args[key] !== undefined);
     const words = (s: SweepState, value: number) => `${s.parameter} ${Number(value.toPrecision(6))}${s.unit ? ` ${s.unit}` : ""}`;
     if (args.cancel === true) {
       if (over(state)) return fail("no-sweep: no sweep is under way.");
       state!.cancelled = true; state!.finished = true; delete state!.pending;
     } else if (starting) {
       if (!over(state)) return fail(`sweep-unfinished: a sweep of ${state!.component} ${state!.parameter} is under way (${state!.points.length} of ${state!.values.length} solved). Continue it (sweep with no arguments) or cancel it (cancel: true) first.`);
-      if (typeof args.component !== "string" || typeof args.parameter !== "string") return fail("invalid-arguments: a sweep needs component and parameter (a dimension of the CAD model, as cad_model inspect lists them) and its values.");
+      const ofStudy = typeof args.boundary === "string" || typeof args.source === "string";
+      if (!ofStudy && (typeof args.component !== "string" || typeof args.parameter !== "string")) {
+        return fail("invalid-arguments: a sweep needs what to change — component and parameter (a dimension of the CAD model, as cad_model inspect lists them), or boundary (its id or name) or source (its id) — and its values.");
+      }
       const values = sweepValues(args as { values?: number[]; from?: number; to?: number; steps?: number });
       if (!values.ok) return fail(`invalid-arguments: ${values.problem}. Nothing was changed.`);
       if (this.activeRun(study)) return fail("busy: a run of this study is still going; ask for its results first.");
       const errors = blocking(this.check(study, geometry).issues);
       if (errors.length) return fail(`not-ready: the study cannot be solved yet — ${errors.map(e => e.message).join(" ")} Nothing was changed.`);
-      const current = await bridge.parameter(document, args.component, args.parameter);
+      let target: SweepState["target"];
+      if (ofStudy) {
+        const found = this.sweepStudyTarget(study, args);
+        if (!found.ok) return fail(`sweep-parameter: ${found.message} Nothing was changed.`);
+        target = found.target;
+      }
+      const current = await this.sweepTarget(study, geometry, target, String(args.component ?? ""), String(args.parameter ?? "")).read();
       if (!current.ok) return fail(`sweep-parameter: ${current.message} Nothing was changed.`);
       state = {
         format: SWEEP_FORMAT, component: current.component, parameter: current.parameter, unit: current.unit, original: current.value,
-        values: values.values, points: [], finished: false, restored: false, started: new Date().toISOString(),
+        values: values.values, points: [], finished: false, restored: false, started: new Date().toISOString(), ...(target ? { target } : {}),
       };
       save(state);
-    } else if (over(state)) return fail("no-sweep: no sweep is under way. Start one with component, parameter and values (or from, to, steps).");
+    } else if (over(state)) return fail("no-sweep: no sweep is under way. Start one with component and parameter (or boundary, or source) and values (or from, to, steps).");
     const sweep = state!;
+    const target = this.sweepTarget(study, geometry, sweep.target, sweep.component, sweep.parameter);
     const deadline = Date.now() + Math.max(0, Number(args.wait_s ?? 45)) * 1000;
     const record = (point: SweepPoint) => { sweep.points.push(point); delete sweep.pending; save(sweep); };
     const taken = (reply: SimReply, value: number): SweepPoint => reply.ok
@@ -564,20 +650,18 @@ export class SimulationService {
       const next = sweepRemaining(sweep)[0];
       if (next === undefined) { sweep.finished = true; break; }
       if (Date.now() >= deadline && sweep.points.length) break;
-      const set = await bridge.setParameter(document, sweep.component, sweep.parameter, next);
+      const set = await target.set(next);
       if (!set.ok) { record({ value: next, error: set.message, quantities: {} }); continue; }
-      const geo = await this.geometry(study, true);
-      if (!geo.ok) { record({ value: next, error: geo.message, quantities: {} }); continue; }
       onProgress?.({ state: "queued", message: `Sweep: ${words(sweep, next)} (${sweep.points.length + 1} of ${sweep.values.length})`, started: new Date().toISOString(), updated: new Date().toISOString() } as JobStatus);
-      const reply = await this.run(study, geo.geometry, Math.max(1, (deadline - Date.now()) / 1000), [], onProgress);
+      const reply = await this.run(study, set.geometry, Math.max(1, (deadline - Date.now()) / 1000), [], onProgress);
       if (reply.ok && reply.progress && isActive(reply.progress)) { sweep.pending = { value: next, run: Number((reply.data as { run?: number }).run) }; save(sweep); break; }
       record(taken(reply, next));
     }
     const notes: string[] = [];
     if (sweep.finished && !sweep.restored) {
-      const back = await bridge.setParameter(document, sweep.component, sweep.parameter, sweep.original);
-      if (back.ok) { await this.geometry(study, true); sweep.restored = true; }
-      else notes.push(`The model could not be set back to ${words(sweep, sweep.original)} (${back.message}): set it with cad_model, then call sweep again.`);
+      const back = await target.set(sweep.original);
+      if (back.ok) sweep.restored = true;
+      else notes.push(`${sweep.target ? "The study" : "The model"} could not be set back to ${words(sweep, sweep.original)} (${back.message}): set it yourself, then call sweep again.`);
       save(sweep);
     }
     const solved = sweep.points.filter(point => !point.error).length, failed = sweep.points.length - solved, left = sweepRemaining(sweep).length;
@@ -586,7 +670,7 @@ export class SimulationService {
     const head = sweep.cancelled ? `Sweep cancelled after ${sweep.points.length} of ${sweep.values.length} values.`
       : sweep.finished ? `Sweep of ${sweep.component} ${sweep.parameter} done: ${solved} of ${sweep.values.length} values solved${failed ? `, ${failed} without a result` : ""}.`
         : `Sweep of ${sweep.component} ${sweep.parameter}: ${sweep.points.length} of ${sweep.values.length} values done${sweep.pending ? `, ${words(sweep, sweep.pending.value)} is being solved` : ""}; ${left} to go — call sweep again (no arguments) to continue.`;
-    const restored = sweep.restored ? ` The model is back at ${words(sweep, sweep.original)}.` : "";
+    const restored = sweep.restored ? ` ${sweep.target ? "The study" : "The model"} is back at ${words(sweep, sweep.original)}.` : "";
     return {
       ok: true, study,
       message: `${head}${restored} ${rows.map(([value, found]) => `${value}: ${found}`).join("; ")}.${notes.length ? ` ${notes.join(" ")}` : ""} These are the solver's numbers at the solved values only; say nothing about values in between that it did not solve.`,

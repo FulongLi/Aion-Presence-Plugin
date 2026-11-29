@@ -28,6 +28,11 @@ export interface SweepState {
   original: number;
   values: number[];
   points: SweepPoint[];
+  /**
+   * v0.22: what is swept when it is not a dimension of the CAD model — a value of a boundary condition or of a heat
+   * source of the study (its id, which of its values, and the unit the sweep's values are in).
+   */
+  target?: { kind: "boundary" | "source"; id: string; quantity: string; unit: string };
   /** A value whose run was started and not yet read (a tool call ended while it was solving). */
   pending?: { value: number; run: number };
   finished: boolean;
@@ -104,6 +109,8 @@ export function sweepPlot(state: SweepState, study: { name: string; analysis: st
   for (const quantity of SWEEP_QUANTITIES) {
     const points = solved.filter(point => quantity.key in point.quantities);
     if (points.length < 2 || panels.length >= 4) continue;
+    // The swept value itself is the axis, not a curve.
+    if (state.target?.quantity === "current" && quantity.key === "current_A") continue;
     // What does not change over the sweep (a current that is a boundary condition) is a number, not a curve: the rows keep it.
     const ys = points.map(p => p.quantities[quantity.key]), lo = Math.min(...ys), hi = Math.max(...ys);
     if (hi - lo <= 1e-6 * Math.max(Math.abs(lo), Math.abs(hi))) continue;
@@ -115,12 +122,12 @@ export function sweepPlot(state: SweepState, study: { name: string; analysis: st
   const notes = [
     ...(left ? [`${left} of ${state.values.length} values are still to be solved.`] : []),
     ...(failed.length ? [`No result at ${failed.map(p => short(p.value)).join(", ")}${state.unit ? ` ${state.unit}` : ""}: ${failed[0].error!.slice(0, 140)}`] : []),
-    ...(state.restored ? [`The model is back at ${state.parameter} ${short(state.original)}${state.unit ? ` ${state.unit}` : ""}.`] : []),
+    ...(state.restored ? [`${state.target ? "The study" : "The model"} is back at ${state.parameter} ${short(state.original)}${state.unit ? ` ${state.unit}` : ""}.`] : []),
   ];
   return {
     title: `${study.name}: ${state.parameter} sweep`.slice(0, 80),
     x: { label: `${state.component} ${state.parameter}`.slice(0, 24), unit: state.unit.slice(0, 8), log: false },
     panels, notes, rows: sweepRows(state),
-    circuit: [`${study.analysis} study, each value solved by Elmer on a new mesh of the changed model`], about: "how it was solved",
+    circuit: [state.target ? `${study.analysis} study, each value solved by Elmer on the same mesh` : `${study.analysis} study, each value solved by Elmer on a new mesh of the changed model`], about: "how it was solved",
   };
 }
