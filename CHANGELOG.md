@@ -4,6 +4,22 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.16.0] — Unreleased
+
+Engineering: parameter sweeps. Docs: [SIMULATION.md](docs/SIMULATION.md#sweeps-v016).
+
+### Added
+- **`simulate { action: "sweep" }`**: one dimension of the CAD model through 2–12 values, the study solved at each
+  (FreeCAD recompute → Gmsh → Elmer), and what the solver found plotted against the dimension on a real axis — a panel
+  per quantity that changes, a row per value. Resumable across tool calls and MCP servers (`sweep {}` continues); the
+  model is set back to its value afterwards; a value the model or the solver refuses is reported at that value.
+
+### Verified
+- With FreeCAD 1.0.0, Gmsh 4.12.1 and Elmer 26.2.1 (`tests/v016-sweep.test.ts`): a busbar's length sweep gives L/(σA)
+  at every value (within 0.1 %), a plate's thickness sweep the closed form (within 0.05 K); interruption and
+  continuation, a refused value, cancellation. `npm run smoke -- --only=sim`: the sweep's plot card in the real renderer.
+- Not verified: real Codex or Claude Code sessions (whether the host continues a sweep on its own).
+
 ## [0.15.0] — Unreleased
 
 Engineering: work starts from the parts you already have. Docs: [FREECAD.md](docs/FREECAD.md#existing-parts-v015).
