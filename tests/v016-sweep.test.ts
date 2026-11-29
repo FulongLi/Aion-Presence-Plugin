@@ -154,8 +154,8 @@ test("v0.16 real toolchain: through the simulate tool, a sweep is presented as a
     assert.ok(sweep.finished);
     // 5 W through 16 cm² into 200 W/m²K: the base is 25 °C + 5/(200 × 0.0016) = 40.6 °C; a thicker plate adds q·t/k on top.
     const [thin, thick] = sweep.points.sort((a, b) => a.value - b.value).map(p => p.quantities.max_temperature_K);
-    const base = 298.15 + 5 / (200 * 0.0016), slope = 5 / 0.0016 / 237;
-    assert.ok(Math.abs(thin - (base + slope * 0.002)) < 0.05 && Math.abs(thick - (base + slope * 0.008)) < 0.05, `${thin} K, ${thick} K vs ${base + slope * 0.002}, ${base + slope * 0.008}`);
+    const base = 298.15 + 5 / (200 * 0.0016), slope = 5 / 0.0016 / 167; // aluminium 6061-T6: k = 167 W/(m·K)
+    assert.ok(Math.abs(thin - (base + slope * 0.002)) < 0.01 && Math.abs(thick - (base + slope * 0.008)) < 0.01, `${thin} K, ${thick} K vs ${base + slope * 0.002}, ${base + slope * 0.008}`);
     assert.equal(out.structuredContent!.presentation?.kind, "artifact");
     const shown = (await aion.link.run(backend => backend.state())).presentation as { kind: string; type?: string; title?: string; plot?: { id: string } };
     assert.equal(shown.type, "plot");
