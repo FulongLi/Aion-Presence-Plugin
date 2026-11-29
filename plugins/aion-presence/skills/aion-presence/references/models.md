@@ -6,7 +6,10 @@ Aion becomes a 3D model as particles. The skill's main file has the first call a
 particles, formed out of the sphere ("Show me Pikachu", "show me the fox", "another character"). Say it in the first
 person ("Here I am as the fox"). `colors`: `original` (the model's own colours) or `silver` (Aion's) — changed in
 place, no name needed while one is on show. `animation`: only one of the model's *own* clips, which the result lists
-("Walk"); `"stop"` stops it; while it plays, `control_animation` pauses, resumes, replays it or changes its speed
+("Walk"); `"auto"` lets its clips **follow your states** — idle, listening, thinking, working, responding, complete, error — for a
+model whose clips are named for them or whose `.aion.json` says which (`"states"`); the result lists what plays when, and a
+model without such clips is refused with how to add them (use it when the user wants a character to *be* you, "act as
+yourself"); `"stop"` stops it; while it plays, `control_animation` pauses, resumes, replays it or changes its speed
 ("slower", "faster", slow / normal / fast). A model without clips has no animation: say so and offer to turn it — never fake a wave
 with `express` or a distortion. Another model while one is on show morphs straight into it. "Return to your original
 form" while a model is on show is `clear_presentation`. `action: "find"` lists or searches the library (what is

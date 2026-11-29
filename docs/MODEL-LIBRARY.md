@@ -106,7 +106,43 @@ Control: `show_model {animation: "<clip>"}` starts one of the clips the result l
 `control_animation` pauses, resumes, replays it or changes its speed (slow, normal, fast, slower, faster; 0.25–2.5×), in
 place. Not done (on purpose): no motion is invented. A model without clips has no animation — Aion says so and offers to
 turn it (`set_scene_view`); `express` gestures belong to Aion's own bodies. No retargeting between skeletons, no motion
-capture, one clip at a time.
+capture, one clip at a time (which one can follow Aion's state: [below](#animation-logic-v020)).
+
+### Animation logic (v0.20)
+
+A model file carries clips; *which* clip plays *when* is behaviour, and Aion keeps it as data: a map from its states to
+clip names. `show_model {animation: "auto"}` shows a model whose clips **follow Aion's states** — the character idles
+while Aion is idle, and does something else while it thinks, works or answers.
+
+![The Fox running while Aion is testing](media/v0.20/fox-working.png)
+
+| State | Plays while Aion is | A clip is found by its name (whole, or its last word) |
+| --- | --- | --- |
+| `idle` | idle | Idle, Rest, Stand, Breathe, Wait |
+| `listening` | listening | Listen, Attention, Hear |
+| `thinking` | thinking | Think, Ponder |
+| `working` | working, reading, editing, testing, building | Work, Busy, Type |
+| `responding` | responding, presenting | Talk, Speak, Respond, Explain |
+| `complete` | complete | Complete, Success, Celebrate, Cheer, Happy, Victory, Done |
+| `error` | error | Error, Fail, Sad, Defeat |
+
+- **Deploying an animation** is exporting a clip with one of those names (`Armature|Idle`, `Thinking_01`, `Happy Idle`)
+  in the model's FBX or glTF — or naming the clip in the model's sidecar: `"states": { "idle": "Survey", "working":
+  "Run" }` (the bundled Fox does: Survey, Walk, Run). A sidecar entry that names no clip is reported, never guessed.
+- **A state without a clip** plays the idle clip (thinking and working borrow each other's first). A model with no clip
+  for any state is refused with its clip names and what to do; nothing is invented.
+- **How it plays**: every state clip is its own particle bundle of the *same* particles (at most five different clips
+  a model), so a change of state swaps the clip in place — the model is never formed again — and the playback hands
+  over from the pose on show in 0.45 s. The surface chooses the clip from the state it is shown; the hub only checks
+  that the map holds references to particle bundles and clip names.
+- **Limits**: one clip a state, no blending trees or one-shot gestures on a model yet (`express` stays with Aion's own
+  bodies); a clip restarts from its beginning when its state comes round again.
+
+Verified (`tests/v020-states.test.ts`, 8 tests; `npm run smoke -- --only=models` in both renderers): names as animators
+write them, manifest choices and their refusals, the fall-backs, the Fox's three bundles being the same particles, an
+FBX with a sidecar from the models folder, the hub's validation, a hand-over without a jump; in the real renderer the
+Fox goes from Survey to Run to Walk as Aion's state changes, holding its form throughout. Not verified: a character
+made for this by an animator, and real Codex or Claude Code sessions.
 
 **Making an animated model** (v0.9.1): any tool that exports glTF 2.0 with a skin and/or morph targets and named clips
 (Blender: File → Export → glTF 2.0, "Animation" on). For Aion's own fixtures, `scripts/lib/rig.ts` builds one in code:
@@ -136,7 +172,8 @@ FBX is the file animators hand over (Maya, 3ds Max, Blender, Mixamo, motion capt
   by the path the author's machine wrote), every take as translation/rotation/scale and weights channels. The file's axis
   system is honoured (a Z-up file stands up and faces forward). `Rig|Walk` is named `Walk` when that stays unique.
 - **What an FBX does not carry**: behaviour. An FBX has no state machine — *which* clip plays *when* is decided outside
-  it (in a game engine, by an animation graph). In Aion that decision belongs to the host: it plays a clip by name.
+  it (in a game engine, by an animation graph). In Aion the host plays a clip by name, or (v0.20) the clips follow
+  Aion's states by their names: [animation logic](#animation-logic-v020).
 - **Why a patched reader**: the published FBXLoader (three 0.182 and still 0.187) reads the three rotation curves by
   the X curve's key index. Exporters reduce keys per curve (Blender's default), so Y and Z were taken from the wrong
   keys: on the bundled Fox, limbs and tail were **6–15 % of the body length** off; on the test fixture 39–56 %. The copy
@@ -222,7 +259,8 @@ profile, a reinstalled or updated plugin with an empty data directory) finds the
   own files); dot-files and other files are ignored.
 - **Sidecar** `<file>.aion.json` (all optional; unknown keys are refused, so a typo is reported): `name`, `category`,
   `author`, `licence`, `url` (https), `underlyingIp` (`original`, `third-party`, `public-domain`, `unknown`), `ipOwner`,
-  `notes`. Without one, the name comes from the file name and the rights are `unknown`.
+  `notes`, `states` (v0.20: the clip for each of Aion's states, e.g. `{ "idle": "Breathe" }`). Without one, the name
+  comes from the file name and the rights are `unknown`.
 - **Mirroring**: whenever the library is read (at most one directory listing when nothing changed, and once shortly
   after the server starts), new files are imported exactly like `action: "import"` (validated, converted once, id
   `my-<name>`), changed files or sidecars are re-imported under the same id, and deleted files leave the library with
