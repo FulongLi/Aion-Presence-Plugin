@@ -4,6 +4,23 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.22.0] — Unreleased
+
+Engineering: sweeps of operating conditions. Docs: [SIMULATION.md](docs/SIMULATION.md#sweeps-v016).
+
+### Added
+- **`simulate sweep` over the study's own values**: a boundary's current, voltage, temperature, heat flux or flow, a
+  convection boundary's coefficient or ambient temperature, or a heat source's power — by the boundary's id or name
+  (`boundary`, `quantity`) or the source's id (`source`), in a `unit` of choice ("°C"). Solved on the same mesh at every
+  value, plotted like a dimension sweep, and the study is set back afterwards.
+- A sweep's plot leaves out the swept value itself (a current sweep has no "current" panel).
+
+### Verified
+- With FreeCAD 1.0.0, Gmsh 4.12.1 and Elmer 26.2.1 (`tests/v022-operating-sweep.test.ts`): rise ∝ I² over 100–300 A at
+  constant resistance; a 20 K shift with the air's temperature; a heat source's 1/3/5 W against P/(hA) (within 0.05 K);
+  a value a condition cannot take reported at that value; the study's value restored.
+- Not verified: real Codex or Claude Code sessions.
+
 ## [0.21.0] — Unreleased
 
 Engineering: two-way electro-thermal coupling. Docs: [SIMULATION.md](docs/SIMULATION.md#two-way-coupling-v021).
