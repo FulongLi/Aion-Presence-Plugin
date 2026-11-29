@@ -329,7 +329,7 @@ def surface_of(doc, obj):
 def take_label(new, old, feature):
     """The new result is what the user calls the part: it takes the label; the wrapped one is renamed (labels are unique)."""
     label = old.Label
-    old.Label = "%s body" % label if role(old) in ("primitive", "pad") else "%s before %s" % (label, feature)
+    old.Label = "%s body" % label if role(old) in ("primitive", "pad", "imported") else "%s before %s" % (label, feature)
     new.Label = label
 
 
@@ -1247,6 +1247,116 @@ def op_save(args):
     return {"saved": path, "bytes": os.path.getsize(path)}
 
 
+IMPORT_FORMATS = {".step": "STEP", ".stp": "STEP", ".iges": "IGES", ".igs": "IGES", ".brep": "BREP", ".brp": "BREP"}
+IMPORT_MAX_BYTES = 256 * 1024 * 1024
+IMPORT_MAX_SOLIDS = 64
+
+
+def read_parts(path, fmt):
+    """The solids of a STEP/IGES/BREP file, with the names the file gives them where FreeCAD can read those."""
+    parts = []
+    if fmt == "STEP":
+        # FreeCAD's STEP importer keeps product names and assembly placements; read into a scratch document.
+        scratch = None
+        try:
+            import Import  # noqa: PLC0415
+            scratch = App.newDocument("AionImportScratch")
+            Import.insert(path, scratch.Name)
+            scratch.recompute()
+            for obj in scratch.Objects:
+                if not obj.isDerivedFrom("Part::Feature") or not obj.Shape.Solids:
+                    continue
+                if any(o.isDerivedFrom("Part::Feature") for o in obj.OutList):
+                    continue
+                shape = obj.Shape.copy()
+                parent = obj.getParentGeoFeatureGroup() if hasattr(obj, "getParentGeoFeatureGroup") else None
+                if parent is not None:
+                    shape.Placement = obj.getGlobalPlacement()
+                for n, solid in enumerate(shape.Solids):
+                    parts.append((obj.Label if len(shape.Solids) == 1 else "%s %d" % (obj.Label, n + 1), solid.copy()))
+        except Exception:  # noqa: BLE001 — fall back to the plain reader below
+            parts = []
+        finally:
+            if scratch is not None:
+                App.closeDocument(scratch.Name)
+    if not parts:
+        shape = Part.Shape()
+        try:
+            shape.read(path)
+        except Exception as error:  # noqa: BLE001
+            fail("import-failed", "FreeCAD could not read %s as %s: %s" % (os.path.basename(path), fmt, str(error).strip() or type(error).__name__))
+        if shape.isNull():
+            fail("import-failed", "%s has no geometry FreeCAD can read." % os.path.basename(path))
+        if not shape.Solids and shape.Shells:
+            # Surfaces that close a volume (common in IGES) become solids; open surfaces cannot.
+            for shell in shape.Shells:
+                try:
+                    solid = Part.Solid(shell)
+                    if solid.isValid() and solid.Volume > 1e-9:
+                        parts.append(("", solid))
+                except Exception:  # noqa: BLE001
+                    pass
+        else:
+            parts = [("", solid) for solid in shape.Solids]
+    return parts
+
+
+def op_import_part(args):
+    """v0.15: an existing part (STEP, IGES, BREP) joins the document as fixed solids — to drill, combine, measure and simulate."""
+    path = args.get("path")
+    ext = os.path.splitext(path)[1].lower() if isinstance(path, str) else ""
+    if not isinstance(path, str) or not os.path.isabs(path) or ext not in IMPORT_FORMATS:
+        fail("invalid-parameter", "path must be an absolute path to a .step, .stp, .iges, .igs or .brep file.", parameter="path")
+    if not os.path.isfile(path):
+        fail("missing-document", "No file at %s." % path)
+    if os.path.getsize(path) > IMPORT_MAX_BYTES:
+        fail("import-failed", "%s is larger than %d MB." % (os.path.basename(path), IMPORT_MAX_BYTES // 1024 // 1024))
+    stem = os.path.splitext(os.path.basename(path))[0]
+    parts = [(name, solid) for name, solid in read_parts(path, IMPORT_FORMATS[ext]) if solid.isValid() and solid.Volume > 1e-9]
+    if not parts:
+        fail("import-failed", "%s has no solid bodies (only surfaces, curves or an empty file): export it as solids." % os.path.basename(path))
+    if len(parts) > IMPORT_MAX_SOLIDS:
+        fail("import-failed", "%s has %d solid bodies; at most %d are imported at once (export the parts you need)." % (os.path.basename(path), len(parts), IMPORT_MAX_SOLIDS))
+    try:
+        doc = get_doc(args, required=False)
+    except CadError as error:
+        # The document the viewer still shows may have been closed: the import then starts a new one, as with none open.
+        if error.code != "missing-document":
+            raise
+        doc = None
+    created_doc = doc is None
+    if created_doc:
+        label = clean_label(args.get("name"), stem[:60] or "Imported part")
+        fc = App.newDocument(clean_name(label, "AionModel"))
+        fc.Label = label
+        fc.UndoMode = 1
+        doc = Doc(new_id(), fc, new_meta(label))
+        DOCS[doc.id] = doc
+        record(doc)
+    base = clean_label(args.get("name"), stem[:60] or "Part")
+    move = placement(args) if ("at" in args or "rotate" in args) else None
+
+    def change():
+        created = []
+        for n, (name, solid) in enumerate(parts):
+            label = clean_label(name, "") if name and "name" not in args else ""
+            label = label or (base if len(parts) == 1 else "%s %d" % (base, n + 1))
+            obj = doc.fc.addObject("Part::Feature", unique_name(doc, clean_name(label, "Part")))
+            obj.Label = label
+            obj.Shape = solid
+            if move is not None:
+                obj.Placement = move.multiply(obj.Placement)
+            tag(obj, "imported", AionColor=("App::PropertyString", color_arg(args)), AionSource=("App::PropertyString", os.path.basename(path)[:120]))
+            created.append(obj.Name)
+        return {"created": created}
+
+    outcome = mutate(doc, args, "Import %s" % os.path.basename(path)[:80], change)
+    box = Part.Compound([solid for _, solid in parts]).BoundBox
+    return {**outcome, "format": IMPORT_FORMATS[ext], "solids": len(parts), "size_mm": [round(box.XLength, 4), round(box.YLength, 4), round(box.ZLength, 4)],
+            **({"document": doc.id} if created_doc else {}),
+            "note": "Imported bodies are fixed shapes (no dimensions to edit): they can be moved, drilled, pocketed, combined, filleted and simulated."}
+
+
 def op_export(args):
     doc = get_doc(args)
     path = args.get("path")
@@ -1620,10 +1730,10 @@ OPS = {
     "boolean": op_boolean, "fillet": lambda a: op_edge_feature(a, "fillet"), "chamfer": lambda a: op_edge_feature(a, "chamfer"),
     "set_parameter": op_set_parameter, "transform": op_transform, "set_visibility": op_set_visibility, "set_appearance": op_set_appearance,
     "delete": op_delete, "undo": lambda a: op_undo(a), "redo": lambda a: op_undo(a, True),
-    "save": op_save, "export": op_export, "handoff": op_handoff, "close": op_close, "sim_geometry": op_sim_geometry,
+    "save": op_save, "export": op_export, "import_part": op_import_part, "handoff": op_handoff, "close": op_close, "sim_geometry": op_sim_geometry,
 }
 # What changes the geometry (the response carries a new preview).
-GEOMETRY = {"create_document", "open_document", "reload", "add_primitive", "add_holes", "add_sketch", "pad", "pocket", "set_constraint", "boolean", "fillet",
+GEOMETRY = {"create_document", "open_document", "reload", "import_part", "add_primitive", "add_holes", "add_sketch", "pad", "pocket", "set_constraint", "boolean", "fillet",
             "chamfer", "set_parameter", "transform", "set_visibility", "set_appearance", "delete", "undo", "redo"}
 
 

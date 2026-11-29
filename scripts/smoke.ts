@@ -2013,6 +2013,18 @@ async function cad() {
     await pause(1_400);
     await shot("4-fillet");
     timings.push(r.structuredContent!.cad!.timing);
+    // v0.15: the part leaves as STEP and comes back as an imported body in a new document, shown and drilled.
+    const step = join(home, "enclosure.step");
+    const volume = r.structuredContent!.cad!.solids[0].volume_mm3;
+    await call("export", { format: "step", path: step });
+    await call("close", { discard: true });
+    r = await call("import_part", { path: step, name: "Imported enclosure", color: "#5aa9e6" });
+    const back = r.structuredContent?.cad;
+    check(!r.isError && back?.shown_revision === back?.revision && Math.abs((back?.solids[0].volume_mm3 ?? 0) - volume) < 1, `an imported STEP is shown, with the volume it left with (${back?.solids[0].volume_mm3.toFixed(0)} mm³)`);
+    r = await call("add_holes", { target: "Imported enclosure", diameter: 10, face: "front", positions: [[40, 20], [110, 20]] });
+    check(!r.isError && r.structuredContent?.cad?.shown_revision === r.structuredContent?.cad?.revision, `an imported body is drilled like any other${r.isError ? `: ${r.content[0].text}` : ""}`);
+    await pause(1_400);
+    await shot("5-imported-step");
     const keys = ["freecad_ms", "tessellation_ms", "preview_build_ms", "asset_transfer_ms", "card_render_ms", "total_ms"];
     console.log(`  timings (ms): ${keys.map(k => `${k} ${timings.map(t => Math.round(t[k] ?? 0)).join("/")}`).join("; ")}`);
     check(!errors.length, `no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);

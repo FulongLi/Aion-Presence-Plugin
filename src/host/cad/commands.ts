@@ -34,6 +34,7 @@ export const CAD_ARGUMENTS = {
   create_document: z.object({ name: name.optional() }).strict(),
   open_document: z.object({ path: fcstd }).strict(),
   inspect: z.object({}).strict(),
+  import_part: z.object({ path: z.string().max(1024).regex(/\.(step|stp|iges|igs|brep|brp)$/i, "a .step, .stp, .iges, .igs or .brep file"), ...placed }).strict(),
   add_primitive: primitive,
   add_holes: z.object({
     target: ref, diameter: mm, depth: z.number().finite().min(0).lt(100_000).optional(),
@@ -71,7 +72,7 @@ export const CAD_ACTIONS = Object.keys(CAD_ARGUMENTS) as [CadAction, ...CadActio
 /** Actions that need an open document (all but status, create and open). */
 export const NEEDS_DOCUMENT = new Set<CadAction>(CAD_ACTIONS.filter(a => !["status", "create_document", "open_document"].includes(a)));
 /** Actions that change the model (they take `revision`, and the viewer follows). */
-export const CHANGES_MODEL = new Set<CadAction>(["add_primitive", "add_holes", "add_sketch", "pad", "pocket", "set_constraint", "boolean", "fillet", "chamfer",
+export const CHANGES_MODEL = new Set<CadAction>(["import_part", "add_primitive", "add_holes", "add_sketch", "pad", "pocket", "set_constraint", "boolean", "fillet", "chamfer",
   "set_parameter", "transform", "set_visibility", "set_appearance", "delete", "undo", "redo"]);
 
 /** Argument names that refer to a component: "$selected" there means the component selected in the CAD viewer. */

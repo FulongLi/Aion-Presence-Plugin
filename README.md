@@ -7,7 +7,7 @@ or as interactive 3D scenes generated from what you describe.
 
 Aion is not another AI model. It makes **no model API calls and needs no API key**; everything Aion says, Codex says.
 
-*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.14.0** ·
+*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.15.0** ·
 [Changelog](CHANGELOG.md)
 
 ```text
@@ -29,7 +29,7 @@ to you:   one presence, speaking in the first person — "Here's Nikola Tesla."
   with playback, short figure animations and stories.
 - **Real CAD in FreeCAD** — with FreeCAD installed, Codex creates and changes parametric `.FCStd` models ("a 120 × 80 ×
   40 mm enclosure", "20 mm longer", "four 6 mm holes near the corners", "move this hole 5 mm inward", "undo") and Aion
-  shows each revision FreeCAD recomputed.
+  shows each revision FreeCAD recomputed. Parts from other CAD systems come in as STEP, IGES or BREP.
 - **Engineering simulation** — with Gmsh and Elmer FEM installed, Codex runs real finite-element analyses of those parts
   (DC current density, resistance, Joule losses, steady-state temperature, electro-thermal) and Aion shows the computed
   fields: legends, sections, vectors, probes. Change the part and run it again.

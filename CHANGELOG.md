@@ -4,6 +4,22 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.15.0] — Unreleased
+
+Engineering: work starts from the parts you already have. Docs: [FREECAD.md](docs/FREECAD.md#existing-parts-v015).
+
+### Added
+- **`cad_model { action: "import_part" }`**: a STEP, IGES or BREP file joins the document as solid bodies — a STEP
+  assembly as one body per part, in place, with the file's own names. Imported bodies are moved, drilled, pocketed,
+  combined, filleted, exported and simulated like bodies made in Aion; with no document open the import starts one.
+  Files without solids, unreadable files and oversized assemblies are refused with the reason.
+
+### Verified
+- With FreeCAD 1.0.0, Gmsh 4.12.1 and Elmer 26.2.1 (`tests/v015-import.test.ts`): names and volumes of a two-body
+  STEP, holes and a union on imported bodies, undo, a STEP round trip, refusals, and a thermal simulation of the
+  imported assembly (5 W in, 5 W out through the base; balance 5 × 10⁻⁷).
+- Not verified: STEP files written by commercial CAD systems; nested sub-assemblies; real Codex or Claude Code sessions.
+
 ## [0.14.0] — Unreleased
 
 FBX models: the animation pipeline. Docs: [MODEL-LIBRARY.md](docs/MODEL-LIBRARY.md#fbx-v014).
