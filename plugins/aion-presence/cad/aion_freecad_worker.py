@@ -1538,6 +1538,13 @@ def op_export(args):
     objects = [o for o in top_objects(doc) if not getattr(o, "AionHidden", False)]
     if not objects:
         fail("regeneration-failed", "Nothing visible to export.")
+    # As save does: the folder is made if it is not there (FreeCAD's own error for a missing folder says nothing useful).
+    folder = os.path.dirname(path)
+    if not os.path.isdir(folder):
+        try:
+            os.makedirs(folder, exist_ok=True)
+        except OSError as error:
+            fail("invalid-parameter", "The folder %s does not exist and could not be made: %s." % (folder, error.strerror or error), parameter="path")
     if fmt == "step":
         Part.Compound([o.Shape for o in objects]).exportStep(path)
     else:
