@@ -51,7 +51,7 @@ export class ModelService {
           : { kind: "error", message: `model-not-removable: ${request.model} is not one of the user's imported models (bundled models and catalogue entries stay).` };
       }
       if (action === "import") {
-        if (!request.file) return { kind: "error", message: "invalid-arguments: import needs file, the absolute path of a model the user downloaded (.glb, .gltf, .obj or .stl)." };
+        if (!request.file) return { kind: "error", message: "invalid-arguments: import needs file, the absolute path of a model the user downloaded (.glb, .gltf, .fbx, .obj or .stl)." };
         const registry = await this.library.registry();
         const catalogue = request.model && registry.get(request.model) && !registry.get(request.model)!.installed ? request.model : undefined;
         const imported = await this.library.importFile(request.file, catalogue ? { catalogue } : { name: request.model });

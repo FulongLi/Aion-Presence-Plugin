@@ -388,7 +388,7 @@ test("library: import validates and converts once, detects duplicates, refuses w
   assert.equal((await library.importFile(join(files, "creature.glb"))).duplicate, true);
   const obj = await library.importFile(join(files, "quad.obj"), { name: "Quad" });
   assert.equal(obj.info.triangles, 3);
-  await assert.rejects(library.importFile(join(files, "model.fbx")), /model-type/);
+  await assert.rejects(library.importFile(join(files, "model.fbx")), /model-invalid/); // v0.14: FBX is read, and this is not one
   await assert.rejects(library.importFile(join(files, "broken.glb")), /model-invalid/);
   await assert.rejects(library.importFile("https://example.com/pikachu.glb"), /remote-model-not-supported/);
   await assert.rejects(library.importFile("relative/file.glb"), /model-path-not-absolute/);

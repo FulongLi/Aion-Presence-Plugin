@@ -44,7 +44,7 @@ export const CONVERTER_VERSION = 2;
 export const MODEL_LIBRARY_LIMITS = { ...GLTF_LIMITS, bytes: 96 * 1024 * 1024, textureSize: 8192, triangles: 3_000_000 };
 /** A baked clip may add at most this much to a bundle (the hub's media store keeps items under 8 MB). */
 const CLIP_BYTES = 6 * 1024 * 1024;
-export const IMPORT_TYPES = [".glb", ".gltf", ".obj", ".stl"] as const;
+export const IMPORT_TYPES = [".glb", ".gltf", ".obj", ".stl", ".fbx"] as const;
 
 export class ModelLibraryError extends Error {
   constructor(code: string, readonly detail: string) { super(code); this.name = "ModelLibraryError"; }
@@ -204,7 +204,7 @@ export class ModelLibrary {
 
   /**
    * Imports a model file the user named (an absolute path or file:// URL): .glb, .gltf (with its files from its own folder),
-   * .obj (+ .mtl and textures from its folder) or .stl. The file is validated and converted once before it is accepted.
+   * .fbx (textures embedded or beside it), .obj (+ .mtl and textures from its folder) or .stl. The file is validated and converted once before it is accepted.
    */
   async importFile(source: string, provenance: Provenance = {}): Promise<{ manifest: ModelManifest; info: ModelInfo; duplicate: boolean }> {
     const value = source.trim();
@@ -213,10 +213,10 @@ export class ModelLibrary {
     if (/^file:\/\//i.test(value)) { try { path = fileURLToPath(value); } catch { fail("model-invalid", "The file:// URL is not valid."); } }
     if (!isAbsolute(path)) fail("model-path-not-absolute", "Give the absolute path of the model file.");
     const ext = extname(path).toLowerCase();
-    if (ext === ".fbx" || ext === ".blend" || ext === ".dae" || ext === ".3ds" || ext === ".usdz") {
-      fail("model-type", `${ext} files need converting first: export the model as glTF binary (.glb), e.g. in Blender (File → Export → glTF 2.0), then import the .glb.`);
+    if (ext === ".blend" || ext === ".dae" || ext === ".3ds" || ext === ".usdz" || ext === ".max" || ext === ".ma" || ext === ".mb") {
+      fail("model-type", `${ext} files need converting first: export the model as glTF binary (.glb) or FBX, e.g. in Blender (File → Export), then import that file.`);
     }
-    if (!(IMPORT_TYPES as readonly string[]).includes(ext)) fail("model-type", "Supported model files: .glb, .gltf, .obj (with its .mtl) and .stl.");
+    if (!(IMPORT_TYPES as readonly string[]).includes(ext)) fail("model-type", "Supported model files: .glb, .gltf, .fbx, .obj (with its .mtl) and .stl.");
     let real: string;
     try { real = await realpath(path); } catch { return fail("model-not-found", "The model file does not exist."); }
     const info = await stat(real);
@@ -235,8 +235,14 @@ export class ModelLibrary {
     };
     const raw = await readFile(real);
     let glb: Uint8Array;
+    let converted: string[] = [];
     try {
-      if (ext === ".glb") glb = await selfContainedGlb(new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength));
+      if (ext === ".fbx") {
+        // v0.14: its own runtime file (three.js's reader), loaded when the first .fbx arrives.
+        const { fbxToGlb } = await import("./fbx");
+        const result = await fbxToGlb(new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength), basename(real), sibling);
+        glb = result.glb; converted = result.warnings;
+      } else if (ext === ".glb") glb = await selfContainedGlb(new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength));
       else if (ext === ".gltf") glb = await packGltf(raw.toString("utf8"), sibling);
       else if (ext === ".stl") glb = geometryToGlb(readStl(new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength)), basename(real));
       else {
@@ -294,6 +300,7 @@ export class ModelLibrary {
     if (!checked.ok) return fail("manifest-invalid", checked.problem);
     // Convert once now: a model that cannot become particles is refused here, not when it is first shown.
     const modelInfo = this.describe(gltf);
+    if (converted.length) modelInfo.warnings = [...converted, ...modelInfo.warnings].slice(0, 8);
     this.convertGlb(glb!, checked.manifest, "high");
     const file = `files/${id}.glb`;
     await mkdir(join(this.root, "files"), { recursive: true });
