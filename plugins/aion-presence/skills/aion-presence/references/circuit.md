@@ -98,6 +98,13 @@ previous run: say what changed ("the ripple went from 600 mA to 1.28 A").
 { "action": "circuit", "args": { "analysis": { "type": "tran", "stop": "5 ms" }, "probes": ["v(out)", "i(R1)"] } }
 ```
 
+## Into a field study
+
+A circuit's losses heat real parts. After a run that probed `p(Q1)` or `i(L1)`, a thermal study takes them by name:
+`simulate set_source {bodies: "Transistor", circuit: "Q1"}` (the mean dissipated power) or `set_boundary {faces: "left",
+type: "current", circuit: "i(L1)"}` (the RMS current through a conductor). Probe what you will hand over; a value the
+run did not measure is refused, not estimated.
+
 ## What you say
 
 - **Only the solver's numbers**, with units, as computed by ngspice (the result names its version). Compare with a hand

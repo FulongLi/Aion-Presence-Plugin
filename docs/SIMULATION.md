@@ -214,8 +214,30 @@ panel per quantity that changes — maximum temperature, resistance, Joule heati
 
 Verified with FreeCAD 1.0.0, Gmsh 4.12.1 and Elmer 26.2.1 (`tests/v016-sweep.test.ts`): a copper busbar's length at
 50, 100 and 150 mm gives 17.241, 34.483 and 51.724 µΩ — L/(σA) each, within 0.1 %; an aluminium plate's thickness
-against the closed form for conduction into a convecting face, within 0.05 K; interruption after the first value and
+against the closed form for conduction into a convecting face, within 0.01 K; interruption after the first value and
 continuation; a refused value; cancellation; the model's dimension afterwards.
+
+## From a circuit (v0.17)
+
+A circuit simulation ([CIRCUIT.md](CIRCUIT.md)) ends in numbers a field study needs: what a transistor dissipates, the
+current a busbar carries. `circuit` hands them over by name instead of having the host retype them:
+
+| Where | Argument | Takes |
+| --- | --- | --- |
+| `set_source` | `circuit: "Q1"` or `"p(Q1)"` | the power the component dissipates: the mean of `p(Q1)` over the transient, or its value at the operating point |
+| `set_boundary`, `type: "heat_flow"` | `circuit: "R1"` | the same, as heat entering through a face |
+| `set_boundary`, `type: "current"` | `circuit: "i(L1)"` | the RMS of the current — what heats a conductor |
+
+- Only what the last circuit run **measured**: the probe must be among its probes (`p(Q1)`, `i(L1)`), and the run a
+  transient or an operating point. Anything else is refused with what to do; nothing is estimated.
+- A component that **delivers** power (a source: negative `p`) is refused as a heat source.
+- The study stores a plain, checked number (and a boundary is named "From circuit: i(L1)"); the result says where it
+  came from and that it is a **copy** — after the circuit changes, set it again. This is a one-way hand-over at one
+  operating point: temperature does not feed back into the circuit's component values.
+
+Verified with ngspice 42, FreeCAD 1.0.0, Gmsh 4.12.1 and Elmer 26.2.1 (`tests/v017-coupling.test.ts`): 12 V switched at
+50 % into 6 Ω gives 11.99 W mean and 1.414 A RMS (12 W and √2 A less the pulse edges); that power heats an aluminium
+plate to the closed-form temperature of its convecting face; that current through a copper bar loses I²R within 0.1 %.
 
 ## Studies persist
 
@@ -291,6 +313,7 @@ Kept apart, as for scenes and CAD ([SCENE-GENERATION-TESTS.md](SCENE-GENERATION-
 | Unit | `tests/v08-sim.test.ts` (22) | units, materials, face selectors (sides, features, picks, fill, edges refused), binding and stale picks, validation, the Gmsh and Elmer inputs, log parsing (an exit 0 with errors), VTU reading, probes, sections, the field bundle, the card's manifest and colour maps, the service and the tool with stand-ins |
 | Real tools | `tests/v08-sim-real.test.ts` (7, skipped without the tools), `npm run sim:verify` | models generated through the public interfaces, against analytic references (below) |
 | Sweeps | `tests/v016-sweep.test.ts` (2 pure; 2 with the real tools) | values and plot; a length sweep against L/(σA), a thickness sweep against the closed form, resuming, refusals, cancelling, the model set back, the plot card |
+| Circuit → field | `tests/v017-coupling.test.ts` (1 pure; 1 with ngspice — it runs on CI; 1 with the whole toolchain) | the mean power and RMS current handed over, refusals (not measured, a source, an AC run), a plate heated by the circuit's power, a bar carrying its RMS current |
 | Real renderer | `npm run smoke -- --only=sim` | setup, a face picked with the mouse, conditions, an electro-thermal run, fields with legends, vectors, a section, the maximum probed (the solver's value), colour maps and bands, a missing field refused, the result reopened without a solve |
 | Real Codex | `npm run scene:eval -- --only simulation` (scenario L) | natural language → `simulate` → Elmer → card: a busbar created, a 100 A DC analysis (R = 34.48 µΩ, as L/(σA)), the temperature from its losses (39.93–40.00 °C, as the fin solution), a section "inside the conductor", thicker and re-run (R × 5/8), a transient analysis declined — every call first time ([results](SCENE-GENERATION-TESTS.md#results--2026-10-23-engineering-simulation-scenario-l-v08)) |
 

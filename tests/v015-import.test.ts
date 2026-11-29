@@ -151,10 +151,11 @@ test("v0.15 real toolchain: an imported two-body STEP is simulated — the chip'
     const s = (await must("run", { wait_s: 80 })).data as unknown as ResultSummary;
     assert.ok(Math.abs(s.thermal!.generated.sources_W - 5) < 0.01, `5 W generated (${s.thermal!.generated.sources_W})`);
     assert.ok(s.thermal!.balance.relativeError < 1e-2, `all of it leaves through the base (balance ${s.thermal!.balance.relativeError})`);
-    // Hotter than the base, and by a sensible amount: at least the 1-D rise through the plate under the chip's footprint
-    // spread over the whole base (0.14 K), at most that with no spreading at all (0.42 K) plus the chip's own 0.05 K.
+    // Hotter than the base, and by a sensible amount (aluminium 6061-T6, k = 167 W/(m·K)): more than the 1-D rise through
+    // the plate if the heat spread over the whole base (0.10 K), less than with no spreading at all (0.60 K) plus the
+    // chip's own few hundredths.
     const rise = s.thermal!.max_K - 300;
-    assert.ok(rise > 0.1 && rise < 0.6, `rise ${rise} K`);
+    assert.ok(rise > 0.1 && rise < 0.65, `rise ${rise} K`);
     assert.ok(s.thermal!.maxAt[2] > 8, "the hottest point is in the chip");
     console.log(`# imported STEP, thermal: rise ${rise.toFixed(4)} K, balance ${s.thermal!.balance.relativeError.toExponential(1)}`);
   } finally { cad.stop(); }
