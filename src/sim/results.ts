@@ -1,5 +1,6 @@
 import type { SimGeometry, Vec3 } from "./geometry";
 import type { BoundSetup } from "./setup";
+import { conductivityAt } from "./materials";
 import { needsPhysics, type Analysis, type SimulationStudy } from "./study";
 
 /**
@@ -255,14 +256,22 @@ export function summarize(input: SummaryInput): ResultSummary {
     });
     const maxCurrent = Math.max(...terminals.map(t => Math.abs(t.current_A)), 1e-300);
     const imbalance = Math.abs(terminals.reduce((s, t) => s + t.current_A, 0)) / maxCurrent;
-    // Joule loss: σ|∇φ|² over the conducting tetrahedra.
+    // Joule loss: σ|∇φ|² over the conducting tetrahedra — in a two-way study with each element's σ at its own temperature.
+    const twoWay = study.analysis === "electrothermal" && study.solver.coupling === "two-way";
+    const kelvin = twoWay ? mesh.fields.temperature?.values : undefined;
     let check = 0;
     for (let t = 0; t < mesh.tetSolid.length; t++) {
-      const sigma = setup.solids.find(x => x.index === mesh.tetSolid[t])?.material?.properties.electricConductivity;
+      const p = setup.solids.find(x => x.index === mesh.tetSolid[t])?.material?.properties;
+      let sigma = p?.electricConductivity;
       if (!sigma) continue;
+      if (kelvin && p?.temperatureCoefficient) {
+        const mean = (kelvin[mesh.tets[t * 4]] + kelvin[mesh.tets[t * 4 + 1]] + kelvin[mesh.tets[t * 4 + 2]] + kelvin[mesh.tets[t * 4 + 3]]) / 4;
+        sigma = conductivityAt(sigma, p.temperatureCoefficient, mean);
+      }
       const { grad, volume } = tetGradient(mesh, t, phi);
       check += sigma * (grad[0] ** 2 + grad[1] ** 2 + grad[2] ** 2) * volume;
     }
+    if (twoWay) notes.push("Two-way coupling: every conductor's resistivity follows its temperature (ρ = ρ₂₀·(1 + α·(T − 20 °C))); the resistance and the losses are those at the temperatures found, not the 20 °C values.");
     const joule = input.scalars["res: total joule heating"] !== undefined ? input.scalars["res: total joule heating"] * scaling ** 2 : check;
     const e: NonNullable<ResultSummary["electric"]> = { terminals, currentImbalance: imbalance, joule_W: joule, jouleCheck_W: check };
     const levels = [...new Set(terminals.map(t => Number(t.potential_V.toPrecision(9))))];

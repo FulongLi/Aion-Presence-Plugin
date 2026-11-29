@@ -243,6 +243,9 @@ export class SimulationService {
     if (args.linear) { study.solver.linear = args.linear as "iterative" | "direct"; said.push(`linear solver ${study.solver.linear}`); }
     if (args.tolerance) { study.solver.tolerance = args.tolerance as number; said.push(`tolerance ${study.solver.tolerance}`); }
     if (args.timeout_s) { study.solver.timeoutSeconds = args.timeout_s as number; said.push(`time limit ${study.solver.timeoutSeconds} s`); }
+    // v0.21: whether the electrical solution follows the temperature.
+    if (args.coupling === "two-way") { study.solver.coupling = "two-way"; said.push("two-way coupling: the conductivities follow the temperature (ρ = ρ₂₀·(1 + α·ΔT)), iterated to agreement"); }
+    else if (args.coupling === "one-way") { delete study.solver.coupling; said.push("one-way coupling: constant conductivities, Joule heat into the thermal solution"); }
     // v0.18: a transient thermal run, or back to steady state.
     if (args.steady === true) { delete study.solver.transient; said.push("steady state"); }
     else if (args.duration !== undefined || args.steps !== undefined || args.initial_temperature !== undefined) {
@@ -278,7 +281,7 @@ export class SimulationService {
     if (args.material) {
       const m = findMaterial(String(args.material));
       if (!m) return fail(`unknown-material: "${args.material}" is not in Aion's library (${materialNames()}). Give its properties instead (conductivity, thermal_conductivity), from the data sheet. Nothing was changed.`);
-      properties = { electricConductivity: m.electricConductivity, thermalConductivity: m.thermalConductivity, density: m.density, heatCapacity: m.heatCapacity };
+      properties = { electricConductivity: m.electricConductivity, thermalConductivity: m.thermalConductivity, density: m.density, heatCapacity: m.heatCapacity, ...(m.temperatureCoefficient !== undefined ? { temperatureCoefficient: m.temperatureCoefficient } : {}) };
       name ??= m.name;
       source = `library:${m.id}`;
       nominal = true;
@@ -292,6 +295,14 @@ export class SimulationService {
       properties[prop] = v.value;
       inputs[key] = v.input;
       if (source.startsWith("library:")) source += "+override";
+    }
+    if (args.temperature_coefficient !== undefined) {
+      const v = convert("temperatureCoefficient", args.temperature_coefficient as QuantityInput, "temperature_coefficient");
+      if (!v.ok) return fail(`invalid-arguments: ${v.problem}. Nothing was changed.`);
+      if (!(v.value >= 0 && v.value <= 0.02)) return fail("invalid-arguments: temperature_coefficient is between 0 and 0.02 per kelvin (copper: 0.00393). Nothing was changed.");
+      properties.temperatureCoefficient = v.value;
+      inputs.temperature_coefficient = v.input;
+      if (source.startsWith("library:") && !source.endsWith("+override")) source += "+override";
     }
     if (args.resistivity !== undefined) {
       const v = convert("resistivity", args.resistivity as QuantityInput, "resistivity");
@@ -695,12 +706,12 @@ export class SimulationService {
 export const SUPPORTED = [
   "stationary current conduction (DC): potential, electric field, current density, Joule heat; voltage, ground or one current terminal; resistance, terminal currents, losses",
   "steady-state heat conduction: fixed temperature, convection, heat flux / heat flow, volumetric heat sources; temperature, heat flux, heat balance",
-  "electro-thermal: Joule heat from the electrical solution as the thermal source (sequential, one-way)",
+  "electro-thermal: Joule heat from the electrical solution as the thermal source (one-way), or two-way: resistivity following temperature, iterated",
   "constant, isotropic material properties; several touching bodies with different materials; electrical insulators in electro-thermal studies",
   "transient heat (thermal and electro-thermal): temperature over time from a uniform start, with constant conditions",
 ];
 export const UNSUPPORTED = [
-  "time-varying loads or conditions (a transient run keeps them constant)", "transient electrical effects (capacitance, inductance)", "temperature-dependent or anisotropic properties", "two-way (iterative) electro-thermal coupling",
+  "time-varying loads or conditions (a transient run keeps them constant)", "transient electrical effects (capacitance, inductance)", "temperature-dependent thermal properties, anisotropic properties",
   "AC, eddy currents, skin and proximity effect, magnetic fields", "radiation", "fluid flow / CFD", "contact resistance between bodies", "structural / thermal stress",
 ];
 

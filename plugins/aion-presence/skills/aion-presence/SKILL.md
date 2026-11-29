@@ -385,8 +385,8 @@ Never use a generated scene, `show_scene` or your own estimate to show a field: 
 - **Report only computed values**, with units and their method: resistance, terminal currents, losses, extrema with
   their location (nodal values), heat balance, mesh size, solver and time. Field maxima at sharp re-entrant edges are
   mesh-dependent (the result notes it). A failed or refused run produced no result: say so plainly.
-- **Not supported** (say so instead of estimating): loads that vary in time, temperature-dependent or anisotropic properties,
-  two-way coupling, AC / eddy currents / skin effect / magnetic fields, radiation, fluid flow, contact resistance,
+- **Not supported** (say so instead of estimating): loads that vary in time, temperature-dependent thermal or anisotropic properties,
+  AC / eddy currents / skin effect / magnetic fields, radiation, fluid flow, contact resistance,
   stress. `backend-unavailable`: Gmsh or Elmer is missing — give the install line from the result.
 
 ## Circuit simulation

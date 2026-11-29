@@ -112,6 +112,11 @@ export interface SolverConfig {
   referenceTemperature: number;
   /** v0.18: a transient thermal run — how long (s), in how many equal steps, from which uniform temperature (K). Absent: steady state. */
   transient?: { duration: number; steps: number; initial: number };
+  /**
+   * v0.21: electro-thermal coupling. "two-way": the conductivities follow the temperature (each conductor's temperature
+   * coefficient) and the two solutions are iterated to agreement. Absent: one-way (Joule heat only), as before.
+   */
+  coupling?: "two-way";
 }
 
 export const TRANSIENT_LIMITS = { steps: [5, 500], defaultSteps: 60, duration: 1e7 } as const;
@@ -181,7 +186,10 @@ export const conditionSchema: z.ZodType<Condition> = z.discriminatedUnion("type"
 ]) as z.ZodType<Condition>;
 
 const signature = z.object({ index: z.number().int(), surface: z.string(), area_mm2: finite, center: vec3, normal: vec3.optional() }).strict();
-const properties = z.object({ electricConductivity: positive.optional(), thermalConductivity: positive.optional(), density: positive.optional(), heatCapacity: positive.optional() }).strict();
+const properties = z.object({
+  electricConductivity: positive.optional(), thermalConductivity: positive.optional(), density: positive.optional(), heatCapacity: positive.optional(),
+  temperatureCoefficient: finite.min(0).max(0.02).optional(),
+}).strict();
 const inputs = z.record(z.string(), z.string()).optional();
 
 export const studySchema = z.object({
@@ -215,6 +223,7 @@ export const studySchema = z.object({
     linear: z.enum(["iterative", "direct"]), tolerance: finite.gt(0).lt(1), maxIterations: z.number().int().min(10).max(100_000),
     timeoutSeconds: z.number().int().min(10).max(7200), referenceTemperature: kelvin,
     transient: z.object({ duration: finite.gt(0).max(1e7), steps: z.number().int().min(5).max(500), initial: kelvin }).strict().optional(),
+    coupling: z.literal("two-way").optional(),
   }).strict(),
   results: z.array(z.object({
     run: z.number().int().min(1), studyRevision: z.number().int(), geometryRevision: z.number().int(), meshId: z.string(), created: z.string(),

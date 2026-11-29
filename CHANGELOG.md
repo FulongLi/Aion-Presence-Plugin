@@ -4,6 +4,27 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.21.0] — Unreleased
+
+Engineering: two-way electro-thermal coupling. Docs: [SIMULATION.md](docs/SIMULATION.md#two-way-coupling-v021).
+
+### Added
+- **`simulate set_physics { coupling: "two-way" }`**: in an electro-thermal study every conductor's resistivity follows
+  its temperature (ρ = ρ₂₀·(1 + α·ΔT)) and Elmer iterates the electrical and the thermal solution to agreement, in
+  steady and in transient runs. The resistance, losses and temperatures reported are those at the temperatures found.
+- Temperature coefficients of resistance in the material library where a standard fixes them (copper, the aluminiums,
+  silver, gold) and `temperature_coefficient` on `set_material`; a conductor without one is refused for a two-way study
+  rather than given a guessed value.
+
+### Changed
+- "Two-way coupling" leaves the list of what Aion refuses; temperature-dependent *thermal* properties are still refused.
+
+### Verified
+- With FreeCAD 1.0.0, Gmsh 4.12.1 and Elmer 26.2.1 (`tests/v021-two-way.test.ts`): R(100 °C)/R₂₀ = 1.3144 as the
+  closed form; a self-heating bar's rise 50.05 K one-way and 62.30 K two-way (62.31 K in closed form); its rise after
+  one time constant 39.37 K (39.39 K).
+- Not verified: real Codex or Claude Code sessions.
+
 ## [0.20.0] — Unreleased
 
 Animation logic: a model's clips follow Aion's states. Docs: [MODEL-LIBRARY.md](docs/MODEL-LIBRARY.md#animation-logic-v020).
