@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join, posix, relative } from "node:path";
 import { resultBundle } from "../../sim/bundle";
-import { buildSif, readElmerLog, readScalars, runProblems } from "../../sim/elmer";
+import { buildSif, readElmerLog, readScalarRows, runProblems } from "../../sim/elmer";
 import type { SimGeometry } from "../../sim/geometry";
 import { buildGeo, checkFaceMapping, readMsh, type MeshSizing, type MeshStats } from "../../sim/gmsh";
 import { headline, readVtu, summarize, type ResultSummary } from "../../sim/results";
@@ -145,10 +145,11 @@ export async function runJob(spec: JobSpec): Promise<JobStatus> {
     const t3 = Date.now();
     const field = readVtu(readFileSync(vtu, "utf8"));
     const scalarsDir = join(spec.runDir, "results");
-    const scalars = existsSync(join(scalarsDir, "scalars.dat")) ? readScalars(readFileSync(join(scalarsDir, "scalars.dat.names"), "utf8"), readFileSync(join(scalarsDir, "scalars.dat"), "utf8")) : {};
+    const scalarRows = existsSync(join(scalarsDir, "scalars.dat")) ? readScalarRows(readFileSync(join(scalarsDir, "scalars.dat.names"), "utf8"), readFileSync(join(scalarsDir, "scalars.dat"), "utf8")) : [];
+    const scalars = scalarRows[scalarRows.length - 1] ?? {};
     const stats = meshed.mesh.stats;
     const summary: ResultSummary = summarize({
-      study, geometry, setup, mesh: field, run: spec.run, meshId: spec.meshId, scalars,
+      study, geometry, setup, mesh: field, run: spec.run, meshId: spec.meshId, scalars, ...(study.solver.transient ? { history: scalarRows } : {}),
       meshInfo: { nodes: stats.nodes, tetrahedra: stats.tetrahedra, triangles: stats.triangles, order: stats.order, quality: { min: stats.quality.min, mean: stats.quality.mean }, max_mm: spec.sizing.max_mm },
       solver: { name: "Elmer", version: elmer.version ?? spec.tools.elmerVersion, seconds: elmer.time?.real ?? solveSeconds, solvers: elmer.solvers, warnings: elmer.warnings.slice(0, 12) },
     });

@@ -9,7 +9,7 @@
  */
 export const QUANTITY_KINDS = [
   "voltage", "current", "length", "temperature", "conductivity", "resistivity", "thermalConductivity", "heatTransfer", "heatFlux",
-  "powerDensity", "power", "density",
+  "powerDensity", "power", "density", "heatCapacity", "time",
 ] as const;
 export type QuantityKind = typeof QUANTITY_KINDS[number];
 
@@ -17,6 +17,7 @@ export type QuantityKind = typeof QUANTITY_KINDS[number];
 export const STORED_UNIT: Record<QuantityKind, string> = {
   voltage: "V", current: "A", length: "mm", temperature: "K", conductivity: "S/m", resistivity: "Ω·m", thermalConductivity: "W/(m·K)",
   heatTransfer: "W/(m²·K)", heatFlux: "W/m²", powerDensity: "W/m³", power: "W", density: "kg/m³",
+  heatCapacity: "J/(kg·K)", time: "s",
 };
 
 /** Accepted units per kind: factor to the stored unit (temperature: K = value × factor + offset). Keys are normalized. */
@@ -33,6 +34,8 @@ const UNITS: Record<QuantityKind, Record<string, number | [number, number]>> = {
   powerDensity: { "w/m3": 1, "w/cm3": 1e6, "w/mm3": 1e9, "kw/m3": 1e3, "mw/m3": 1e6 },
   power: { w: 1, mw: 1e-3, kw: 1e3, uw: 1e-6 },
   density: { "kg/m3": 1, "g/cm3": 1e3 },
+  heatCapacity: { "j/(kg*k)": 1, "j/kg/k": 1, "j/kgk": 1, "j/(kg*degc)": 1, "kj/(kg*k)": 1e3, "j/(g*k)": 1e3 },
+  time: { s: 1, ms: 1e-3, min: 60, h: 3600 },
 };
 
 /** "MS/m" and "mS/m" differ only in case: the units where case matters, mapped before lower-casing. */
@@ -88,6 +91,7 @@ export function acceptedUnits(kind: QuantityKind): string {
     voltage: "V, mV, kV", current: "A, mA, kA", length: "mm, m, cm, um, in", temperature: "K, °C, °F",
     conductivity: "S/m, MS/m", resistivity: "ohm*m, uohm*cm, ohm*mm2/m", thermalConductivity: "W/(m*K)",
     heatTransfer: "W/(m2*K)", heatFlux: "W/m2, W/cm2", powerDensity: "W/m3, W/cm3, W/mm3", power: "W, mW, kW", density: "kg/m3, g/cm3",
+    heatCapacity: "J/(kg*K), kJ/(kg*K)", time: "s, ms, min, h",
   };
   return shown[kind];
 }

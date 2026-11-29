@@ -167,6 +167,7 @@ export function validate(study: SimulationStudy, geometry: SimGeometry | null, s
   const thermal = needsPhysics(study.analysis, "thermal");
   const label = (i: number) => setup.solids.find(s => s.index === i)?.label ?? `solid ${i}`;
 
+  if (study.solver.transient && !thermal) issues.push({ severity: "error", code: "analysis-transient", message: "A transient run is a thermal one: the study is electric only. Set the analysis to thermal or electrothermal, or go back to steady state (set_physics steady: true)." });
   // Materials and properties.
   for (const s of setup.solids) {
     if (!s.material) { issues.push({ severity: "error", code: "material-missing", message: `${s.label} has no material: assign one (e.g. copper) or give its properties.` }); continue; }
@@ -175,6 +176,10 @@ export function validate(study: SimulationStudy, geometry: SimGeometry | null, s
       issues.push({ severity: "error", code: "material-conductivity", message: `${s.label} (${s.material.name}) has no electrical conductivity; a current-conduction study needs every body to conduct — give its conductivity, or leave it out of the study's bodies.` });
     }
     if (thermal && !p.thermalConductivity) issues.push({ severity: "error", code: "material-thermal", message: `${s.label} (${s.material.name}) has no thermal conductivity.` });
+    // v0.18: a transient run stores heat: every body needs how much (density × specific heat).
+    if (thermal && study.solver.transient && (!p.density || !p.heatCapacity)) {
+      issues.push({ severity: "error", code: "material-capacity", message: `${s.label} (${s.material.name}) has no ${!p.density ? "density" : "heat capacity"}; a transient run needs both — give ${!p.density ? "density (kg/m3)" : "heat_capacity (J/(kg*K))"} with set_material.` });
+    }
     if (s.material.nominal) issues.push({ severity: "info", code: "material-nominal", message: `${s.label}: ${s.material.name} uses nominal 20 °C handbook values (constant).` });
     if (p.electricConductivity && (p.electricConductivity < 1e-12 || p.electricConductivity > 1e9)) issues.push({ severity: "warning", code: "material-range", message: `${s.label}: conductivity ${p.electricConductivity} S/m is outside the usual range of solids.` });
     if (p.thermalConductivity && (p.thermalConductivity < 0.01 || p.thermalConductivity > 3000)) issues.push({ severity: "warning", code: "material-range", message: `${s.label}: thermal conductivity ${p.thermalConductivity} W/(m·K) is outside the usual range of solids.` });
