@@ -12,6 +12,8 @@ import { ANALYSES, CONDITION_TYPES, faceSelectorSchema, MESH_SIZES } from "../..
 const ref = z.string().trim().min(1).max(80);
 const quantity = z.union([z.number().finite(), z.string().trim().min(1).max(40), z.object({ value: z.number().finite(), unit: z.string().max(24).optional() }).strict()]);
 const bodies = z.union([z.literal("all"), ref, z.array(ref).min(1).max(64)]);
+/** A number of the last circuit run: a component's id ("R1") or a probe ("p(R1)", "i(L1)"). */
+const circuitReference = z.string().trim().min(1).max(40);
 /** Faces: a selector object, a side ("left"), "$selected" (the face picked in the Simulation Card), "remaining", "exterior", "feature:Hole1" or face numbers. */
 export const facesArgument = z.union([
   faceSelectorSchema, z.enum(SIDES), z.literal("$selected"), z.literal("remaining"), z.literal("exterior"),
@@ -39,9 +41,11 @@ export const SIM_ARGUMENTS = {
     name: z.string().trim().min(1).max(60).optional(), faces: facesArgument, type: z.enum(CONDITION_TYPES),
     voltage: quantity.optional(), current: quantity.optional(), temperature: quantity.optional(), h: quantity.optional(), ambient: quantity.optional(),
     flux: quantity.optional(), power: quantity.optional(), replace: z.string().max(20).optional(),
-  }).strict(),
-  set_source: z.object({ bodies, power_density: quantity.optional(), power: quantity.optional() }).strict()
-    .refine(v => (v.power_density === undefined) !== (v.power === undefined), "give power_density (W/m3) or power (W)"),
+    /** v0.17: the value from the last circuit run — the RMS of i(X) for a current, the mean of p(X) for a heat_flow. */
+    circuit: circuitReference.optional(),
+  }).strict().refine(v => v.circuit === undefined || ((v.type === "current" && v.current === undefined) || (v.type === "heat_flow" && v.power === undefined)), "circuit gives the value of a current or heat_flow condition, in place of current or power"),
+  set_source: z.object({ bodies, power_density: quantity.optional(), power: quantity.optional(), circuit: circuitReference.optional() }).strict()
+    .refine(v => [v.power_density, v.power, v.circuit].filter(x => x !== undefined).length === 1, "give power_density (W/m3), power (W), or circuit (a component of the simulated circuit: its dissipated power)"),
   remove: z.object({ id: z.string().trim().min(1).max(20) }).strict(),
   set_mesh: z.object({
     size: z.enum(MESH_SIZES).optional(), max_mm: z.number().finite().gt(0).lt(100_000).optional(), min_mm: z.number().finite().gt(0).lt(100_000).optional(),

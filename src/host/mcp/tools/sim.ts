@@ -5,6 +5,7 @@ import { newInstanceId } from "../../../cards/protocol";
 import { cardRegistry } from "../../../core/cards";
 import { LIMITS, type PresentationContent } from "../../../core/presentation";
 import { PLOT_LIMITS, PLOT_MIME } from "../../../circuit/measure";
+import { formatEng } from "../../../circuit/units";
 import { FIELD_MIME } from "../../../sim/field";
 import { CircuitService, type CircuitRequest } from "../../circuit/service";
 import { simulateInput } from "../../schemas";
@@ -66,7 +67,20 @@ export function registerSimTools(t: ToolContext, cards: CardTools, cadTools: Cad
     const study = args.study ?? (card && typeof card.state.study === "string" ? card.state.study : undefined);
     const live = watched(before, ctx);
     const progress = async (text: string) => { if (card && live) await link.run(backend => backend.apply({ type: "card", command: "status", value: text.slice(0, 80) })).catch(() => {}); };
+    // v0.17: a value taken from the last circuit run (what a component dissipates, the current that heats a conductor)
+    // becomes the condition's own number here, so the study holds a plain, checked value — and says where it came from.
+    let fromCircuit: string | null = null;
+    if ((args.action === "set_source" || args.action === "set_boundary") && typeof checked.args.circuit === "string") {
+      const want = args.action === "set_boundary" && checked.args.type === "current" ? "current" : "power";
+      const reading = circuits.reading(checked.args.circuit, want);
+      if (!reading.ok) return failure(`${reading.message} Nothing was changed.`);
+      delete checked.args.circuit;
+      checked.args[want] = `${reading.value} ${reading.unit}`;
+      if (args.action === "set_boundary" && checked.args.name === undefined) checked.args.name = `From circuit: ${reading.probe}`.slice(0, 60);
+      fromCircuit = `That is ${reading.words} (${formatEng(reading.value, reading.unit)}): a copy of the circuit's number, so set it again after the circuit changes.`;
+    }
     const reply = await sim.handle(args.action, checked.args, { study, selectedFace, document, onProgress: status => { void progress(status.message); } });
+    if (fromCircuit && reply.ok) reply.message = `${reply.message} ${fromCircuit}`;
     if (card && live && ["run", "mesh"].includes(args.action)) await progress("ready");
     const notes: string[] = [];
     let snapshot = before;

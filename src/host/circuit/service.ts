@@ -1,10 +1,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkCircuit, describeAnalysis, describeComponent } from "../../circuit/circuit";
+import { checkCircuit, describeAnalysis, describeComponent, parseProbe } from "../../circuit/circuit";
 import { buildPlot, measure, traces, type Measurement, type PlotSpec } from "../../circuit/measure";
 import { writeNetlist } from "../../circuit/netlist";
 import { parseRaw, RawError } from "../../circuit/raw";
-import { parseQuantity } from "../../circuit/units";
+import { formatEng, parseQuantity } from "../../circuit/units";
 import { findNgspice, NGSPICE_HELP, solve, type Ngspice, type SolveResult } from "./ngspice";
 
 /**
@@ -43,6 +43,30 @@ export class CircuitService {
   async status(): Promise<{ available: boolean; version?: string; path?: string; help?: string }> {
     const ngspice = await this.find();
     return ngspice ? { available: true, version: ngspice.version, path: ngspice.path } : { available: false, help: NGSPICE_HELP };
+  }
+
+  /**
+   * v0.17: a number of the last circuit run for a field study — what a component dissipates (the mean of p(X) over a
+   * transient, or its value at the operating point) or the current that heats a conductor (the RMS of i(X)). Only what
+   * the run measured: a probe it did not have is asked for, never estimated.
+   */
+  reading(reference: string, want: "power" | "current"): { ok: true; value: number; unit: "W" | "A"; probe: string; words: string } | { ok: false; message: string } {
+    const bench = this.bench();
+    const name = typeof bench?.document.name === "string" ? bench.document.name.slice(0, 60) : "the circuit";
+    if (!bench?.last) return { ok: false, message: "no-circuit-result: no circuit has been simulated yet (simulate circuit), so there is no number to take from it." };
+    const kind = want === "power" ? "p" : "i";
+    const text = /^[A-Za-z0-9_]+$/.test(reference.trim()) ? `${kind}(${reference.trim()})` : reference.trim();
+    const probe = parseProbe(text);
+    if (!probe || probe.kind !== kind) return { ok: false, message: `circuit-reference: ${want === "power" ? "a heat source takes a power: p(R1), or the component's id" : "a terminal current takes a current: i(L1), or the component's id"} (got "${reference.slice(0, 40)}").` };
+    const key = Object.keys(bench.last.measurements).find(k => k.toLowerCase() === probe.text.toLowerCase());
+    if (!key) return { ok: false, message: `circuit-reference: the last run of ${name} did not measure ${probe.text} (it has ${Object.keys(bench.last.measurements).join(", ") || "no probes"}). Run the circuit with ${probe.text} among its probes, then set this again.` };
+    const values = bench.last.measurements[key], analysis = bench.last.analysis;
+    if (analysis !== "tran" && analysis !== "op") return { ok: false, message: `circuit-reference: the last run of ${name} was a ${analysis} analysis, which has no single ${want}; run a transient (tran) or the operating point (op).` };
+    const value = analysis === "op" ? (want === "power" ? values.value : Math.abs(values.value)) : want === "power" ? values.mean : values.rms;
+    if (!Number.isFinite(value)) return { ok: false, message: `circuit-reference: ${key} has no ${want === "power" ? "mean" : "RMS"} in the last run.` };
+    if (!(value > 0)) return { ok: false, message: `circuit-reference: ${key} is ${formatEng(value, want === "power" ? "W" : "A")}${want === "power" ? " — it delivers power rather than dissipating it, so it is not a heat source" : ""}.` };
+    const how = analysis === "op" ? "at the operating point" : want === "power" ? "mean over the transient" : "RMS over the transient";
+    return { ok: true, value: Number(value.toPrecision(6)), unit: want === "power" ? "W" : "A", probe: key, words: `${key} of ${name}, ${how}` };
   }
 
   private bench(): Bench | null {
