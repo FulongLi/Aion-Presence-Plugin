@@ -65,6 +65,12 @@ The last circuit is kept (`bench.json` in the plugin data directory's `sim/circu
 "Vg.wave.duty": 0.4 }` changes it in place — checked like any document — and runs it again; the result's `before` carries
 the previous run's readings, so the host can say what changed. A refused change leaves the bench as it was.
 
+## Into a field study (v0.17)
+
+What a component dissipates and the RMS of a current can be handed to a thermal or electro-thermal study by name
+(`simulate set_source { circuit: "Q1" }`, `set_boundary { type: "current", circuit: "i(L1)" }`): see
+[SIMULATION.md](SIMULATION.md#from-a-circuit-v017). Only measured values are handed over, as a copy.
+
 ## When the solver cannot solve it
 
 | Result | Meaning | What Aion says |

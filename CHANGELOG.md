@@ -4,6 +4,28 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.17.0] — Unreleased
+
+Engineering: a circuit's losses heat the part. Docs: [SIMULATION.md](docs/SIMULATION.md#from-a-circuit-v017).
+
+### Added
+- **`circuit` on `simulate set_source` and `set_boundary`**: a heat source (or a `heat_flow` face) takes what a
+  component of the simulated circuit dissipates — the mean of `p(X)` over the transient, or its operating-point value —
+  and a `current` terminal the RMS of `i(X)`. Only values the last circuit run measured; a component that delivers
+  power, an unmeasured probe or an AC run is refused with what to do. The study stores a plain number and says where
+  it came from.
+
+### Fixed
+- The closed forms in the v0.15 and v0.16 thermal tests used pure aluminium's conductivity (237 W/(m·K)) where the
+  material library's aluminium is 6061-T6 (167): they passed only inside their tolerance. They now use 167, and the
+  sweep's tolerance is 0.01 K instead of 0.05 K.
+
+### Verified
+- With ngspice 42, FreeCAD 1.0.0, Gmsh 4.12.1 and Elmer 26.2.1 (`tests/v017-coupling.test.ts`): a PWM heater's
+  11.99 W and 1.414 A RMS; a plate heated by that power to the closed-form temperature; a copper bar carrying that
+  current losing I²R (within 0.1 %); the refusals.
+- Not verified: real Codex or Claude Code sessions.
+
 ## [0.16.0] — Unreleased
 
 Engineering: parameter sweeps. Docs: [SIMULATION.md](docs/SIMULATION.md#sweeps-v016).
@@ -16,7 +38,7 @@ Engineering: parameter sweeps. Docs: [SIMULATION.md](docs/SIMULATION.md#sweeps-v
 
 ### Verified
 - With FreeCAD 1.0.0, Gmsh 4.12.1 and Elmer 26.2.1 (`tests/v016-sweep.test.ts`): a busbar's length sweep gives L/(σA)
-  at every value (within 0.1 %), a plate's thickness sweep the closed form (within 0.05 K); interruption and
+  at every value (within 0.1 %), a plate's thickness sweep the closed form (within 0.01 K); interruption and
   continuation, a refused value, cancellation. `npm run smoke -- --only=sim`: the sweep's plot card in the real renderer.
 - Not verified: real Codex or Claude Code sessions (whether the host continues a sweep on its own).
 
