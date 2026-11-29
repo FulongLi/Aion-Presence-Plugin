@@ -41,7 +41,7 @@ with the basis of each value) or the user's own conductivity, resistivity, therm
 touching bodies with different materials are one conformal model (their shared faces are interfaces). Electrical
 insulators (no conductivity) take part in the heat equation only.
 
-**Not supported** — refused or declined, never estimated: transient analysis, temperature-dependent or anisotropic
+**Not supported** — refused or declined, never estimated: loads or conditions that vary in time, temperature-dependent or anisotropic
 properties, two-way (iterative) coupling, AC / eddy currents / skin and proximity effect / magnetic fields, radiation,
 fluid flow, contact resistance between bodies, structural or thermal stress, more than one current-driven terminal.
 `simulate status` lists the supported and unsupported analyses.
@@ -217,6 +217,32 @@ Verified with FreeCAD 1.0.0, Gmsh 4.12.1 and Elmer 26.2.1 (`tests/v016-sweep.tes
 against the closed form for conduction into a convecting face, within 0.01 K; interruption after the first value and
 continuation; a refused value; cancellation; the model's dimension afterwards.
 
+## Over time (v0.18)
+
+A thermal or electro-thermal study becomes a **transient** run with `set_physics { duration: "10 min", steps?: 60,
+initial_temperature?: "25 °C" }` (`steady: true` goes back): the part starts at one uniform temperature and Elmer steps
+the heat equation through `duration` in equal implicit steps (BDF2), with the loads and conditions held constant.
+
+![A busbar switched on from 25 °C: the hottest and coldest temperature over ten minutes](media/v0.18/transient.png)
+
+- **What `run` shows**: the hottest and the coldest temperature after every step, as a curve; the fields in the
+  Simulation Card (`show`) are the state at the end. The result says whether the temperatures have **settled** or the
+  part is still heating — with the rate and the heat still going into the material — and that an unsettled end is not
+  the steady state.
+- **Materials store heat**: every body needs a density and a specific heat (`heat_capacity`). The library's materials
+  carry typical handbook values (copper 385, aluminium 6061 896, stainless 304 500 J/(kg·K)…); a material defined by
+  its conductivity alone is refused for a transient run with what is missing.
+- In an electro-thermal study the current is solved once (the conductivities are constant) and its Joule heat drives
+  every step.
+- **Limits**: constant loads and conditions (no duty cycles or pulses — a circuit's *mean* power can be handed over,
+  [below](#from-a-circuit-v017)); one uniform starting temperature; equal steps (5–500): a curve that bends inside a
+  single step is under-resolved — use more steps or a shorter duration.
+
+Verified with FreeCAD 1.0.0, Gmsh 4.12.1 and Elmer 26.2.1 (`tests/v018-transient.test.ts`): a 20 mm copper cube at
+100 °C in 25 °C air (h = 50 W/(m²·K), Biot number 4 × 10⁻⁴) follows the lumped law T∞ + (T₀ − T∞)·e^(−t/τ) with
+τ = ρcV/(hA) = 229.5 s to within 0.07 K over 600 s; over two hours it settles at the air's temperature; `steady: true`
+restores the steady solve. In the real renderer (`npm run smoke -- --only=sim`): a busbar carrying 200 A, from 25 °C.
+
 ## From a circuit (v0.17)
 
 A circuit simulation ([CIRCUIT.md](CIRCUIT.md)) ends in numbers a field study needs: what a transistor dissipates, the
@@ -314,6 +340,7 @@ Kept apart, as for scenes and CAD ([SCENE-GENERATION-TESTS.md](SCENE-GENERATION-
 | Real tools | `tests/v08-sim-real.test.ts` (7, skipped without the tools), `npm run sim:verify` | models generated through the public interfaces, against analytic references (below) |
 | Sweeps | `tests/v016-sweep.test.ts` (2 pure; 2 with the real tools) | values and plot; a length sweep against L/(σA), a thickness sweep against the closed form, resuming, refusals, cancelling, the model set back, the plot card |
 | Circuit → field | `tests/v017-coupling.test.ts` (1 pure; 1 with ngspice — it runs on CI; 1 with the whole toolchain) | the mean power and RMS current handed over, refusals (not measured, a source, an AC run), a plate heated by the circuit's power, a bar carrying its RMS current |
+| Transient | `tests/v018-transient.test.ts` (3 pure; 1 with the real tools) | units and specific heats, the solver's time series, the lumped-capacitance law, settling, the return to steady state, the curve card |
 | Real renderer | `npm run smoke -- --only=sim` | setup, a face picked with the mouse, conditions, an electro-thermal run, fields with legends, vectors, a section, the maximum probed (the solver's value), colour maps and bands, a missing field refused, the result reopened without a solve |
 | Real Codex | `npm run scene:eval -- --only simulation` (scenario L) | natural language → `simulate` → Elmer → card: a busbar created, a 100 A DC analysis (R = 34.48 µΩ, as L/(σA)), the temperature from its losses (39.93–40.00 °C, as the fin solution), a section "inside the conductor", thicker and re-run (R × 5/8), a transient analysis declined — every call first time ([results](SCENE-GENERATION-TESTS.md#results--2026-10-23-engineering-simulation-scenario-l-v08)) |
 

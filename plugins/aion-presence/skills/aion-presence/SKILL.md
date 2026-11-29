@@ -101,8 +101,8 @@ display, draw, visualize, "what does X look like", "what did X look like", "wher
 terrain/topography of X", "show me a portrait / map / reference", "show me this symbol or form".
 
 **Computation is not visualization.** A computed result comes only from a solver: `simulate` runs real ones on the
-user's machine — circuits in ngspice, and DC conduction and steady heat on a CAD part in Elmer (both below). For anything
-else (magnetic or electric fields, flow, stress, transient heat), begin by saying, in one sentence, that Aion can
+user's machine — circuits in ngspice, and DC conduction and heat (steady or over time) on a CAD part in Elmer (both below). For anything
+else (magnetic or electric fields, flow, stress), begin by saying, in one sentence, that Aion can
 visualize it but cannot compute it. Then offer what is real: a simple analytic case you work out yourself (say the
 numbers are your calculation, not Aion's), or an illustrative picture labelled as not computed. Never present an
 animation as the result.
@@ -385,7 +385,7 @@ Never use a generated scene, `show_scene` or your own estimate to show a field: 
 - **Report only computed values**, with units and their method: resistance, terminal currents, losses, extrema with
   their location (nodal values), heat balance, mesh size, solver and time. Field maxima at sharp re-entrant edges are
   mesh-dependent (the result notes it). A failed or refused run produced no result: say so plainly.
-- **Not supported** (say so instead of estimating): transient analysis, temperature-dependent or anisotropic properties,
+- **Not supported** (say so instead of estimating): loads that vary in time, temperature-dependent or anisotropic properties,
   two-way coupling, AC / eddy currents / skin effect / magnetic fields, radiation, fluid flow, contact resistance,
   stress. `backend-unavailable`: Gmsh or Elmer is missing — give the install line from the result.
 
