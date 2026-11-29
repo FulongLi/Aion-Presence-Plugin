@@ -25,8 +25,8 @@ moved); sides and features are found again on the new geometry.
 | `status` | — | Gmsh and Elmer found (versions), what is supported, the studies |
 | `create` | `analysis` electric · thermal · electrothermal, `name?`, `document?` (CAD document id; default the one shown / used last), `bodies?` [ids or labels] (default every visible solid) | exports the geometry; the result lists bodies, solids and faces (number, body, feature, facing side, area, centre) |
 | `list` · `open` · `inspect` | `inspect`: `faces?: true` for every face | the setup, its validation and the faces; `open` shows the setup in the card |
-| `set_physics` | `analysis?`, `reference_temperature?`, `linear?` iterative · direct, `tolerance?`, `timeout_s?` | |
-| `set_material` | `bodies` (id, label, list or `"all"`), and `material` (library: copper, aluminium-1350, aluminium (6061), aluminium-6063, brass, silver, gold, nickel, tin, steel, stainless, solder, fr4, alumina, thermal-pad) and/or `conductivity` / `resistivity`, `thermal_conductivity`, `density`, `name?`, `insulator?: true` | properties override the library's; insulators (no conductivity) conduct heat only |
+| `set_physics` | `analysis?`, `reference_temperature?`, `linear?` iterative · direct, `tolerance?`, `timeout_s?`; transient: `duration` ("120 s", "10 min"), `steps?` (5–500, default 60), `initial_temperature?`; `steady: true` | a thermal or electro-thermal study with `duration` is solved over time from a uniform start (loads and conditions constant); `run` then shows the hottest and coldest temperature over time and says whether it has settled. The fields are the state at the end. `steady: true` returns to the steady solve |
+| `set_material` | `bodies` (id, label, list or `"all"`), and `material` (library: copper, aluminium-1350, aluminium (6061), aluminium-6063, brass, silver, gold, nickel, tin, steel, stainless, solder, fr4, alumina, thermal-pad) and/or `conductivity` / `resistivity`, `thermal_conductivity`, `density`, `heat_capacity` (J/(kg*K); a transient run needs it and density), `name?`, `insulator?: true` | properties override the library's; insulators (no conductivity) conduct heat only |
 | `set_boundary` | `faces`, `type`, its value, `name?`, `replace?` (a boundary id) | types: `voltage` (`voltage`), `ground`, `current` (`current`: total into the conductor at an equipotential terminal; one current terminal + ground), `insulated`, `temperature` (`temperature`), `convection` (`h`, `ambient`), `heat_flux` (`flux`, into the body), `heat_flow` (`power`, W into the body spread over the faces), `adiabatic` |
 | `set_source` | `bodies`, `power_density` (W/m³) or `power` (W, spread uniformly) or `circuit` (a component of the simulated circuit: `"R1"` or `"p(R1)"`) | a volumetric heat source (thermal studies; Joule heat is automatic in electrothermal). `circuit` takes what that component dissipates in the last circuit run (mean over a transient, or the operating point); it must have been probed (`p(R1)`). A `current` boundary takes `circuit: "i(L1)"` (its RMS) and a `heat_flow` boundary `circuit: "Q1"` in place of the value. The number is copied: set it again after the circuit changes |
 | `remove` | `id` (M1, B2, Q1, R1…) | |
@@ -65,7 +65,9 @@ temperature: "40 °C"}` (and right), `set_boundary {faces: "remaining", type: "c
 `run`, `show {field: "temperature"}`. "Make it 8 mm thick and run again" → `cad_model set_parameter {component:
 "Busbar", parameter: "Height", value: 8}`, `simulate run` (the sides are found again on the new geometry), `compare`. "How does the temperature change from 3 to
 8 mm thick?" → `sweep {component: "Busbar", parameter: "Height", from: 3, to: 8, steps: 4}`, then `sweep {}` until it
-says done. Report the solved values only: nothing is known between them, and a value the model refused has no result.
+says done. "How long until it is warm?" → `set_physics {duration: "10 min", initial_temperature: "25 °C"}`, `run`: say what
+the result says about the end (still heating at so many K/s, or settled) — a run that has not settled is not the steady state.
+Report the solved values only: nothing is known between them, and a value the model refused has no result.
 
 ## Working rules
 

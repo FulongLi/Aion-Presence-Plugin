@@ -11,7 +11,7 @@ import { probe as probeAt, readVtu, type ResultSummary } from "../../sim/results
 import { SWEEP_FORMAT, sweepPlot, sweepQuantities, sweepRemaining, sweepRows, sweepValues, type SweepPoint, type SweepState } from "../../sim/sweep";
 import { bind, blocking, validate, type BoundSetup, type Issue } from "../../sim/setup";
 import {
-  ANALYSIS_LABEL, describeCondition, newStudy, nextId, physicsOf, touch, type Condition, type ConditionType, type SimulationStudy,
+  ANALYSIS_LABEL, describeCondition, newStudy, nextId, physicsOf, touch, TRANSIENT_LIMITS, type Condition, type ConditionType, type SimulationStudy,
 } from "../../sim/study";
 import { formatQuantity, toStored, type QuantityInput, type QuantityKind } from "../../sim/units";
 import { bodyList, toSelector, type FacesArgument, type SimAction } from "./commands";
@@ -243,6 +243,28 @@ export class SimulationService {
     if (args.linear) { study.solver.linear = args.linear as "iterative" | "direct"; said.push(`linear solver ${study.solver.linear}`); }
     if (args.tolerance) { study.solver.tolerance = args.tolerance as number; said.push(`tolerance ${study.solver.tolerance}`); }
     if (args.timeout_s) { study.solver.timeoutSeconds = args.timeout_s as number; said.push(`time limit ${study.solver.timeoutSeconds} s`); }
+    // v0.18: a transient thermal run, or back to steady state.
+    if (args.steady === true) { delete study.solver.transient; said.push("steady state"); }
+    else if (args.duration !== undefined || args.steps !== undefined || args.initial_temperature !== undefined) {
+      const before = study.solver.transient;
+      if (args.duration === undefined && !before) return fail("invalid-arguments: a transient run needs duration (e.g. \"120 s\"). Nothing was changed.");
+      let duration = before?.duration ?? 0, initial = before?.initial ?? study.solver.referenceTemperature;
+      if (args.duration !== undefined) {
+        const d = convert("time", args.duration as QuantityInput, "duration");
+        if (!d.ok) return fail(`invalid-arguments: ${d.problem}. Nothing was changed.`);
+        if (!(d.value > 0) || d.value > TRANSIENT_LIMITS.duration) return fail("invalid-arguments: duration must be positive (at most 1e7 s). Nothing was changed.");
+        duration = d.value;
+      }
+      if (args.initial_temperature !== undefined) {
+        const t = convert("temperature", args.initial_temperature as QuantityInput, "initial_temperature");
+        if (!t.ok) return fail(`invalid-arguments: ${t.problem}. Nothing was changed.`);
+        if (!(t.value > 0)) return fail("invalid-arguments: initial_temperature must be above 0 K. Nothing was changed.");
+        initial = t.value;
+      }
+      const steps = (args.steps as number | undefined) ?? before?.steps ?? TRANSIENT_LIMITS.defaultSteps;
+      study.solver.transient = { duration, steps, initial };
+      said.push(`transient: ${formatQuantity(duration, "s")} in ${steps} steps of ${formatQuantity(duration / steps, "s")}, from ${initial} K (${(initial - 273.15).toFixed(2)} °C)`);
+    }
     return this.saved(study, geometry, `Physics: ${said.join(", ")}`, notes);
   }
 
@@ -256,13 +278,13 @@ export class SimulationService {
     if (args.material) {
       const m = findMaterial(String(args.material));
       if (!m) return fail(`unknown-material: "${args.material}" is not in Aion's library (${materialNames()}). Give its properties instead (conductivity, thermal_conductivity), from the data sheet. Nothing was changed.`);
-      properties = { electricConductivity: m.electricConductivity, thermalConductivity: m.thermalConductivity, density: m.density };
+      properties = { electricConductivity: m.electricConductivity, thermalConductivity: m.thermalConductivity, density: m.density, heatCapacity: m.heatCapacity };
       name ??= m.name;
       source = `library:${m.id}`;
       nominal = true;
       inputs.material = `${m.name} (${m.basis})`;
     }
-    for (const [key, kind, prop] of [["conductivity", "conductivity", "electricConductivity"], ["thermal_conductivity", "thermalConductivity", "thermalConductivity"], ["density", "density", "density"]] as const) {
+    for (const [key, kind, prop] of [["conductivity", "conductivity", "electricConductivity"], ["thermal_conductivity", "thermalConductivity", "thermalConductivity"], ["density", "density", "density"], ["heat_capacity", "heatCapacity", "heatCapacity"]] as const) {
       if (args[key] === undefined) continue;
       const v = convert(kind, args[key] as QuantityInput, key);
       if (!v.ok) return fail(`invalid-arguments: ${v.problem}. Nothing was changed.`);
@@ -581,7 +603,10 @@ export class SimulationService {
       this.store.write(study);
       this.store.prune(study.id);
     }
-    return this.resultReply(study, run, summary, status);
+    const reply = this.resultReply(study, run, summary, status);
+    // v0.18: a transient run is shown as its curve (the fields of its final state: simulate show).
+    const curve = transientPlot(summary, study.name);
+    return curve ? { ...reply, plot: curve, title: curve.title } : reply;
   }
 
   private resultReply(study: SimulationStudy, run: number, summary: ResultSummary & { headline?: Record<string, number> }, status?: JobStatus | null, field?: string): SimReply {
@@ -672,9 +697,10 @@ export const SUPPORTED = [
   "steady-state heat conduction: fixed temperature, convection, heat flux / heat flow, volumetric heat sources; temperature, heat flux, heat balance",
   "electro-thermal: Joule heat from the electrical solution as the thermal source (sequential, one-way)",
   "constant, isotropic material properties; several touching bodies with different materials; electrical insulators in electro-thermal studies",
+  "transient heat (thermal and electro-thermal): temperature over time from a uniform start, with constant conditions",
 ];
 export const UNSUPPORTED = [
-  "transient (time-dependent) analysis", "temperature-dependent or anisotropic properties", "two-way (iterative) electro-thermal coupling",
+  "time-varying loads or conditions (a transient run keeps them constant)", "transient electrical effects (capacitance, inductance)", "temperature-dependent or anisotropic properties", "two-way (iterative) electro-thermal coupling",
   "AC, eddy currents, skin and proximity effect, magnetic fields", "radiation", "fluid flow / CFD", "contact resistance between bodies", "structural / thermal stress",
 ];
 
@@ -760,6 +786,28 @@ function meshData(mesh: MeshRecord) {
 
 function meshText(mesh: MeshRecord): string {
   return `${mesh.stats.nodes.toLocaleString("en")} nodes, ${mesh.stats.tetrahedra.toLocaleString("en")} tetrahedra (order ${mesh.order}, max size ${round(mesh.sizing.max_mm)} mm), quality min ${mesh.stats.quality.min.toFixed(2)} / mean ${mesh.stats.quality.mean.toFixed(2)}${mesh.stats.quality.below01 ? `, ${mesh.stats.quality.below01} poor elements` : ""}.`;
+}
+
+/** The hottest and coldest temperature of a transient run over time, as a plot (null for a steady run). */
+export function transientPlot(summary: ResultSummary, name: string): PlotSpec | null {
+  const t = summary.thermal?.transient;
+  if (!t || t.history.time_s.length < 3) return null;
+  const celsius = (kelvin: number) => Number((kelvin - 273.15).toPrecision(7));
+  const spread = Math.max(...t.history.max_K.map((v, i) => v - t.history.min_K[i]));
+  const traces = [{ name: "Hottest point", x: t.history.time_s, y: t.history.max_K.map(celsius) },
+    ...(spread > 1e-3 ? [{ name: "Coldest point", x: t.history.time_s, y: t.history.min_K.map(celsius) }] : [])];
+  const end = summary.thermal!;
+  return {
+    title: `${name}: temperature over time`.slice(0, 80), x: { label: "Time", unit: "s", log: false },
+    panels: [{ label: "Temperature", unit: "°C", traces }],
+    notes: summary.notes.filter(note => note.startsWith("Transient:")).map(note => note.slice(0, 240)),
+    rows: [
+      ["Start", `${celsius(t.initial_K)} °C everywhere`],
+      [`After ${formatQuantity(t.duration_s, "s")}`, `${celsius(end.min_K)} to ${celsius(end.max_K)} °C`],
+      ["Still storing", t.settled ? "settled" : `${formatQuantity(Math.abs(t.storing_W), "W")} ${t.storing_W >= 0 ? "into" : "out of"} the material`],
+    ],
+    circuit: [`${t.steps} implicit steps (BDF2) of ${formatQuantity(t.duration_s / t.steps, "s")}, solved by Elmer`], about: "how it was solved",
+  };
 }
 
 function headlineText(s: ResultSummary): string {

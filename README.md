@@ -7,7 +7,7 @@ or as interactive 3D scenes generated from what you describe.
 
 Aion is not another AI model. It makes **no model API calls and needs no API key**; everything Aion says, Codex says.
 
-*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.17.0** ·
+*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.18.0** ·
 [Changelog](CHANGELOG.md)
 
 ```text
@@ -31,7 +31,7 @@ to you:   one presence, speaking in the first person — "Here's Nikola Tesla."
   40 mm enclosure", "20 mm longer", "four 6 mm holes near the corners", "move this hole 5 mm inward", "undo") and Aion
   shows each revision FreeCAD recomputed. Parts from other CAD systems come in as STEP, IGES or BREP.
 - **Engineering simulation** — with Gmsh and Elmer FEM installed, Codex runs real finite-element analyses of those parts
-  (DC current density, resistance, Joule losses, steady-state temperature, electro-thermal) and Aion shows the computed
+  (DC current density, resistance, Joule losses, temperature — steady or over time, electro-thermal) and Aion shows the computed
   fields: legends, sections, vectors, probes. Change the part and run it again, or sweep a dimension and see the curve.
 - **Becomes 3D models** — Aion re-forms its particles into a model from its library or from a file you give it, in the
   model's colours or its own silver, morphing from one into the next and playing the model's own animation.
@@ -44,7 +44,7 @@ to you:   one presence, speaking in the first person — "Here's Nikola Tesla."
 - **Fits where you use it** — profiles give a conversation only the tools its setting needs: *full*, *focus* (a quiet body
   beside your work), *learning* (for learners and children) or *engineering*. "Switch to the learning profile."
 - **Honest** — illustrations say they are illustrations; fields come only from a solver's results; analyses Aion does
-  not support (transient, AC, stress…) are refused plainly, never estimated.
+  not support (AC fields, flow, stress…) are refused plainly, never estimated.
 
 More, with things to say: [docs/FEATURES.md](docs/FEATURES.md).
 

@@ -129,6 +129,11 @@ export interface ResultSummary {
     generated: { joule_W: number; sources_W: number; inflow_W: number };
     boundaries: { boundary: string; name: string; type: string; heatOut_W: number }[];
     balance: { in_W: number; out_W: number; relativeError: number };
+    /**
+     * v0.18: a transient run — the fields above are the state at its end. `history` is the hottest and the coldest
+     * temperature after each time step; `storing_W` the heat still going into the material at the end (0 once settled).
+     */
+    transient?: { duration_s: number; steps: number; initial_K: number; history: { time_s: number[]; max_K: number[]; min_K: number[] }; storing_W: number; rate_K_per_s: number; settled: boolean };
   };
   solver: { name: string; version?: string; seconds?: number; solvers: { name: string; linearIterations?: number; finalResidual?: number; resultNorm?: number }[]; warnings: string[] };
   notes: string[];
@@ -192,6 +197,8 @@ export interface SummaryInput {
   study: SimulationStudy; geometry: SimGeometry; setup: BoundSetup; mesh: FieldMesh; run: number; meshId: string;
   meshInfo: { nodes: number; tetrahedra: number; triangles: number; order: 1 | 2; quality: { min: number; mean: number }; max_mm: number };
   scalars: Record<string, number>;
+  /** v0.18: the rows SaveScalars wrote during a transient run (time, extrema). */
+  history?: Record<string, number>[];
   solver: ResultSummary["solver"];
   created?: string;
 }
@@ -336,7 +343,27 @@ export function summarize(input: SummaryInput): ResultSummary {
       generated: { joule_W: joule, sources_W: sources, inflow_W: inflow }, boundaries,
       balance: { in_W: totalIn, out_W: totalOut, relativeError },
     };
-    if (relativeError > 0.02) notes.push(`The heat balance closes to ${(relativeError * 100).toPrecision(2)} % only: refine the mesh near the cooled faces.`);
+    const transient = study.solver.transient;
+    if (transient) {
+      // What enters and has not left is being stored: that is the transient, not a mesh error.
+      // Elmer labels the time column "value: time scalar variable".
+      const timeOf = (row: Record<string, number>) => { const key = Object.keys(row).find(k => /^value:\s*time\b/.test(k)); return key ? row[key] : NaN; };
+      const rows = (input.history ?? []).filter(row => Number.isFinite(timeOf(row)) && Number.isFinite(row["max: temperature"]) && Number.isFinite(row["min: temperature"]));
+      const time = rows.map(timeOf), max = rows.map(row => row["max: temperature"]), min = rows.map(row => row["min: temperature"]);
+      const n = time.length;
+      const rate = n >= 2 ? (max[n - 1] - max[n - 2]) / Math.max(1e-12, time[n - 1] - time[n - 2]) : 0;
+      const swing = Math.max(Math.abs(temp.max - transient.initial), Math.abs(temp.min - transient.initial), 1e-9);
+      const storing = totalIn - totalOut;
+      const settled = n >= 2 && Math.abs(rate) * transient.duration < 0.01 * swing;
+      summary.thermal.transient = {
+        duration_s: transient.duration, steps: transient.steps, initial_K: transient.initial,
+        history: { time_s: [0, ...time], max_K: [transient.initial, ...max], min_K: [transient.initial, ...min] },
+        storing_W: storing, rate_K_per_s: rate, settled,
+      };
+      notes.push(settled
+        ? `Transient: after ${transient.duration} s the temperatures have settled (the hottest point changes by less than 1 % of its excursion over another such interval).`
+        : `Transient: after ${transient.duration} s the part is still ${rate >= 0 ? "heating" : "cooling"} (hottest point ${rate >= 0 ? "+" : "−"}${Math.abs(rate).toPrecision(3)} K/s; ${Math.abs(storing).toPrecision(3)} W ${storing >= 0 ? "going into" : "coming out of"} the material) — this is the state at that time, not the steady state.`);
+    } else if (relativeError > 0.02) notes.push(`The heat balance closes to ${(relativeError * 100).toPrecision(2)} % only: refine the mesh near the cooled faces.`);
   }
   return summary;
 }

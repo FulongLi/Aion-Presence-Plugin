@@ -46,7 +46,12 @@ export function buildSif(study: SimulationStudy, geometry: SimGeometry, setup: B
     'Check Keywords "Warn"', "");
   for (const p of [options.meshDir, options.meshName, options.resultsDir]) if (!PATH_OK.test(p)) throw new Error(`unsafe path in the solver input: ${p}`);
   section("Header", [`Mesh DB "${options.meshDir}" "${options.meshName}"`, `Results Directory "${options.resultsDir}"`]);
-  section("Simulation", ["Max Output Level = 5", "Coordinate System = Cartesian 3D", "Simulation Type = Steady State",
+  // v0.18: a transient thermal run — implicit second-order time stepping (BDF2) over equal steps from a uniform start.
+  const transient = thermal ? study.solver.transient : undefined;
+  section("Simulation", ["Max Output Level = 5", "Coordinate System = Cartesian 3D",
+    ...(transient
+      ? ["Simulation Type = Transient", "Timestepping Method = BDF", "BDF Order = 2", `Timestep Sizes(1) = ${num(transient.duration / transient.steps)}`, `Timestep Intervals(1) = ${transient.steps}`]
+      : ["Simulation Type = Steady State"]),
     "Steady State Max Iterations = 1", "Output Intervals(1) = 1"]);
 
   // Solvers, numbered in execution order.
@@ -57,6 +62,8 @@ export function buildSif(study: SimulationStudy, geometry: SimGeometry, setup: B
       'Equation = "Static Current"', 'Procedure = "StatCurrentSolveVec" "StatCurrentSolver"', "Variable = Potential",
       "Calculate Volume Current = True", "Calculate Electric Field = True", "Calculate Joule Heating = True", "Calculate Loads = True",
       ...(current?.type === "current" ? [`Current Control = Real ${num(current.current)}`] : []),
+      // The conductivities are constant, so the current is solved once and its Joule heat drives every time step.
+      ...(transient ? ["Exec Solver = Before Simulation"] : []),
       ...linear("BiCGStab"), "Nonlinear System Max Iterations = 1", "Steady State Convergence Tolerance = 1.0e-6",
     ] });
   }
@@ -73,8 +80,9 @@ export function buildSif(study: SimulationStudy, geometry: SimGeometry, setup: B
   const scalars: string[] = [];
   if (electric) scalars.push("Potential:max", "Potential:min");
   if (thermal) scalars.push("Temperature:max", "Temperature:min");
-  solvers.push({ id: "scalars", body: ["Exec Solver = After All", 'Equation = "Save Scalars"', 'Procedure = "SaveData" "SaveScalars"', 'Filename = "scalars.dat"',
-    ...scalars.flatMap((s, i) => { const [variable, op] = s.split(":"); return [`Variable ${i + 1} = ${variable}`, `Operator ${i + 1} = ${op}`]; })] });
+  solvers.push({ id: "scalars", body: [`Exec Solver = ${transient ? "After Timestep" : "After All"}`, 'Equation = "Save Scalars"', 'Procedure = "SaveData" "SaveScalars"', 'Filename = "scalars.dat"',
+    ...scalars.flatMap((s, i) => { const [variable, op] = s.split(":"); return [`Variable ${i + 1} = ${variable}`, `Operator ${i + 1} = ${op}`]; }),
+    ...(transient ? [`Variable ${scalars.length + 1} = Time`] : [])] });
   solvers.push({ id: "output", body: ["Exec Solver = After All", 'Equation = "Result Output"', 'Procedure = "ResultOutputSolve" "ResultOutputSolver"',
     'Output File Name = "result"', 'Output Format = "vtu"', "Ascii Output = True", "Save Geometry Ids = True",
     ...(options.order === 2 ? ["Save Linear Elements = True"] : [])] });
@@ -97,7 +105,8 @@ export function buildSif(study: SimulationStudy, geometry: SimGeometry, setup: B
     section(`Material ${n}`, [`Name = ${text(s.material.name)}`,
       ...(electric && p.electricConductivity ? [`Electric Conductivity = ${num(p.electricConductivity)}`] : []),
       ...(thermal && p.thermalConductivity ? [`Heat Conductivity = ${num(p.thermalConductivity)}`] : []),
-      ...(p.density ? [`Density = ${num(p.density)}`] : [])]);
+      ...(p.density ? [`Density = ${num(p.density)}`] : []),
+      ...(transient && p.heatCapacity ? [`Heat Capacity = ${num(p.heatCapacity)}`] : [])]);
   }
 
   // Body forces: Joule heat in conductors (electro-thermal) and user heat sources.
@@ -112,7 +121,7 @@ export function buildSif(study: SimulationStudy, geometry: SimGeometry, setup: B
     section(`Body Force ${forces}`, [...(joule ? ["Joule Heat = True"] : []), ...(source ? [`Volumetric Heat Source = ${num(source)}`] : [])]);
   }
 
-  if (thermal) section("Initial Condition 1", [`Temperature = ${num(study.solver.referenceTemperature)}`]);
+  if (thermal) section("Initial Condition 1", [`Temperature = ${num(transient?.initial ?? study.solver.referenceTemperature)}`]);
 
   for (const s of setup.solids) {
     const conductor = Boolean(s.material?.properties.electricConductivity);
@@ -203,9 +212,17 @@ export function runProblems(run: ElmerRun): string[] {
 
 /** SaveScalars output: names from the .names file, values from the data file. */
 export function readScalars(names: string, values: string): Record<string, number> {
+  const rows = readScalarRows(names, values);
+  return rows[rows.length - 1] ?? {};
+}
+
+/** Every row SaveScalars wrote: one for a steady run, one per time step for a transient one (v0.18). */
+export function readScalarRows(names: string, values: string): Record<string, number>[] {
   const labels = names.split(/\r?\n/).map(l => /^\s*\d+:\s*(.+)$/.exec(l)?.[1]?.trim()).filter((l): l is string => Boolean(l));
-  const numbers = values.trim().split(/\s+/).map(Number);
-  const out: Record<string, number> = {};
-  labels.forEach((label, i) => { if (Number.isFinite(numbers[i])) out[label] = numbers[i]; });
-  return out;
+  return values.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
+    const numbers = line.split(/\s+/).map(Number);
+    const out: Record<string, number> = {};
+    labels.forEach((label, i) => { if (Number.isFinite(numbers[i])) out[label] = numbers[i]; });
+    return out;
+  });
 }

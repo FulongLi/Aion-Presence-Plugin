@@ -4,6 +4,29 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.18.0] — Unreleased
+
+Engineering: heat over time. Docs: [SIMULATION.md](docs/SIMULATION.md#over-time-v018).
+
+### Added
+- **Transient thermal and electro-thermal runs**: `simulate set_physics { duration, steps?, initial_temperature? }`
+  solves the heat equation over time from a uniform start (implicit BDF2 in Elmer; `steady: true` goes back). `run`
+  shows the hottest and coldest temperature over time as a curve, says whether the part has settled or is still
+  heating (with the rate and the heat still being stored), and never presents an unsettled end as the steady state.
+- Specific heats in the material library (typical handbook values) and `heat_capacity` on `set_material`; a material
+  that cannot store heat is refused for a transient run with what is missing. Time and specific-heat units.
+- A plot card can name its detail lines (`about`), so a field study's plot says "Show how it was solved".
+
+### Changed
+- "Transient analysis" leaves the list of what Aion refuses; time-varying loads and transient electrical effects are
+  still refused.
+
+### Verified
+- With FreeCAD 1.0.0, Gmsh 4.12.1 and Elmer 26.2.1 (`tests/v018-transient.test.ts`): a copper cube cooling in air
+  follows the lumped-capacitance law (τ = 229.5 s) within 0.07 K over 600 s, settles at the air's temperature, and the
+  steady solve returns. `npm run smoke -- --only=sim`: an electro-thermal busbar from 25 °C, the curve in the real renderer.
+- Not verified: real Codex or Claude Code sessions.
+
 ## [0.17.0] — Unreleased
 
 Engineering: a circuit's losses heat the part. Docs: [SIMULATION.md](docs/SIMULATION.md#from-a-circuit-v017).

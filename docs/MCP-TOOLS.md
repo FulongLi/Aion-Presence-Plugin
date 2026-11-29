@@ -348,3 +348,6 @@ v0.15: `cad_model` gains the action `import_part` (+14 B: one name in the action
 
 v0.16: `simulate` gains the action `sweep` (+8 B). Full: **59,088 B**; engineering 42,722 B.
 
+v0.18: transient runs are arguments of `set_physics` (no new action); `simulate`'s description says heat is solved
+"steady, transient" (+13 B). Full: **59,101 B**; engineering 42,735 B.
+

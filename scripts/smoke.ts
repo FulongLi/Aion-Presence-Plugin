@@ -2130,6 +2130,17 @@ async function sim() {
     const plotted = await page.evaluate(() => document.querySelectorAll(".plot-card svg, .card svg path, svg polyline").length);
     check(hub.snapshot().presentation?.kind === "artifact" && plotted > 0, `the sweep is on screen as a plot (${plotted} drawn elements)`);
     await page.screenshot({ path: join(OUT, "v016-sweep.png") });
+    // v0.18: the same busbar switched on from 25 °C — a transient electro-thermal run, shown as temperature over time.
+    await simulate("set_physics", { duration: "10 min", steps: 40, initial_temperature: "25 °C" });
+    const heating = await simulate("run", { wait_s: 50 });
+    const transient = (heating.structuredContent?.simulation?.thermal as { max_K: number; transient?: { settled: boolean; history: { time_s: number[]; max_K: number[] } } } | undefined);
+    const curve = transient?.transient?.history.max_K ?? [];
+    check(!heating.isError && curve.length === 41 && curve[40] > curve[0] + 5 && Math.max(...curve) - curve[40] < 0.2,
+      `a transient run heats up from 25 °C (to ${(curve[40] - 273.15).toFixed(1)} °C after 10 min${transient?.transient?.settled ? ", settled" : ", still rising"})${heating.isError ? `: ${heating.content[0].text}` : ""}`);
+    await pause(1_500);
+    check(hub.snapshot().presentation?.kind === "artifact", "the transient run is on screen as its temperature curve");
+    await page.screenshot({ path: join(OUT, "v018-transient.png") });
+    await simulate("set_physics", { steady: true });
     // A new service (as a new MCP server would be) shows the stored result without solving.
     const fresh = new SimulationService({ root: join(home, "sim"), cad: null });
     const aion2 = await connectAion({ home, sim: fresh });

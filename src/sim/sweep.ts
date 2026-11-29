@@ -121,6 +121,6 @@ export function sweepPlot(state: SweepState, study: { name: string; analysis: st
     title: `${study.name}: ${state.parameter} sweep`.slice(0, 80),
     x: { label: `${state.component} ${state.parameter}`.slice(0, 24), unit: state.unit.slice(0, 8), log: false },
     panels, notes, rows: sweepRows(state),
-    circuit: [`${study.analysis} study, each value solved by Elmer on a new mesh of the changed model`],
+    circuit: [`${study.analysis} study, each value solved by Elmer on a new mesh of the changed model`], about: "how it was solved",
   };
 }

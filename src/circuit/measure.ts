@@ -137,7 +137,13 @@ export const PLOT_MIME = "application/vnd.aion.plot+json";
 export const PLOT_LIMITS = { panels: 4, traces: 4, points: 1200, bytes: 600_000 } as const;
 export interface PlotTrace { name: string; x: number[]; y: number[] }
 export interface PlotPanel { label: string; unit: string; traces: PlotTrace[] }
-export interface PlotSpec { title: string; x: { label: string; unit: string; log: boolean }; panels: PlotPanel[]; notes: string[]; rows: [string, string][]; circuit: string[] }
+export interface PlotSpec {
+  title: string; x: { label: string; unit: string; log: boolean }; panels: PlotPanel[]; notes: string[]; rows: [string, string][];
+  /** What the plot was computed from, a line each (the circuit's components; for a field study, how it was solved). */
+  circuit: string[];
+  /** v0.18: what those lines are, for the card's "Show …" (default "the circuit"). */
+  about?: string;
+}
 
 const sig = (value: number) => Number(value.toPrecision(6));
 
@@ -194,5 +200,6 @@ export function checkPlot(value: unknown): PlotSpec | null {
   const lines = (v: unknown, max: number, each: number) => Array.isArray(v) && v.length <= max && v.every(line => text(line, each));
   if (!lines(value.notes, 8, 240) || !lines(value.circuit, 200, 200)) return null;
   if (!Array.isArray(value.rows) || value.rows.length > 16 || !value.rows.every(row => Array.isArray(row) && row.length === 2 && text(row[0], 40) && text(row[1], 400))) return null;
+  if (value.about !== undefined && !(text(value.about, 30) && /^[\p{L}\p{N} ]+$/u.test(value.about as string))) return null;
   return value as unknown as PlotSpec;
 }

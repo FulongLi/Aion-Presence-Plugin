@@ -44,7 +44,7 @@ export const TOOL_DESCRIPTIONS = {
     + "Use before answering about it; never guess what it does not report.",
   cad_model: "Parametric CAD in the user's FreeCAD, shown in Aion's CAD viewer: .FCStd documents, primitives, holes, sketches, pads, pockets, "
     + "booleans, fillets, parameters, undo, save. args: the skill's FreeCAD reference.",
-  simulate: "Real FEM on the FreeCAD model (Gmsh mesh, Elmer solve): DC current conduction, steady heat, electro-thermal; fields in "
+  simulate: "Real FEM on the FreeCAD model (Gmsh mesh, Elmer solve): DC current conduction, heat (steady, transient), electro-thermal; fields in "
     + "Aion's simulation card. action circuit: a circuit in ngspice (operating point, DC sweep, AC, transient), plotted. args: the skill's "
     + "simulation and circuit references.",
   show_image: `Form a picture of almost anything with Aion's particle body (a person, object, animal, building, place, artwork, logo, map or `
