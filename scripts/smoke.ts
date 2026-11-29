@@ -2366,6 +2366,31 @@ async function models(renderer: "auto" | "canvas") {
     const another = await aion.call("show_model", { model: "another one" });
     check(!another.isError && /Lumen/.test(String((another.content as { text: string }[])[0].text)), "\"another one\": the next installed character");
     await film(2_600);
+    // v0.20: the Fox's clips follow Aion's states — swapped in place on the same particles, never formed again.
+    await aion.call("set_presence_state", { state: "idle" });
+    const auto = await aion.call("show_model", { model: "fox", animation: "auto" }) as { isError?: boolean; content: { text: string }[] };
+    check(!auto.isError && /idle: Survey, thinking: Walk, working: Run/.test(auto.content[0].text), "the Fox is shown with a clip for idle, thinking and working");
+    await until(page, s => s.phase === "holding", 12_000);
+    await pause(1_200);
+    type Clip = { clip: string; frames: number; phase: string; seconds: number };
+    const clip = () => view<Clip>("(() => { const t = v.visual.target && v.visual.target.visual; return { clip: v.stateClip, frames: t && t.particles ? t.particles.frames.length : 0, phase: v.visual.phase, seconds: t && t.particles ? t.particles.frames.length / t.particles.fps : 0 }; })()");
+    const idle = await clip();
+    await shot("6-state-idle");
+    await aion.call("set_presence_state", { state: "testing", label: "Running the tests" });
+    await pause(1_800);
+    const working = await clip();
+    await shot("7-state-working");
+    check(working.clip !== idle.clip && working.phase === "holding" && Math.abs(working.seconds - idle.seconds) > 0.5,
+      `working: another clip on the same body, in place (${idle.seconds.toFixed(2)} s Survey → ${working.seconds.toFixed(2)} s Run; phase ${working.phase})`);
+    await aion.call("set_presence_state", { state: "thinking" });
+    await pause(1_500);
+    const thinking = await clip();
+    check(thinking.clip !== working.clip && thinking.clip !== idle.clip && thinking.phase === "holding", `thinking: the Walk clip (${thinking.seconds.toFixed(2)} s)`);
+    await aion.call("set_presence_state", { state: "responding" });
+    await pause(1_500);
+    const responding = await clip();
+    check(responding.clip === idle.clip && responding.phase === "holding", "a state without a clip (responding) plays the idle clip");
+    await aion.call("set_presence_state", { state: "idle" });
     await aion.call("clear_presentation", {});
     await film(2_400);
     check((await until(page, s => s.phase === "sphere", 6_000)).phase === "sphere", "back to the sphere");
