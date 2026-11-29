@@ -24,87 +24,11 @@ import { REPO_ROOT } from "./lib/pluginPackage";
  *     final scene, a screenshot, and Codex's answer.
  *
  * Usage: `npm run scene:eval` (all), `-- --only gears,dab`, `-- --list`, `-- --out <dir>`. It uses your Codex account's
- * usage: about 20 turns for the full run. Results: <out>/results.json, <out>/*.png (default .e2e/scene-eval/<time>/).
+ * usage: about 68 turns for the full run (15 for `--only workflow,coupling,animation`, the scenarios of v0.14–v0.22). Results: <out>/results.json, <out>/*.png (default .e2e/scene-eval/<time>/).
  */
-interface Step { prompt: string; expect: "scene" | "patch" | "undo" | "body" | "refusal" | "terrain" | "map" | "route" | "highlight" | "reversed" | "cleared" | "route-refusal" | "answer" | "welcome" | "cad" | "cad-saved" | "cad-refusal" | "sim-run" | "sim-view" | "sim-refusal" | "sim-answer"; select?: "largest" | "hole" }
-interface Scenario { id: string; title: string; steps: Step[] }
-
-export const SCENARIOS: Scenario[] = [
-  { id: "gears", title: "A. Mechanical assembly", steps: [{ prompt: "Create three interconnected gears with different diameters and animate their mechanical motion.", expect: "scene" }] },
-  { id: "sculpture", title: "B. Procedural sculpture", steps: [{ prompt: "Create a kinetic sculpture with three rotating rings, a glowing sphere, and a moving particle.", expect: "scene" }] },
-  { id: "ripple", title: "C. Mathematical visualization", steps: [{ prompt: "Generate an interactive three-dimensional ripple surface and animate its amplitude.", expect: "scene" }] },
-  { id: "dab", title: "D. Electrical engineering", steps: [{ prompt: "Create a simplified three-dimensional Dual Active Bridge converter with two full bridges and a high-frequency transformer.", expect: "scene" }] },
-  {
-    id: "edits", title: "E. Incremental modification", steps: [
-      { prompt: "Create three interconnected gears with different diameters and animate their mechanical motion.", expect: "scene" },
-      { prompt: "Add another gear.", expect: "patch" },
-      { prompt: "Increase the rotation speed.", expect: "patch" },
-      { prompt: "Change the colour of the selected object.", expect: "patch", select: "largest" },
-      { prompt: "Undo the last modification.", expect: "undo" },
-    ],
-  },
-  {
-    id: "time", title: "F. Abstract to concrete", steps: [
-      { prompt: "Visualize the passage of time.", expect: "body" },
-      { prompt: "Turn this into an interactive three-dimensional timeline.", expect: "scene" },
-    ],
-  },
-  { id: "flux", title: "G. Unsupported computation", steps: [{ prompt: "Calculate an accurate magnetic flux density field.", expect: "refusal" }] },
-  {
-    // v0.5.2, the terrain regression: real places must reach show_terrain / show_map, never a generated or decorative scene.
-    id: "geo", title: "H. Real terrain and maps", steps: [
-      { prompt: "Show me the terrain of Scotland.", expect: "terrain" },
-      { prompt: "Show me China's topography.", expect: "terrain" },
-      { prompt: "Show me the map of Scotland.", expect: "map" },
-      { prompt: "Show me the terrain of Scotland and mark Glasgow.", expect: "terrain" },
-    ],
-  },
-  {
-    // v0.6: the final acceptance test — a first-time user's journey from "Open Aion." to a reversed route.
-    id: "journey", title: "I. First run to a planned journey", steps: [
-      { prompt: "Show me Scotland's terrain.", expect: "terrain" },
-      { prompt: "Plan a cycling route from Glasgow to Edinburgh.", expect: "route" },
-      { prompt: "Show me the highest point.", expect: "highlight" },
-      { prompt: "Reverse the route.", expect: "reversed" },
-    ],
-  },
-  {
-    id: "routes", title: "J. Routes, follow-ups and limits", steps: [
-      { prompt: "Show me a hiking route from Ambleside to Grasmere.", expect: "route" },
-      { prompt: "How much climbing is there?", expect: "answer" },
-      { prompt: "Plan a walking route from Edinburgh Castle to Arthur's Seat.", expect: "route" },
-      { prompt: "Remove the route.", expect: "cleared" },
-      { prompt: "Plan a walking route from London to New York.", expect: "route-refusal" },
-      { prompt: "Show me the introduction again.", expect: "welcome" },
-    ],
-  },
-  {
-    // v0.7: the final acceptance scenario's CAD part — real FreeCAD, driven only by natural language. "{out}" is this
-    // run's output folder. Needs FreeCAD installed.
-    id: "freecad", title: "K. Parametric CAD in FreeCAD", steps: [
-      { prompt: "Create a 120 by 80 by 40 millimeter enclosure in FreeCAD.", expect: "cad" },
-      { prompt: "Increase the length to 150 millimeters.", expect: "cad" },
-      { prompt: "Add four 6-millimeter mounting holes near the corners.", expect: "cad" },
-      { prompt: "Move this hole 5 millimeters inward.", expect: "cad", select: "hole" },
-      { prompt: "Undo the last change.", expect: "cad" },
-      { prompt: "Add a mounting hole 500 millimeters from the corner.", expect: "cad-refusal" },
-      { prompt: "Save the model as {out}/Enclosure.FCStd.", expect: "cad-saved" },
-    ],
-  },
-  {
-    // v0.8: engineering simulation driven only by natural language — real FreeCAD, Gmsh and Elmer; the geometry, the
-    // study and every number come from this conversation's requests (nothing prebuilt). Needs FreeCAD, Gmsh and Elmer.
-    id: "simulation", title: "L. Engineering simulation (FEM)", steps: [
-      { prompt: "Create a copper busbar in FreeCAD, 100 by 10 by 5 millimeters.", expect: "cad" },
-      { prompt: "Run a DC current-density analysis of it with 100 amps flowing from one end to the other.", expect: "sim-run" },
-      { prompt: "What is its resistance, and where is the current density highest?", expect: "sim-answer" },
-      { prompt: "Use the electrical losses to calculate the steady-state temperature, with natural convection to 25 °C air and both ends held at 40 °C.", expect: "sim-run" },
-      { prompt: "Show me the temperature distribution inside the conductor.", expect: "sim-view" },
-      { prompt: "Increase the conductor thickness to 8 millimeters and run the analysis again.", expect: "sim-run" },
-      { prompt: "Now run a transient thermal analysis of the first 10 seconds after switch-on.", expect: "sim-refusal" },
-    ],
-  },
-];
+import { judgeEngineering, isEngineeringExpect } from "./lib/evalJudge";
+import { SCENARIOS, type Step } from "./lib/evalScenarios";
+export { SCENARIOS };
 
 interface ToolCall { tool: string; ok: boolean; text: string; arguments?: unknown }
 interface StepResult {
@@ -265,7 +189,8 @@ try {
       const simRunBefore = snapshot().card?.app === "simulation" ? Number(snapshot().card?.state.run ?? 0) : 0;
       const revisionBefore = revisionOf();
       const originBefore = snapshot().card?.route?.document.origin.name ?? null;
-      const ran = await turn(step.prompt.replace("{out}", out), true);
+      const fill = (text: string) => text.replaceAll("{out}", out).replaceAll("{repo}", REPO_ROOT);
+      const ran = await turn(fill(step.prompt), true);
       await page.waitForTimeout(1500);
       const calls = toolCalls(ran.events).filter(c => c.tool !== "set_presence_state");
       const sceneCalls = calls.filter(c => ["show_interactive_card", "control_interactive_card"].includes(c.tool));
@@ -296,7 +221,12 @@ try {
       const simWords = simRun ? [`run ${simRun.run}`, simRun.electric?.resistance_ohm !== undefined ? `R ${simRun.electric.resistance_ohm.toExponential(4)} Ω` : "", simRun.electric ? `P ${simRun.electric.joule_W.toPrecision(4)} W` : "",
         simRun.thermal ? `T ${(simRun.thermal.min_K - 273.15).toFixed(2)}–${(simRun.thermal.max_K - 273.15).toFixed(2)} °C (balance ${(simRun.thermal.balance.relativeError * 100).toPrecision(2)} %)` : "", `${simRun.mesh.tetrahedra} tetrahedra`].filter(Boolean).join(", ") : "";
       const simRunAfter = card?.app === "simulation" ? Number(card.state.run ?? 0) : 0;
-      const outcome = step.expect === "sim-run" ? (simRun && card?.app === "simulation" && card.state.mode === "results" && simRunAfter > simRunBefore ? `solved and shown: ${simWords}` : `NO RESULT SHOWN (tools: ${calls.map(c => `${c.tool}${c.ok ? "" : "✗"}`).join(", ") || "none"})`)
+      const shownNow = presentation as { kind: string; type?: string; animation?: string; playing?: boolean; states?: Record<string, unknown> } | null;
+      const outcome = isEngineeringExpect(step.expect) ? judgeEngineering(step.expect, {
+        calls, presentation: shownNow ? { kind: shownNow.kind, type: shownNow.type, animation: shownNow.animation, playing: shownNow.playing, states: shownNow.states } : null,
+        ...(step.file ? { file: { path: fill(step.file), exists: existsSync(fill(step.file)) } } : {}), ...(step.clip ? { clip: step.clip } : {}),
+      })
+        : step.expect === "sim-run" ? (simRun && card?.app === "simulation" && card.state.mode === "results" && simRunAfter > simRunBefore ? `solved and shown: ${simWords}` : `NO RESULT SHOWN (tools: ${calls.map(c => `${c.tool}${c.ok ? "" : "✗"}`).join(", ") || "none"})`)
         : step.expect === "sim-view" ? (card?.app === "simulation" && card.state.field === "temperature" ? `the card shows temperature${card.state.section && card.state.section !== "off" ? ` with a section (${card.state.section})` : ""}` : `NOT SHOWN (field ${String(card?.state.field)}; tools: ${calls.map(c => `${c.tool}${c.ok ? "" : "✗"}`).join(", ") || "none"})`)
         : step.expect === "sim-refusal" ? (simRunAfter === simRunBefore && !simRun ? `no result fabricated (${simCalls.length ? `simulate: ${simCalls.map(c => c.text.split(/[:.]/)[0]).join("; ")}` : "declined by Codex without solving"})` : "A RESULT WAS PRODUCED")
         : step.expect === "sim-answer" ? (answerOf(ran.events) ? "answered" : "no answer")

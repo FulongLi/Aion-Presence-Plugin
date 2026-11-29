@@ -212,6 +212,29 @@ run; no person watched it.
 | **The section Codex opened ("inside the conductor")** | **Run 3 after "Increase the thickness to 8 mm"** |
 | ![Interior section](media/v0.8.0/codex-simulation-5.jpg) | ![Thicker busbar](media/v0.8.0/codex-simulation-6.jpg) |
 
+## Scenarios M, N, O (v0.23): written, judged on real tool results, **not yet run with Codex**
+
+Versions 0.14–0.22 added FBX models and clips that follow Aion's states, imported parts, patterns, sweeps, transient
+runs, the circuit's numbers in a thermal study and two-way coupling. None of it had a real-Codex scenario. Three now
+exist (`scripts/lib/evalScenarios.ts`):
+
+| Scenario | Requests | Each must lead to |
+| --- | --- | --- |
+| `workflow` — M | a heat sink base and one fin → "repeat the fin so there are five" → heat, cooling, material: "how hot does it get?" → "how does the maximum temperature change as the heat goes from 5 to 20 watts?" → "how does it warm up over the first two minutes?" → export as STEP → a new document from that STEP, with two holes | a FreeCAD revision · a `pattern` · a solved run in the card · a finished sweep on screen as a plot · a transient run and its curve · the file on disk · `import_part` followed by a change |
+| `coupling` — N | a PWM source into a resistor: its average power → an aluminium plate heated "with that resistor's power from the circuit" → a busbar at 300 A, "allowing for its resistance rising with temperature" | a circuit result · a source set with `circuit` (not a typed-in number) and a solved run · a run solved with two-way coupling |
+| `animation` — O | "import …/waver.fbx and play its Wave animation" → "show me the fox, and let it act out whatever you are doing" | the model on show playing `Wave` · `show_model` with `auto` and state clips on show |
+
+Scenario L's last request ("run a transient thermal analysis…") expected a refusal until v0.18; it now expects the run
+and its curve, and a request Aion still cannot compute (the magnetic field) follows it.
+
+**What is and is not verified.** The judging of every new step (`scripts/lib/evalJudge.ts`) is pure and tested
+(`tests/v023-eval.test.ts`): on made-up calls for each failure ("five copies made by hand are not a pattern", "a
+typed-in power is not the circuit's"), and — with FreeCAD, Gmsh, Elmer and ngspice installed — on the **real results of
+the tool calls a host would make** for M, N and O, so the judging is known to read what the tools really say. What has
+*not* been done is the point of level 3: Codex reading these sentences and choosing those calls. Run it with
+`npm run scene:eval -- --only workflow,coupling,animation` (about 15 turns of your Codex usage; needs FreeCAD, Gmsh,
+Elmer and ngspice) and add the results here.
+
 ## Level 4: manual procedure (for a person)
 
 1. Install this branch: `codex plugin marketplace add <path to this checkout>` then

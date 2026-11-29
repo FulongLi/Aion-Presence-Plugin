@@ -4,6 +4,28 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.23.0] — Unreleased
+
+Real-host verification made ready. Docs: [SCENE-GENERATION-TESTS.md](docs/SCENE-GENERATION-TESTS.md).
+
+### Added
+- **Three real-Codex scenarios for v0.14–v0.22** in `npm run scene:eval`: `workflow` (a patterned heat sink, solved,
+  swept, run in time, exported and imported again), `coupling` (a circuit's power into a plate; a busbar solved two-way)
+  and `animation` (an FBX's clip; the Fox following Aion's states). Each step is judged from the tool calls, what is on
+  show and what is on disk — never from Codex's words.
+
+### Changed
+- Scenario L no longer expects a transient analysis to be refused (it is solved since v0.18); it asks for the magnetic
+  field instead, which is.
+- `cad_model export` makes the folder it is asked to write into, as `save` does (FreeCAD's own "Writing of STEP failed"
+  for a missing folder said nothing useful).
+
+### Verified
+- The judging of the new steps, on made-up failures and on the real results of the tool calls for all three scenarios
+  with FreeCAD 1.0.0, Gmsh 4.12.1, Elmer 26.2.1 and ngspice 42 (`tests/v023-eval.test.ts`).
+- **Not run**: the scenarios themselves with Codex — that needs the owner's Codex account
+  (`npm run scene:eval -- --only workflow,coupling,animation`).
+
 ## [0.22.0] — Unreleased
 
 Engineering: sweeps of operating conditions. Docs: [SIMULATION.md](docs/SIMULATION.md#sweeps-v016).
