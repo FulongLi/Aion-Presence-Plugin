@@ -508,6 +508,17 @@ def parameters(obj):
         out["Edges"] = (obj.AionEdges, "")
     if obj.TypeId == "Part::Extrusion":
         out["Length"] = (q(obj.LengthFwd), "mm")
+    if r == "pattern":
+        if obj.ArrayType == "polar":
+            out["Count"] = (int(obj.NumberPolar), "")
+            out["Angle"] = (q(obj.Angle), "deg")
+        else:
+            out["Count"] = (int(obj.NumberX), "")
+            step = obj.IntervalX
+            out["Step X"], out["Step Y"], out["Step Z"] = (step.x, "mm"), (step.y, "mm"), (step.z, "mm")
+    if r == "mirror" and hasattr(obj, "AionPlane"):
+        out["Plane"] = (obj.AionPlane, "")
+        out["Offset"] = (q(obj.AionOffset), "mm")
     if obj.TypeId == "Sketcher::SketchObject":
         for c in obj.Constraints:
             if c.Name:
@@ -556,6 +567,34 @@ def set_param(doc, obj, name, value):
             fail("invalid-parameter", "%s must be greater than 0." % name, parameter=name)
         obj.AionSize = mm(value)
         apply_selector(obj)
+        return
+    if r == "pattern":
+        polar = obj.ArrayType == "polar"
+        if key == "count":
+            if value != int(value) or not 2 <= value <= PATTERN_MAX:
+                fail("invalid-parameter", "Count is a whole number from 2 to %d." % PATTERN_MAX, parameter=name)
+            setattr(obj, "NumberPolar" if polar else "NumberX", int(value))
+        elif polar and key == "angle":
+            if not 0 < abs(value) <= 360:
+                fail("invalid-parameter", "Angle is between 0 and 360 degrees.", parameter=name)
+            obj.Angle = value
+        elif not polar and key in ("step x", "step y", "step z", "spacing"):
+            step = App.Vector(obj.IntervalX)
+            if key == "spacing":
+                if value <= 0 or step.Length < 1e-9:
+                    fail("invalid-parameter", "Spacing must be greater than 0.", parameter=name)
+                step = step.normalize() * value
+            else:
+                setattr(step, key[-1], value)
+            if step.Length < 1e-6:
+                fail("invalid-parameter", "The step between copies must not be zero.", parameter=name)
+            obj.IntervalX = step
+        else:
+            fail("invalid-parameter", "A %s pattern has Count%s." % ("circular" if polar else "linear", " and Angle" if polar else ", Spacing, Step X, Step Y and Step Z"), parameter=name)
+        return
+    if r == "mirror" and key == "offset" and hasattr(obj, "AionPlane"):
+        obj.AionOffset = mm(value)
+        place_mirror(obj)
         return
     if obj.TypeId == "Part::Extrusion" and key in ("length", "depth"):
         if value <= 0:
@@ -732,8 +771,38 @@ def op_add_holes(args):
             if not isinstance(p, (list, tuple)) or len(p) != 2 or not all(isinstance(c, (int, float)) and not isinstance(c, bool) and math.isfinite(c) for c in p):
                 fail("invalid-parameter", "positions are [u, v] pairs in millimetres from the face's minimum corner.", parameter="positions")
             spots.append(("min", "min", float(p[0]), float(p[1])))
+    elif isinstance(args.get("bolt_circle"), dict) or isinstance(args.get("grid"), dict):
+        # v0.19: holes on a circle or in a grid, laid out on the face (u, v from its minimum corner; centred on it by default).
+        au, av = FACES[face][0], FACES[face][1]
+        bb = target.Shape.BoundBox
+        size = {"x": bb.XLength, "y": bb.YLength, "z": bb.ZLength}
+        pair = lambda value, key: (float(value[0]), float(value[1])) if isinstance(value, (list, tuple)) and len(value) == 2 and all(isinstance(c, (int, float)) and not isinstance(c, bool) and math.isfinite(c) for c in value) else fail("invalid-parameter", "%s is a [u, v] pair in millimetres on the face." % key, parameter=key)
+        if isinstance(args.get("bolt_circle"), dict):
+            circle = args["bolt_circle"]
+            across = num(circle, "diameter", positive=True)
+            count = circle.get("count")
+            if not isinstance(count, int) or isinstance(count, bool) or not 2 <= count <= 32:
+                fail("invalid-parameter", "bolt_circle.count is a whole number from 2 to 32.", parameter="bolt_circle.count")
+            cu, cv = pair(circle["center"], "bolt_circle.center") if "center" in circle else (size[au] / 2, size[av] / 2)
+            start = math.radians(num(circle, "start_angle", 0))
+            for k in range(count):
+                a = start + 2 * math.pi * k / count
+                spots.append(("min", "min", cu + across / 2 * math.cos(a), cv + across / 2 * math.sin(a)))
+        else:
+            grid = args["grid"]
+            rows, columns = grid.get("rows", 1), grid.get("columns", 1)
+            if not all(isinstance(n, int) and not isinstance(n, bool) and 1 <= n <= 16 for n in (rows, columns)) or not 2 <= rows * columns <= 32:
+                fail("invalid-parameter", "grid.rows and grid.columns are whole numbers (2 to 32 holes in all).", parameter="grid")
+            spacing = grid.get("spacing")
+            du, dv = pair(spacing, "grid.spacing") if isinstance(spacing, (list, tuple)) else (num(grid, "spacing", positive=True),) * 2
+            if (columns > 1 and du <= 0) or (rows > 1 and dv <= 0):
+                fail("invalid-parameter", "grid.spacing must be greater than 0.", parameter="grid.spacing")
+            u0, v0 = pair(grid["at"], "grid.at") if "at" in grid else ((size[au] - du * (columns - 1)) / 2, (size[av] - dv * (rows - 1)) / 2)
+            for r in range(rows):
+                for c in range(columns):
+                    spots.append(("min", "min", u0 + du * c, v0 + dv * r))
     else:
-        fail("invalid-parameter", "Give corners (an inset in mm from the edges) or positions ([[u, v], …] in mm on the face).", parameter="positions")
+        fail("invalid-parameter", "Give corners (an inset in mm from the edges), positions ([[u, v], …] in mm on the face), bolt_circle or grid.", parameter="positions")
 
     def change():
         result, tools = drilled_result(doc, target)
@@ -1104,7 +1173,11 @@ def op_delete(args):
         consumers = [o.Label for o in obj.InList if hasattr(o, "Shape")]
         if consumers:
             fail("invalid-parameter", "%s is used by %s; delete that first." % (obj.Label, ", ".join(consumers)), parameter="component")
+        # v0.19: a body joined with its mirror image goes back to the body alone (the image goes with it).
+        images = [o for o in obj.Shapes if role(o) == "mirror"] if r == "symmetric" else []
         doc.fc.removeObject(obj.Name)
+        for image in images:
+            doc.fc.removeObject(image.Name)
         return {"removed": removed}
 
     return mutate(doc, args, "Delete %s" % obj.Label, change)
@@ -1245,6 +1318,100 @@ def op_save(args):
         doc.meta["saved_mtime"] = os.path.getmtime(path)
         record(doc, snapshot=False)
     return {"saved": path, "bytes": os.path.getsize(path)}
+
+
+PATTERN_MAX = 64
+MIRROR_PLANES = {"XY": App.Vector(0, 0, 1), "XZ": App.Vector(0, 1, 0), "YZ": App.Vector(1, 0, 0)}
+
+
+def whole_body(doc, args, key="component"):
+    """The visible solid a component belongs to (a pattern or a mirror image is of a whole body, with its features)."""
+    obj = surface_of(doc, find(doc, args.get(key)))
+    if obj not in top_objects(doc) or not hasattr(obj, "Shape") or not obj.Shape.Solids:
+        fail("invalid-parameter", "%s is not a visible solid of the model (inspect for its id)." % obj.Label, parameter=key)
+    return obj
+
+
+def op_pattern(args):
+    """v0.19: copies of a body in a row or around an axis — FreeCAD's own array object, so the copies follow the body."""
+    doc = get_doc(args)
+    source = whole_body(doc, args)
+    count = args.get("count")
+    if not isinstance(count, int) or isinstance(count, bool) or not 2 <= count <= PATTERN_MAX:
+        fail("invalid-parameter", "count is a whole number from 2 to %d (the body itself is the first)." % PATTERN_MAX, parameter="count")
+    linear = "step" in args
+    if linear == ("axis" in args or "angle" in args or "center" in args):
+        fail("invalid-parameter", "Give step [dx, dy, dz] for a row, or axis (and angle, center) for copies around an axis.", parameter="step")
+    if linear:
+        step = vec(args["step"], "step")
+        if step.Length < 1e-6:
+            fail("invalid-parameter", "step must not be zero.", parameter="step")
+    else:
+        axis = vec(args.get("axis", [0, 0, 1]), "axis")
+        if axis.Length < 1e-9:
+            fail("invalid-parameter", "axis must not be zero.", parameter="axis")
+        center = vec(args.get("center", [0, 0, 0]), "center")
+        angle = num(args, "angle", 360)
+        if not 0 < abs(angle) <= 360:
+            fail("invalid-parameter", "angle is between 0 and 360 degrees (360: evenly all the way round).", parameter="angle")
+    label = clean_label(args.get("name"), "%s pattern" % source.Label)
+
+    def change():
+        import Draft  # noqa: PLC0415 — FreeCAD's Draft workbench (part of every FreeCAD), loaded when first needed
+        App.setActiveDocument(doc.fc.Name)
+        if linear:
+            array = Draft.make_ortho_array(source, step, App.Vector(0, 1, 0), App.Vector(0, 0, 1), count, 1, 1, use_link=False)
+        else:
+            array = Draft.make_polar_array(source, count, angle, center, use_link=False)
+            array.Axis = axis
+        if array is None:
+            fail("regeneration-failed", "FreeCAD could not make the pattern.")
+        array.Label = label
+        array.Fuse = args.get("fuse") is True
+        tag(array, "pattern", AionColor=("App::PropertyString", getattr(source, "AionColor", "#9aa4ae")))
+        return {"created": array.Name, "copies": count}
+
+    outcome = mutate(doc, args, "Pattern %s × %d" % (source.Label, count), change)
+    made = doc.fc.getObject(outcome["created"])
+    return {**outcome, "solids": len(made.Shape.Solids)}
+
+
+def place_mirror(obj):
+    normal = MIRROR_PLANES[obj.AionPlane]
+    obj.Base, obj.Normal = normal * q(obj.AionOffset), normal
+
+
+def op_mirror(args):
+    """v0.19: the mirror image of a body in a plane parallel to XY, XZ or YZ — alone, or joined with the body."""
+    doc = get_doc(args)
+    source = whole_body(doc, args)
+    plane = args.get("plane")
+    if plane not in MIRROR_PLANES:
+        fail("invalid-parameter", "plane must be XY, XZ or YZ (offset moves it along its normal).", parameter="plane")
+    offset = num(args, "offset", 0)
+    keep = args.get("keep", True) is not False
+    label = clean_label(args.get("name"), "%s mirrored" % source.Label if not keep else "%s (symmetric)" % source.Label)
+
+    def change():
+        image = doc.fc.addObject("Part::Mirroring", unique_name(doc, "Mirror"))
+        image.Source = source
+        tag(image, "mirror", AionColor=("App::PropertyString", getattr(source, "AionColor", "#9aa4ae")),
+            AionPlane=("App::PropertyString", plane), AionOffset=("App::PropertyDistance", mm(offset)))
+        place_mirror(image)
+        if not keep:
+            image.Label = label
+            return {"created": image.Name}
+        image.Label = "%s image" % source.Label
+        # The body and its image as one component: one solid where they touch, two where they do not.
+        both = doc.fc.addObject("Part::MultiFuse", unique_name(doc, "Symmetric"))
+        both.Shapes = [source, image]
+        both.Label = label
+        tag(both, "symmetric", AionColor=("App::PropertyString", getattr(source, "AionColor", "#9aa4ae")))
+        return {"created": both.Name, "image": image.Name}
+
+    outcome = mutate(doc, args, "Mirror %s in %s" % (source.Label, plane), change)
+    made = doc.fc.getObject(outcome["created"])
+    return {**outcome, "solids": len(made.Shape.Solids)}
 
 
 IMPORT_FORMATS = {".step": "STEP", ".stp": "STEP", ".iges": "IGES", ".igs": "IGES", ".brep": "BREP", ".brp": "BREP"}
@@ -1730,10 +1897,10 @@ OPS = {
     "boolean": op_boolean, "fillet": lambda a: op_edge_feature(a, "fillet"), "chamfer": lambda a: op_edge_feature(a, "chamfer"),
     "set_parameter": op_set_parameter, "transform": op_transform, "set_visibility": op_set_visibility, "set_appearance": op_set_appearance,
     "delete": op_delete, "undo": lambda a: op_undo(a), "redo": lambda a: op_undo(a, True),
-    "save": op_save, "export": op_export, "import_part": op_import_part, "handoff": op_handoff, "close": op_close, "sim_geometry": op_sim_geometry,
+    "save": op_save, "export": op_export, "import_part": op_import_part, "pattern": op_pattern, "mirror": op_mirror, "handoff": op_handoff, "close": op_close, "sim_geometry": op_sim_geometry,
 }
 # What changes the geometry (the response carries a new preview).
-GEOMETRY = {"create_document", "open_document", "reload", "import_part", "add_primitive", "add_holes", "add_sketch", "pad", "pocket", "set_constraint", "boolean", "fillet",
+GEOMETRY = {"create_document", "open_document", "reload", "import_part", "pattern", "mirror", "add_primitive", "add_holes", "add_sketch", "pad", "pocket", "set_constraint", "boolean", "fillet",
             "chamfer", "set_parameter", "transform", "set_visibility", "set_appearance", "delete", "undo", "redo"}
 
 

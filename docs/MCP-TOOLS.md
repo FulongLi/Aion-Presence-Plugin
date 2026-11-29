@@ -351,3 +351,6 @@ v0.16: `simulate` gains the action `sweep` (+8 B). Full: **59,088 B**; engineeri
 v0.18: transient runs are arguments of `set_physics` (no new action); `simulate`'s description says heat is solved
 "steady, transient" (+13 B). Full: **59,101 B**; engineering 42,735 B.
 
+v0.19: `cad_model` gains the actions `pattern` and `mirror` (+19 B); hole patterns are arguments of `add_holes`.
+Full: **59,120 B**; engineering 42,754 B.
+

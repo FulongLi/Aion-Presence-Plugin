@@ -4,6 +4,26 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.19.0] — Unreleased
+
+Engineering: patterns and mirrors in CAD. Docs: [FREECAD.md](docs/FREECAD.md#what-can-be-modelled).
+
+### Added
+- **Hole patterns**: `add_holes` takes `bolt_circle` (diameter, count, centre, start angle) or `grid` (rows, columns,
+  spacing) besides corners and positions. Each hole stays an ordinary hole.
+- **`cad_model { action: "pattern" }`**: a body repeated in a row or around an axis, as FreeCAD's own array object —
+  the copies follow the body, and the pattern has `Count`, `Spacing` / `Step` or `Angle` as parameters.
+- **`cad_model { action: "mirror" }`**: the image of a body in a principal plane, joined with it into one symmetric
+  part or alone; the image follows the body.
+- Deleting a pattern or a symmetric part gives its body back.
+
+### Verified
+- With FreeCAD 1.0.0 (`tests/v019-patterns.test.ts`): volumes and positions of bolt-circle and grid holes; a row and a
+  ring following their source; parameters, undo, delete; the file reopened by another FreeCAD process. With Gmsh and
+  Elmer: a finned heat sink solved as one conformal model (83.9 °C against 252.6 °C for the bare base). In the real
+  renderer: `npm run smoke -- --only=cad`.
+- Not verified: real Codex or Claude Code sessions.
+
 ## [0.18.0] — Unreleased
 
 Engineering: heat over time. Docs: [SIMULATION.md](docs/SIMULATION.md#over-time-v018).
