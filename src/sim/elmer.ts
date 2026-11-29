@@ -1,5 +1,6 @@
 import type { SimGeometry } from "./geometry";
 import type { BoundSetup } from "./setup";
+import { conductivityAt } from "./materials";
 import { needsPhysics, type SimulationStudy } from "./study";
 
 /**
@@ -22,6 +23,20 @@ import { needsPhysics, type SimulationStudy } from "./study";
  * equation only.
  */
 export interface SifOptions { meshDir: string; meshName: string; resultsDir: string; order: 1 | 2 }
+
+/** How many times the electrical and the thermal solution may be exchanged in a two-way study (it stops at agreement). */
+export const COUPLING_ITERATIONS = 40;
+
+/**
+ * σ(T) from −100 °C to 1000 °C, 5 K apart, for Elmer's piecewise-linear interpolation (held constant beyond the ends):
+ * within 0.04 % of σ₂₀/(1 + αΔT) for metals (0.01 % above room temperature). The linear law for ρ is not a cryogenic one,
+ * so the table does not go there.
+ */
+export function conductivityTable(sigma20: number, alpha: number): [number, number][] {
+  const out: [number, number][] = [];
+  for (let t = 173.15; t <= 1273.15 + 1e-9; t += 5) out.push([Number(t.toFixed(2)), conductivityAt(sigma20, alpha, t)]);
+  return out;
+}
 
 const PATH_OK = /^[A-Za-z0-9_./-]{1,200}$/;
 
@@ -48,11 +63,14 @@ export function buildSif(study: SimulationStudy, geometry: SimGeometry, setup: B
   section("Header", [`Mesh DB "${options.meshDir}" "${options.meshName}"`, `Results Directory "${options.resultsDir}"`]);
   // v0.18: a transient thermal run — implicit second-order time stepping (BDF2) over equal steps from a uniform start.
   const transient = thermal ? study.solver.transient : undefined;
+  // v0.21: two-way electro-thermal coupling — the conductivities follow the temperature, and the two solutions are
+  // iterated (the coupled-system iteration of Elmer's steady state, within every time step of a transient run).
+  const twoWay = study.analysis === "electrothermal" && study.solver.coupling === "two-way";
   section("Simulation", ["Max Output Level = 5", "Coordinate System = Cartesian 3D",
     ...(transient
       ? ["Simulation Type = Transient", "Timestepping Method = BDF", "BDF Order = 2", `Timestep Sizes(1) = ${num(transient.duration / transient.steps)}`, `Timestep Intervals(1) = ${transient.steps}`]
       : ["Simulation Type = Steady State"]),
-    "Steady State Max Iterations = 1", "Output Intervals(1) = 1"]);
+    `Steady State Max Iterations = ${twoWay ? COUPLING_ITERATIONS : 1}`, ...(twoWay ? ["Steady State Min Iterations = 2"] : []), "Output Intervals(1) = 1"]);
 
   // Solvers, numbered in execution order.
   const solvers: { id: string; body: string[] }[] = [];
@@ -63,7 +81,7 @@ export function buildSif(study: SimulationStudy, geometry: SimGeometry, setup: B
       "Calculate Volume Current = True", "Calculate Electric Field = True", "Calculate Joule Heating = True", "Calculate Loads = True",
       ...(current?.type === "current" ? [`Current Control = Real ${num(current.current)}`] : []),
       // The conductivities are constant, so the current is solved once and its Joule heat drives every time step.
-      ...(transient ? ["Exec Solver = Before Simulation"] : []),
+      ...(transient && !twoWay ? ["Exec Solver = Before Simulation"] : []),
       ...linear("BiCGStab"), "Nonlinear System Max Iterations = 1", "Steady State Convergence Tolerance = 1.0e-6",
     ] });
   }
@@ -103,7 +121,10 @@ export function buildSif(study: SimulationStudy, geometry: SimGeometry, setup: B
     const n = materials.size + 1;
     materials.set(s.material.id, n);
     section(`Material ${n}`, [`Name = ${text(s.material.name)}`,
-      ...(electric && p.electricConductivity ? [`Electric Conductivity = ${num(p.electricConductivity)}`] : []),
+      ...(electric && p.electricConductivity ? (twoWay && p.temperatureCoefficient
+        // σ(T) as a table Elmer interpolates linearly (5 K apart: within 0.04 % of σ₂₀/(1 + αΔT) for metals).
+        ? ["Electric Conductivity = Variable Temperature", "  Real", ...conductivityTable(p.electricConductivity, p.temperatureCoefficient).map(([t, sigma]) => `    ${num(t)} ${num(sigma)}`), "  End"]
+        : [`Electric Conductivity = ${num(p.electricConductivity)}`]) : []),
       ...(thermal && p.thermalConductivity ? [`Heat Conductivity = ${num(p.thermalConductivity)}`] : []),
       ...(p.density ? [`Density = ${num(p.density)}`] : []),
       ...(transient && p.heatCapacity ? [`Heat Capacity = ${num(p.heatCapacity)}`] : [])]);

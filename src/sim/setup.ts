@@ -167,6 +167,7 @@ export function validate(study: SimulationStudy, geometry: SimGeometry | null, s
   const thermal = needsPhysics(study.analysis, "thermal");
   const label = (i: number) => setup.solids.find(s => s.index === i)?.label ?? `solid ${i}`;
 
+  if (study.solver.coupling === "two-way" && study.analysis !== "electrothermal") issues.push({ severity: "error", code: "analysis-coupling", message: "Two-way coupling is between the electrical and the thermal solution: set the analysis to electrothermal, or go back to one-way (set_physics coupling: \"one-way\")." });
   if (study.solver.transient && !thermal) issues.push({ severity: "error", code: "analysis-transient", message: "A transient run is a thermal one: the study is electric only. Set the analysis to thermal or electrothermal, or go back to steady state (set_physics steady: true)." });
   // Materials and properties.
   for (const s of setup.solids) {
@@ -176,6 +177,10 @@ export function validate(study: SimulationStudy, geometry: SimGeometry | null, s
       issues.push({ severity: "error", code: "material-conductivity", message: `${s.label} (${s.material.name}) has no electrical conductivity; a current-conduction study needs every body to conduct — give its conductivity, or leave it out of the study's bodies.` });
     }
     if (thermal && !p.thermalConductivity) issues.push({ severity: "error", code: "material-thermal", message: `${s.label} (${s.material.name}) has no thermal conductivity.` });
+    // v0.21: two-way coupling needs to know how each conductor's resistance changes with temperature.
+    if (study.solver.coupling === "two-way" && study.analysis === "electrothermal" && p.electricConductivity && p.temperatureCoefficient === undefined) {
+      issues.push({ severity: "error", code: "material-coefficient", message: `${s.label} (${s.material.name}) has no temperature coefficient of resistance; two-way coupling needs it — give temperature_coefficient (1/K at 20 °C, from the data sheet; 0 if it does not change) with set_material.` });
+    }
     // v0.18: a transient run stores heat: every body needs how much (density × specific heat).
     if (thermal && study.solver.transient && (!p.density || !p.heatCapacity)) {
       issues.push({ severity: "error", code: "material-capacity", message: `${s.label} (${s.material.name}) has no ${!p.density ? "density" : "heat capacity"}; a transient run needs both — give ${!p.density ? "density (kg/m3)" : "heat_capacity (J/(kg*K))"} with set_material.` });

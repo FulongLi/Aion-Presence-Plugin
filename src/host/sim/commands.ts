@@ -32,12 +32,14 @@ export const SIM_ARGUMENTS = {
     tolerance: z.number().finite().gt(0).lt(1e-3).optional(), timeout_s: z.number().int().min(10).max(7200).optional(),
     /** v0.18: a transient thermal run over `duration` ("120 s"), in `steps` equal steps, from `initial_temperature`; `steady: true` goes back. */
     duration: quantity.optional(), steps: z.number().int().min(5).max(500).optional(), initial_temperature: quantity.optional(), steady: z.boolean().optional(),
+    /** v0.21: electro-thermal coupling — "two-way": the conductivities follow the temperature; "one-way" (default): Joule heat only. */
+    coupling: z.enum(["one-way", "two-way"]).optional(),
   }).strict().refine(v => Object.keys(v).length > 0, "give something to change")
     .refine(v => !(v.steady === true && (v.duration !== undefined || v.steps !== undefined || v.initial_temperature !== undefined)), "steady: true ends the transient setup; do not give duration, steps or initial_temperature with it"),
   set_material: z.object({
     bodies, material: z.string().trim().min(1).max(60).optional(), name: z.string().trim().min(1).max(60).optional(),
     conductivity: quantity.optional(), resistivity: quantity.optional(), thermal_conductivity: quantity.optional(), density: quantity.optional(),
-    heat_capacity: quantity.optional(), insulator: z.boolean().optional(),
+    heat_capacity: quantity.optional(), temperature_coefficient: quantity.optional(), insulator: z.boolean().optional(),
   }).strict().refine(v => v.material || v.conductivity !== undefined || v.resistivity !== undefined || v.thermal_conductivity !== undefined, "give a material (library name) or its properties")
     .refine(v => v.conductivity === undefined || v.resistivity === undefined, "give conductivity or resistivity, not both"),
   set_boundary: z.object({
