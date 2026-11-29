@@ -261,7 +261,10 @@ test("v0.8 real F: the detached runner solves in its own process; a run that out
       results = await h.call("results");
     }
     assert.ok(results?.ok, results?.message);
-    const status = JSON.parse(readFileSync(join(h.home, "sim", "studies", h.study!, "runs", "0001", "status.json"), "utf8"));
+    // The runner writes the summary (what `results` reads) just before it marks the run done: allow it that moment.
+    const readStatus = () => JSON.parse(readFileSync(join(h.home, "sim", "studies", h.study!, "runs", "0001", "status.json"), "utf8")) as { state: string; pid: number };
+    let status = readStatus();
+    for (let i = 0; i < 50 && status.state !== "done"; i++) { await new Promise(r => setTimeout(r, 100)); status = readStatus(); }
     assert.equal(status.state, "done");
     assert.notEqual(status.pid, process.pid, "solved by the runner's own process");
   } finally { h.cad.stop(); }

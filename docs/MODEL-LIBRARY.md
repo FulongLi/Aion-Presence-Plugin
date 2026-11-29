@@ -15,8 +15,8 @@ What works, what is experimental and what was not verified: the [v0.9 developmen
 ## Pipeline
 
 ```text
-model file (.glb .gltf .obj+.mtl .stl)            the user's own download, or a bundled model
-  │ import (src/host/models/library.ts)            type by content, size, the glTF asset policy; OBJ/STL → GLB
+model file (.glb .gltf .fbx .obj+.mtl .stl)       the user's own download, or a bundled model
+  │ import (src/host/models/library.ts)            type by content, size, the glTF asset policy; FBX/OBJ/STL → GLB
   ▼
 the library (plugin data dir: models/)             library.json + files/<id>.glb — this machine only
   │ convert (once, cached by hash · detail · clip · converter version)
@@ -116,6 +116,43 @@ from a function of time, two-bone leg IK (`legIk`) for planted feet, a reusable 
 `npx tsx scripts/models/playback.ts --out <dir> --model <file.glb>=<Name>` (frames, a GIF, frame-time percentiles per
 detail level and render tier, load times, and the viewport checks).
 
+### FBX (v0.14)
+
+FBX is the file animators hand over (Maya, 3ds Max, Blender, Mixamo, motion capture), so it is the way animation is
+**deployed** to Aion: export the character with its skeleton and named takes, then import the `.fbx` — or drop it into
+`~/.aion-presence/my-models/` — and every take is a clip `show_model {animation}` plays by name.
+
+![A Fox exported from Blender as FBX, imported and playing in Aion's renderer](media/v0.14/fbx-fox.png)
+
+```text
+.fbx ──▶ three.js FBXLoader (a patched copy, src/vendor/three) ──▶ src/host/models/fbx.ts ──▶ self-contained GLB ──▶ the same
+         binary or ASCII FBX 7.x                                    nodes, welded meshes, skins,         checks, library,
+                                                                    shape keys, colours, textures,       sampling and baking
+                                                                    one glTF animation per take          as any glTF model
+```
+
+- **What is read**: meshes (one primitive per material), skeletons and skin weights (4 influences a vertex), shape keys
+  and their animation, base colours, PNG/JPEG textures (embedded, or beside the file — looked up by file name only, never
+  by the path the author's machine wrote), every take as translation/rotation/scale and weights channels. The file's axis
+  system is honoured (a Z-up file stands up and faces forward). `Rig|Walk` is named `Walk` when that stays unique.
+- **What an FBX does not carry**: behaviour. An FBX has no state machine — *which* clip plays *when* is decided outside
+  it (in a game engine, by an animation graph). In Aion that decision belongs to the host: it plays a clip by name.
+- **Why a patched reader**: the published FBXLoader (three 0.182 and still 0.187) reads the three rotation curves by
+  the X curve's key index. Exporters reduce keys per curve (Blender's default), so Y and Z were taken from the wrong
+  keys: on the bundled Fox, limbs and tail were **6–15 % of the body length** off; on the test fixture 39–56 %. The copy
+  in `src/vendor/three/` reads the curves on one time line (three marked changes, listed in its header).
+- **Measured** (Blender 4.0.2's exporter, default settings): the Fox's three clips after FBX → Aion against the original
+  glTF: worst vertex 0.005 % (Survey), 0.09 % (Walk), 1 % (Run, whose last frame the exporter shortens) of the body
+  length. The `Waver` fixtures (`scripts/models/fbx-fixture.py`) are compared with where Blender itself puts every
+  vertex (`tests/fixtures/fbx/waver.reference.json`): under 1 % of the height at every checked frame, including a
+  200° turn between two keys, a Z-up file and an animated shape key.
+- **Not verified**: files from Maya, 3ds Max, Mixamo or a motion-capture suite (none was available; the reader is the
+  one three.js users load them with), and ASCII FBX. FBX 6.x and older are refused (re-export them). Curve tangents are
+  read as linear between keys (bake the animation on export, as exporters do by default). Cameras, lights and NURBS
+  are ignored; units do not matter (a model is normalized to Aion's stage).
+- The reader is its own runtime file (`runtime/aion-fbx.mjs`, 377 KB), loaded when the first `.fbx` is imported; the MCP
+  server does not carry three.js otherwise.
+
 **Characters with third-party rights** (a franchise's characters) are evaluated in the git-ignored `local-models/`
 folder and imported into the user's own library; they are never committed or bundled. v0.9.1's Koromon and Agumon
 evaluation is described in the [report](v0.9.1/REPORT.md#3-koromon-and-agumon-local-only).
@@ -181,7 +218,7 @@ they were not scraped. The readable catalogue — available, catalogued and rest
 have everywhere on their machine. It sits outside every plugin host's data directory, so each Aion install (another Codex
 profile, a reinstalled or updated plugin with an empty data directory) finds the same models, and updates never touch it.
 
-- **What it reads**: `.glb`, `.gltf`, `.obj`, `.stl` at the top level or one folder down (a `.gltf` or `.obj` with its
+- **What it reads**: `.glb`, `.gltf`, `.fbx`, `.obj`, `.stl` at the top level or one folder down (a `.gltf` or `.obj` with its
   own files); dot-files and other files are ignored.
 - **Sidecar** `<file>.aion.json` (all optional; unknown keys are refused, so a typo is reported): `name`, `category`,
   `author`, `licence`, `url` (https), `underlyingIp` (`original`, `third-party`, `public-domain`, `unknown`), `ipOwner`,
@@ -231,8 +268,8 @@ unchanged. Renderer: see [the smoke results](#testing).
 
 ## Security
 
-A model is data. The import refuses URLs (Aion never downloads), relative paths, unsupported types (FBX, BLEND, DAE,
-USDZ: "export it as .glb"), files over 96 MB, and anything that fails the glTF asset policy (self-contained, no decoder
+A model is data. The import refuses URLs (Aion never downloads), relative paths, unsupported types (BLEND, DAE, USDZ, Maya and
+3ds Max scenes: "export it as .glb or FBX"), files over 96 MB, and anything that fails the glTF asset policy (self-contained, no decoder
 extensions — Draco, meshopt, KTX2, WebP — bounded counts, consistent ranges, an acyclic node graph); a `.gltf` or `.obj`
 reads its textures and buffers from its own folder only. Accessors, indices and texture coordinates are range-checked;
 non-finite numbers are refused. The JPEG and PNG decoders are strict and bounded. The surface receives only the particle
@@ -240,6 +277,8 @@ bundle, validated again on decode (header, counts, exact length). Catalogue JSON
 
 ## Testing
 
+- **FBX** (`tests/v014-fbx.test.ts`, 7 tests): real exporter output against Blender's own vertex positions (see
+  [FBX](#fbx-v014)); the library import; the lazily loaded runtime file.
 - **Unit and integration** (`tests/v09-models.test.ts`, 24 tests): JPEG against libjpeg (baseline 4:2:0, progressive
   4:4:4 and 4:2:0 with successive approximation, restart intervals, greyscale, scaled decoding, refusals); the Fox through
   its skin and clips; channel interpolation; OBJ/MTL and STL, OBJ → GLB round trip; area weighting, determinism,
@@ -258,8 +297,8 @@ bundle, validated again on decode (header, counts, exact length). Catalogue JSON
 
 ## Limits
 
-- glTF 2.0 (GLB or .gltf with its files), OBJ (+ MTL, diffuse colour and map), STL. FBX, BLEND and others must be
-  exported to glTF first. Compressed geometry or textures (Draco, meshopt, KTX2, WebP, AVIF) are refused.
+- glTF 2.0 (GLB or .gltf with its files), FBX 7.x ([below](#fbx-v014)), OBJ (+ MTL, diffuse colour and map), STL. BLEND
+  and other scene files must be exported to glTF or FBX first. Compressed geometry or textures (Draco, meshopt, KTX2, WebP, AVIF) are refused.
 - Base colour only (no lighting from the model's normal maps or PBR); vertex colours, textures and material colours mix.
 - Up to 50,000 particles (the renderer's top tier); devices on lower tiers show a uniform subset. The canvas fallback shows
   4,000 particles, with colours batched to 4 bits a channel.

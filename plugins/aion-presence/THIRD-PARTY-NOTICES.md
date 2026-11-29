@@ -5,7 +5,7 @@ Pack (`packs/chinese-writing`) is separately licensed data; see its `NOTICE.md` 
 
 ## three 0.182.0
 
-Used for the WebGPU particle renderer and, inside interactive cards, the WebGL viewer engine (OrbitControls, TransformControls, GLTFLoader, RoomEnvironment). License: MIT. https://threejs.org/
+Used for the WebGPU particle renderer; inside interactive cards, the WebGL viewer engine (OrbitControls, TransformControls, GLTFLoader, RoomEnvironment); and the FBX reader of the model library (FBXLoader, a copy with three marked changes in src/vendor/three, with NURBSCurve). License: MIT. https://threejs.org/
 
 ```text
 The MIT License
@@ -886,6 +886,34 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+```
+
+## fflate 0.8.2 (bundled through three.js)
+
+Used for reading compressed data in FBX files. License: MIT. https://github.com/101arrowz/fflate
+
+```text
+MIT License
+
+Copyright (c) 2023 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ## FreeCAD (not bundled)

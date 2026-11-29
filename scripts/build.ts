@@ -14,6 +14,7 @@ import { PLUGIN_ROOT, REPO_ROOT } from "./lib/pluginPackage";
  *                   a sandboxed frame (src/cards/runtime), never in the page itself.
  *   aion-mcp.mjs    the MCP server and presence hub (Node, every dependency bundled)
  *   aion-sim.mjs    v0.8: the simulation job runner (started detached by the MCP server for each run)
+ *   aion-fbx.mjs    v0.14: the FBX reader, loaded by the MCP server when an .fbx model is imported
  *   aion-hook.mjs   the lifecycle hook command (Node builtins only)
  *
  * `--watch` rebuilds on change (npm run dev).
@@ -74,6 +75,17 @@ function report(file: string) {
   console.log(`  ${relative(REPO_ROOT, join(RUNTIME, file))}  ${(size / 1024).toFixed(0)} KB`);
 }
 
+/**
+ * v0.14: the FBX reader (three.js) is its own file beside the server, loaded when an .fbx is imported: the server's
+ * `import("./fbx")` becomes `import("./aion-fbx.mjs")` instead of being bundled into it.
+ */
+const fbxModule: Plugin = {
+  name: "fbx-module",
+  setup(context) {
+    context.onResolve({ filter: /^\.\/fbx$/ }, args => args.importer.endsWith(join("host", "models", "library.ts")) ? { path: "./aion-fbx.mjs", external: true } : null);
+  },
+};
+
 const targets: BuildOptions[] = [
   {
     ...common, entryPoints: [src("surface/main.ts")], outfile: join(RUNTIME, "presence.js"), write: false,
@@ -81,7 +93,7 @@ const targets: BuildOptions[] = [
   },
   {
     ...common, entryPoints: [src("host/mcp/main.ts")], outfile: join(RUNTIME, "aion-mcp.mjs"),
-    platform: "node", format: "esm", target: "node22",
+    platform: "node", format: "esm", target: "node22", plugins: [fbxModule],
     banner: { js: "import { createRequire as __aionRequire } from 'node:module'; const require = __aionRequire(import.meta.url);" },
   },
   {
@@ -90,6 +102,10 @@ const targets: BuildOptions[] = [
   },
   {
     ...common, entryPoints: [src("host/sim/main.ts")], outfile: join(RUNTIME, "aion-sim.mjs"),
+    platform: "node", format: "esm", target: "node22",
+  },
+  {
+    ...common, entryPoints: [src("host/models/fbx.ts")], outfile: join(RUNTIME, "aion-fbx.mjs"),
     platform: "node", format: "esm", target: "node22",
   },
 ];
@@ -105,4 +121,5 @@ if (watch) {
   report("aion-mcp.mjs");
   report("aion-hook.mjs");
   report("aion-sim.mjs");
+  report("aion-fbx.mjs");
 }

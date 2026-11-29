@@ -58,6 +58,7 @@ The whole, end to end:
 | `animation/` (v0.4.3) | The Animation Core (`timeline.ts`: playback anchored to the clock, easing, keyframes, segments; `control.ts`: one control vocabulary), the Stroke Animation Engine (`stroke/`: the data model, the path processor, curated packs, the writing timeline) and the Scene Sequencer (`scene/`: approved motion primitives compiled onto Figure 2.0, five demos). Pure. See [ANIMATION.md](ANIMATION.md) and [STROKE-ANIMATION.md](STROKE-ANIMATION.md). |
 | `visual/scene3d/` | The 3D Scene Engine: the scene schema, its strict validator, presets, the Three.js geometry builder and the surface/edge particle sampler (`mesh3d` targets). See [SCENES.md](SCENES.md). |
 | `visual/models/` (v0.9) | The model library's pure core: glTF/OBJ/STL readers (skins, morph targets and clips evaluated in any pose), a strict JPEG decoder, normalization, the area-weighted sampler with hidden-surface removal and colours, correspondence with the sphere, animation baking, the particle bundle, manifests (`aion.model/1`, rights rules) and the registry. `model` targets. See [MODEL-LIBRARY.md](MODEL-LIBRARY.md). |
+| `host/models/fbx.ts`, `vendor/three/` (v0.14) | FBX → GLB at import: three.js's FBXLoader (a copy with three marked changes — rotation curves on one time line, the file's axis system, embedded pictures by content) and the writer that turns its result into a self-contained GLB (welded meshes, skins, shape keys, textures, one animation per take). Built as `runtime/aion-fbx.mjs` and loaded only when an `.fbx` is imported. See [MODEL-LIBRARY.md](MODEL-LIBRARY.md#fbx-v014). |
 
 ### Precedence
 
@@ -265,7 +266,8 @@ card draws and its check), `plotLayout.ts` (linear and logarithmic axes). ngspic
 
 A portable Agent Plugins package: `plugin.json` (with `extensions.com.openai.interface`), `mcp.json`, `skills/`,
 `hooks/hooks.json`, `assets/` and the built `runtime/`. The runtime is **committed**, so a Git install needs no
-build; `npm run runtime:check` (CI) fails if it differs from what the sources build. The repository's
+build; `npm run runtime:check` (CI) fails if it differs from what the sources build (the server, the hook, the simulation
+runner `aion-sim.mjs`, the FBX reader `aion-fbx.mjs` and the page). The repository's
 marketplace is `spirit-connect`: `codex plugin marketplace add FulongLi/Aion-Presence-Plugin` then
 `codex plugin add aion-presence@spirit-connect`. `scripts/install.mjs` is the one-command fallback;
 `npm run release` builds a reproducible archive.
@@ -279,7 +281,8 @@ marketplace is `spirit-connect`: `codex plugin marketplace add FulongLi/Aion-Pre
   compute, material and the canvas fallback.
 - **Another 3D primitive**: one entry in the scene schema and validator, one builder case, its triangle bound.
 - **Another model** (v0.9): a GLB and a manifest entry (bundled, if redistributable), or the user's import — no code.
-  Another model format: one reader producing `ModelGeometry` (`src/visual/models/`), converted to GLB at import.
+  Another model format: one reader producing `ModelGeometry` (`src/visual/models/`), converted to GLB at import (a format
+  with skeletons and clips writes its GLB itself, as `src/host/models/fbx.ts` does).
 - **A desktop shell** (e.g. Tauri): the same page and renderer, one more surface adapter for window, always-on-top
   and fullscreen controls the browser cannot offer.
 - **Another host** (v0.11): an entry in `HOSTS` (`src/core/host.ts`) and its packaging (a manifest, a hooks file with the

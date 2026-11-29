@@ -23,7 +23,7 @@ export const CODEX_HOOK_EVENTS = [
 ] as const;
 
 /** Files the built runtime must contain (npm run build). */
-export const RUNTIME_FILES = ["runtime/aion-mcp.mjs", "runtime/aion-hook.mjs", "runtime/presence.html"] as const;
+export const RUNTIME_FILES = ["runtime/aion-mcp.mjs", "runtime/aion-hook.mjs", "runtime/aion-sim.mjs", "runtime/aion-fbx.mjs", "runtime/presence.html"] as const;
 
 export interface Issue { level: "error" | "warning"; where: string; message: string }
 
