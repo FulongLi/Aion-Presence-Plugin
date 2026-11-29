@@ -33,7 +33,7 @@ Circuits are simulated too (v0.13), by ngspice, through the same tool: [CIRCUIT.
 | --- | --- | --- | --- |
 | `electric` — stationary current conduction (DC) | potential φ, electric field −∇φ, current density −σ∇φ, Joule heat density σ\|∇φ\|² | `voltage`, `ground`, `current` (one equipotential terminal + ground), `insulated` (default) | each terminal's potential and current, resistance (two-terminal), Joule loss, current conservation |
 | `thermal` — steady heat conduction | temperature T, heat flux −k∇T | `temperature`, `convection` (h, T∞), `heat_flux`, `heat_flow`, `adiabatic` (default); volumetric `set_source` | extrema with locations, heat leaving through each boundary, heat balance |
-| `electrothermal` — sequential coupling | the electrical solution, then T with σ\|∇φ\|² (evaluated from φ at every integration point) as its source | both sets | both sets; the electrical loss is checked to be the thermal source |
+| `electrothermal` — coupled (one-way by default; [two-way](#two-way-coupling-v021)) | the electrical solution, then T with σ\|∇φ\|² (evaluated from φ at every integration point) as its source | both sets | both sets; the electrical loss is checked to be the thermal source |
 
 Materials are constant and isotropic: a library of nominal 20 °C values (copper, aluminium 1350/6061/6063, brass, silver,
 gold, nickel, tin, steel, stainless 304, SAC305 solder, FR-4, alumina, a generic thermal pad — `src/sim/materials.ts`,
@@ -41,8 +41,8 @@ with the basis of each value) or the user's own conductivity, resistivity, therm
 touching bodies with different materials are one conformal model (their shared faces are interfaces). Electrical
 insulators (no conductivity) take part in the heat equation only.
 
-**Not supported** — refused or declined, never estimated: loads or conditions that vary in time, temperature-dependent or anisotropic
-properties, two-way (iterative) coupling, AC / eddy currents / skin and proximity effect / magnetic fields, radiation,
+**Not supported** — refused or declined, never estimated: loads or conditions that vary in time, temperature-dependent
+thermal properties, anisotropic properties, AC / eddy currents / skin and proximity effect / magnetic fields, radiation,
 fluid flow, contact resistance between bodies, structural or thermal stress, more than one current-driven terminal.
 `simulate status` lists the supported and unsupported analyses.
 
@@ -217,6 +217,34 @@ Verified with FreeCAD 1.0.0, Gmsh 4.12.1 and Elmer 26.2.1 (`tests/v016-sweep.tes
 against the closed form for conduction into a convecting face, within 0.01 K; interruption after the first value and
 continuation; a refused value; cancellation; the model's dimension afterwards.
 
+## Two-way coupling (v0.21)
+
+By default an electro-thermal study is one-way: the conductivities are the 20 °C values, and the Joule heat they give is
+the thermal source. A conductor's resistance rises as it warms, so its loss rises too — at high current densities that
+feedback is not small. `set_physics { coupling: "two-way" }` (`"one-way"` goes back) solves it:
+
+- every conductor's conductivity follows its temperature, σ(T) = σ₂₀ / (1 + α·(T − 20 °C)), from its **temperature
+  coefficient of resistance** α; Elmer exchanges the electrical and the thermal solution until they agree (in every
+  step of a transient run);
+- the resistance, the losses and the temperatures reported are those at the temperatures found, and the result says so.
+
+The library gives α only where a standard fixes it — copper 0.00393 /K (the IACS definition), aluminium 0.0000660 /K per
+% IACS (1350: 0.00403, 6063: 0.00363, 6061: 0.00284), silver 0.0038, gold 0.0034. For brass, steels, nickel, tin and
+solder it varies too much with composition and temper: a two-way study **asks** for it (`set_material {…,
+temperature_coefficient: "0.15 %/K"}`; `0` for a material that does not change) and is refused until it has one.
+Thermal conductivity and specific heat stay constant.
+
+Verified with FreeCAD 1.0.0, Gmsh 4.12.1 and Elmer 26.2.1 (`tests/v021-two-way.test.ts`), a copper bar each time:
+
+| Case | Closed form | Solved |
+| --- | --- | --- |
+| Held at 100 °C, 1 mV across it | R/R₂₀ = 1 + α·80 = 1.3144 | 1.3144 |
+| 300 A, cooled by air (h = 20 W/(m²·K)), one-way | rise P₂₀/(hA) = 50.05 K | 50.05 K |
+| the same, two-way | rise P₂₀/(hA − P₂₀·α) = 62.31 K | 62.30 K |
+| the same from 20 °C, after τ = ρcV/(hA − P₂₀·α) | rise 62.31·(1 − 1/e) = 39.39 K | 39.37 K |
+
+The feedback adds a quarter to the temperature rise in this case; a one-way study would have missed it.
+
 ## Over time (v0.18)
 
 A thermal or electro-thermal study becomes a **transient** run with `set_physics { duration: "10 min", steps?: 60,
@@ -340,6 +368,7 @@ Kept apart, as for scenes and CAD ([SCENE-GENERATION-TESTS.md](SCENE-GENERATION-
 | Real tools | `tests/v08-sim-real.test.ts` (7, skipped without the tools), `npm run sim:verify` | models generated through the public interfaces, against analytic references (below) |
 | Sweeps | `tests/v016-sweep.test.ts` (2 pure; 2 with the real tools) | values and plot; a length sweep against L/(σA), a thickness sweep against the closed form, resuming, refusals, cancelling, the model set back, the plot card |
 | Circuit → field | `tests/v017-coupling.test.ts` (1 pure; 1 with ngspice — it runs on CI; 1 with the whole toolchain) | the mean power and RMS current handed over, refusals (not measured, a source, an AC run), a plate heated by the circuit's power, a bar carrying its RMS current |
+| Two-way coupling | `tests/v021-two-way.test.ts` (1 pure; 1 with the real tools) | the coefficients and σ(T) table; resistance at temperature, the self-heating balance and its transient against closed forms; a material without a coefficient refused |
 | Transient | `tests/v018-transient.test.ts` (3 pure; 1 with the real tools) | units and specific heats, the solver's time series, the lumped-capacitance law, settling, the return to steady state, the curve card |
 | Real renderer | `npm run smoke -- --only=sim` | setup, a face picked with the mouse, conditions, an electro-thermal run, fields with legends, vectors, a section, the maximum probed (the solver's value), colour maps and bands, a missing field refused, the result reopened without a solve |
 | Real Codex | `npm run scene:eval -- --only simulation` (scenario L) | natural language → `simulate` → Elmer → card: a busbar created, a 100 A DC analysis (R = 34.48 µΩ, as L/(σA)), the temperature from its losses (39.93–40.00 °C, as the fin solution), a section "inside the conductor", thicker and re-run (R × 5/8), a transient analysis declined — every call first time ([results](SCENE-GENERATION-TESTS.md#results--2026-10-23-engineering-simulation-scenario-l-v08)) |
