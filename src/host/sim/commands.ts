@@ -59,6 +59,11 @@ export const SIM_ARGUMENTS = {
   compare: z.object({ runs: z.tuple([z.number().int().min(1), z.number().int().min(1)]).optional() }).strict(),
   // v0.13: a circuit for ngspice — the document is checked by the circuit core (src/circuit/circuit.ts), which says
   // every problem at once; here only the envelope.
+  sweep: z.object({
+    component: ref.optional(), parameter: z.string().trim().min(1).max(40).optional(),
+    values: z.array(z.number().finite()).min(2).max(12).optional(), from: z.number().finite().optional(), to: z.number().finite().optional(),
+    steps: z.number().int().min(2).max(12).optional(), cancel: z.boolean().optional(), wait_s: z.number().min(0).max(50).optional(),
+  }).strict(),
   circuit: z.object({
     circuit: z.record(z.string(), z.unknown()).optional(), set: z.record(z.string().max(40), z.unknown()).optional(),
     analysis: z.record(z.string(), z.unknown()).optional(), probes: z.array(z.string().max(40)).max(8).optional(),

@@ -93,6 +93,15 @@ export function registerSimTools(t: ToolContext, cards: CardTools, cadTools: Cad
         else notes.push(c?.lifecycle === "error" ? `The Simulation Card could not show it: ${c.error?.message ?? "error"}.` : "The Simulation Card has not confirmed it yet.");
       } else { snapshot = shown; notes.push("Aion is not open, so nothing is on screen (open_presence shows it)."); }
     }
+    // v0.16: a sweep is shown as a plot — the dimension on a real axis, a panel per quantity the solver gave.
+    if (reply.ok && reply.plot) {
+      const bytes = Buffer.from(JSON.stringify(reply.plot), "utf8");
+      if (bytes.byteLength <= PLOT_LIMITS.bytes) {
+        const ref = await link.run(backend => backend.addMedia(bytes, PLOT_MIME));
+        snapshot = await link.run(backend => backend.apply({ type: "present", content: { kind: "artifact", type: "plot", title: (reply.title ?? "Sweep").slice(0, LIMITS.title), plot: ref }, hold: 300 }));
+        notes.push(modeFor(ctx) === "embedded" || snapshot.hub.viewers > 0 ? "The card beside you plots it." : "Aion is not open, so nothing is on screen (open_presence shows it).");
+      }
+    }
     const output = summarize(snapshot, modeFor(ctx), `${reply.message}${notes.length ? ` ${notes.join(" ")}` : ""}`);
     // v0.13: status also says whether circuits can be simulated here.
     const data = { ...reply.data, ...(args.action === "status" ? { circuit: await circuits.status() } : {}), ...(selectedFace ? { selected_face: selectedFace } : {}) };
