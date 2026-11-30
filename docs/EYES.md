@@ -86,7 +86,65 @@ A state change is met with a blink, as people blink when their attention shifts.
 like a nod. **Manual expressions**: `express` with an expression, or a gesture mapped to its nearest expression
 (wave → happy, jump → happy, shrug → confused…), held for about four seconds (`seconds`, 1–30).
 
+## A face (v0.25)
+
+```text
+set_body_form { "body": "eyes", "face": "round" }     "Give yourself a face." · "A round face." · "Be a little character."
+set_body_form { "body": "eyes", "face": "none" }      "Just your eyes again."
+```
+
+![Five head shapes and some expressions, real renderer](media/v0.25/faces.png)
+
+The eyes can wear a **face**: a head outline around them and a mouth beneath them — a small round character rather
+than two eyes in the dark. It is not another body: the head and the mouth are drawn by the eyes' own grains with the
+eyes' own formula (a superellipse with lids, an arc, a tilt, and now a taper), so everything the eyes do — blinks, the
+gaze, the nine expressions, the entry actions, the tempo — is still there, inside a face.
+
+![The face growing out of the eyes, a happy hop, speaking, and two changes of shape](media/v0.25/face-motion.gif)
+
+| Head | Shape |
+| --- | --- |
+| `round` | a circle |
+| `square` | a rounded square (a soft screen) |
+| `egg` | taller, narrower above |
+| `pill` | wide and low |
+| `diamond` | a rounded diamond |
+
+- **The mouth wears the eyes' expression**: a gentle closed smile at rest, a wide open smile with a flat top (happy),
+  an "O" (surprised), a small "o" (curious; asleep), pursed to one side (thinking), a slanted line (confused), a frown
+  (concerned), lips a little parted (attentive). `express` reaches it with the eyes.
+- **It speaks**: while Aion answers, the mouth opens and closes — with the host's real speech loudness when there is
+  one, otherwise in irregular syllables of its own (never a loop) — and is quiet when the answer ends.
+- **It moves as one head**: the head rides most of the pair's lift (a hop of joy lifts the whole face) and leans with
+  half of its roll; looking aside, the eyes and the mouth shift inside the head, which barely moves.
+- **Growing and returning**: with no face, the grains that would draw the head and the mouth draw their home eye, so
+  the eyes alone are exactly the eyes of v0.4.1. Asked for a face, those grains travel out of the eyes (1.1 s) while
+  the eyes shrink into their place; `face: "none"` brings them back. A change of head shape is a morph, through
+  springs. The face is remembered while another body is worn and returns with the eyes.
+
+How it is drawn (`src/core/eyes/face.ts`, `layout.ts`): each grain has a role — eye, mouth or head — and the live
+parameters come in six slots (two eyes; the mouth and the head once per home eye). Roles are dealt so that the eyes
+keep an even edge and a round head gets an even outline (an eye's edge grains would crowd a circle's sides, so the
+head takes fewer there and the mouth takes the rest). A large outline keeps a line as fine as an eye's, smaller
+features get finer grains, and the head's body is a faint fill.
+
+Not done: ears, cheeks, hair or any third-party character's face (these are Aion's own five shapes); a face on the
+sphere or the figure; lip-sync to words (the mouth follows loudness, or its own rhythm).
+
 ## Proof
+
+- **v0.25** — `tests/v025-face.test.ts` (6 tests): the eyes alone are placed identically with and without the face's
+  slots; a round head is a circle with an even, fine outline around smaller eyes and a mouth; the five shapes differ as
+  described and morph into one another; a mouth for every expression, and speech in syllables of different sizes; the
+  face grows and returns without a jump and leaves the eyes' own animation untouched; `set_body_form` through MCP.
+  `npm run gpu:parity`: the GPU's formula against the CPU reference as a real WebGPU compute shader — 34 cases (every
+  expression, every head shape, speaking, a face growing), 6,000 grains each, at most 1.2 × 10⁻⁴ world units apart
+  (Chrome's software adapter). `npm run smoke -- --only=v4`: the face grows around the eyes, its mouth opens and
+  closes while Aion answers, a pill morphs in, the face returns into the eyes. `npm run showcase -- face face-motion`
+  made the pictures above. **Where this was run** (a Linux container without a GPU) the WebGPU renderer starts and
+  then falls back, so the smoke run and the pictures are the **canvas renderer**; the WebGPU renderer itself drawing
+  the face has not been seen yet (its formula has, by `gpu:parity`). Not verified either: real Codex or Claude Code
+  sessions.
 
 - Real renderer: `npm run showcase -- eyes eyes-motion transitions` — the nine expressions, filmed motion clips
   (`.e2e/showcase/frames/`, turned into [eyes-motion.gif](media/v0.4.1/eyes-motion.gif) by `scripts/media/gif.py`),

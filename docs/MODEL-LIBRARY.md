@@ -139,7 +139,8 @@ while Aion is idle, and does something else while it thinks, works or answers.
 - **Limits**: one clip a state, no blending trees or one-shot gestures on a model yet (`express` stays with Aion's own
   bodies); a clip restarts from its beginning when its state comes round again.
 
-Verified (`tests/v020-states.test.ts`, 8 tests; `npm run smoke -- --only=models` in both renderers): names as animators
+Verified (`tests/v020-states.test.ts`, 8 tests; `npm run smoke -- --only=models`, canvas renderer — the container it ran in has no GPU, so the
+WebGPU renderer fell back): names as animators
 write them, manifest choices and their refusals, the fall-backs, the Fox's three bundles being the same particles, an
 FBX with a sidecar from the models folder, the hub's validation, a hand-over without a jump; in the real renderer the
 Fox goes from Survey to Run to Walk as Aion's state changes, holding its form throughout. Not verified: a character
@@ -178,7 +179,8 @@ form rather than something it shows for a moment.
 - **Limits**: no expressions (a face is the next step), no reactions to the pointer, no sounds; the motion is the same
   for every model, scaled to its height and width, so a very wide or very tall model can look stiffer than a round one.
 
-Verified (`tests/v024-life.test.ts`, 5 tests; `npm run smoke -- --only=models`, both renderers): every state's pose
+Verified (`tests/v024-life.test.ts`, 5 tests; `npm run smoke -- --only=models`, canvas renderer — the container it ran in has no GPU, so the
+WebGPU renderer fell back; life places particles on the CPU for both): every state's pose
 stays within bounds and is periodic where it should be; volume is kept, the base stays put and the top lags; a change
 of state changes no part of the pose by more than 0.02 a frame at 60 fps; `show_model alive` for Lumen (no state clips) and
 the Fox (with them), kept through a colour change and ended by `stop`; the view facing front. In the real renderer,

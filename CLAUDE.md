@@ -39,7 +39,7 @@ generated 3D scenes). "One Intelligence. One Scene Model. Multiple Visual Repres
   After source changes run `npm run build`; CI's `runtime:check` fails if it differs. `npm run dev` rebuilds an
   unminified runtime — run `npm run build` again before committing.
 - **Tool metadata budget.** Aion's MCP tool metadata is measured against Codex's budget (`npm run mcp:budget`, about
-  59.2 KB used in the Full profile). Do not add tools or lengthen descriptions without measuring; prefer extending existing tools with
+  59.3 KB used in the Full profile). Do not add tools or lengthen descriptions without measuring; prefer extending existing tools with
   validated data (see [docs/MCP-TOOLS.md](docs/MCP-TOOLS.md)).
 - **Security boundaries.** Scene documents are data, never code; validate in the MCP server, the hub and the card.
   Cards run in an opaque-origin sandbox and only propose changes (the hub decides). See

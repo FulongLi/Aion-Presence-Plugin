@@ -26,6 +26,7 @@ real MCP tools (`patch`, `undo`, `inspect`, … as well).
 | `npm run check` | lint, typecheck, tests, runtime check, validation |
 | `npm run smoke` | The surface in headless Chrome, both renderers: every presentation kind, cards, generated scenes (patches checked by pixels, selection, undo, refusals, cleanup and timings). `-- --offline` skips lookups; `-- --only=v05` one section; `-- --only=terrain` real terrain, styles and routes (v0.5.2) |
 | `npm run showcase` | The visual review: records each demo in the real renderer through the real MCP tools (`-- --list`, `-- <names>`, `-- --headed`, `-- --canvas`) |
+| `npm run gpu:parity` | v0.25: the eyes' and their face's GPU formula (TSL) run as a real WebGPU compute shader and compared, grain by grain, with the CPU reference — works on Chrome's software adapter, where WebGPU cannot draw to a canvas and the smoke run's "auto" renderer is the canvas fallback ([EYES.md](EYES.md#proof)) |
 | `npm run scene -- <command>` | Drive a running Aion's generated scene by hand (show, patch, undo, redo, revert, inspect, card commands) |
 | `npm run scene:eval` | Natural-language scene generation with the real Codex CLI, measured from request to confirmed render (uses your Codex account; [SCENE-GENERATION-TESTS.md](SCENE-GENERATION-TESTS.md)) |
 | `npm run codex:verify` | A from-scratch Git install and the one-command fallback with the real Codex CLI, in throwaway homes; `-- --live` also reads `ALL_TOOLS` in a real conversation (one turn of your account) |

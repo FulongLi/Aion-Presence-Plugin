@@ -7,7 +7,7 @@ or as interactive 3D scenes generated from what you describe.
 
 Aion is not another AI model. It makes **no model API calls and needs no API key**; everything Aion says, Codex says.
 
-*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.24.0** ·
+*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.25.0** ·
 [Changelog](CHANGELOG.md)
 
 ```text
@@ -18,8 +18,8 @@ to you:   one presence, speaking in the first person — "Here's Nikola Tesla."
 
 ## What Aion does
 
-- **Presence** — three bodies (a particle sphere, expressive eyes, a gesturing figure) that follow Codex's real state:
-  listening, thinking, reading, editing, testing, answering.
+- **Presence** — three bodies (a particle sphere, expressive eyes — with a face and a speaking mouth if you ask — and
+  a gesturing figure) that follow Codex's real state: listening, thinking, reading, editing, testing, answering.
 - **Shows things** — portraits and pictures from open sources, maps with marked places, real terrain, symbols,
   constellations, 3D objects, and concise views of the work in progress: results and test tallies, a plan that updates as
   steps finish, charts of real numbers, code and file changes.
