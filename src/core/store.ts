@@ -1,5 +1,6 @@
 import { DEFAULT_BODY, isBodyId, type AionBodyId } from "./body";
 import type { EyeExpression } from "./eyes/expression";
+import { isFaceShape, type FaceShape } from "./eyes/face";
 import type { FigureGesture } from "./figure/motion";
 import type { OrbitCommand } from "../render/interaction/orbit";
 import { holdsFor, HOLD_SECONDS, legacyPreference, type GeoMarker, type Presentation, type PresentationContent, type PresentationRequest } from "./presentation";
@@ -36,6 +37,8 @@ export interface PresenceSnapshot {
   revision: number;
   activity: { state: ActivityState; label?: string; source: ActivitySource; since: number };
   body: AionBodyId;
+  /** v0.25: the face around the eyes (null: the eyes on their own). Kept while another body is worn. */
+  face: FaceShape | null;
   presentation: Presentation | null;
   /** The most recent gesture request (e.g. the greeting when Aion is first opened); id changes per request. */
   gesture: { name: "greeting"; id: number } | null;
@@ -136,7 +139,7 @@ export class PresenceStore {
   private sceneHistory: { instance: string; state: SceneHistoryState } | null = null;
 
   constructor(private readonly clock: StoreClock = systemClock) {
-    this.state = { revision: 0, activity: { state: "idle", source: "system", since: clock.now() }, body: DEFAULT_BODY, presentation: null, gesture: null, expression: null, sceneView: null, appearance: DEFAULT_APPEARANCE, audio: DEFAULT_AUDIO_PRESENCE, playback: null, animation: null, card: null };
+    this.state = { revision: 0, activity: { state: "idle", source: "system", since: clock.now() }, body: DEFAULT_BODY, face: null, presentation: null, gesture: null, expression: null, sceneView: null, appearance: DEFAULT_APPEARANCE, audio: DEFAULT_AUDIO_PRESENCE, playback: null, animation: null, card: null };
   }
 
   snapshot(): PresenceSnapshot { return this.state; }
@@ -163,10 +166,13 @@ export class PresenceStore {
    * Changes the persistent body. A presentation on show is released so the change is seen at once (the
    * particles return and re-form as the new body). False when it already is that body.
    */
-  setBody(body: AionBodyId): boolean {
-    if (!isBodyId(body) || body === this.state.body) return false;
+  setBody(body: AionBodyId, face?: FaceShape | null): boolean {
+    if (!isBodyId(body)) return false;
+    // v0.25: the eyes' face comes with the body (undefined keeps the one there is).
+    const worn = face === undefined || (face !== null && !isFaceShape(face)) ? this.state.face : face;
+    if (body === this.state.body && worn === this.state.face) return false;
     this.cancelPresentation?.();
-    this.commit({ body, presentation: null, animation: null });
+    this.commit({ body, face: worn, presentation: null, animation: null });
     return true;
   }
 

@@ -11,6 +11,7 @@ import { ARTIFACT_TYPES, CHANGE_KINDS, cleanCode, cleanLine, cleanText, IMAGE_MO
 import { ACTIVITY_STATES } from "../core/state";
 import { PRESENTATION_PREFERENCES } from "../core/presentationRouter";
 import { EYE_EXPRESSIONS } from "../core/eyes/expression";
+import { FACE_SHAPES } from "../core/eyes/face";
 import { FIGURE_GESTURES } from "../core/figure/motion";
 import { SCENE_PRESET_NAMES } from "../visual/scene3d/presets";
 import { SCENE_LIMITS } from "../visual/scene3d/types";
@@ -73,6 +74,7 @@ export const setPresenceStateInput = z.object({
 export const setBodyFormInput = z.object({
   body: bodySchema.describe("sphere: the original abstract body (visuals, information). eyes: two expressive eyes (conversation, attention). "
     + "figure: an articulated stick figure (gesture, explanation)."),
+  face: z.enum([...FACE_SHAPES, "none"]).optional().describe("eyes: a head and a speaking mouth around them"),
 }).strict();
 
 export const expressInput = z.object({

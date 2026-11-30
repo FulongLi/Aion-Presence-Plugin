@@ -220,7 +220,7 @@ export class PresenceHub {
         if (command.state === "responding") this.respondingAt = this.clock.now();
         this.store.setActivity(command.state, { label: command.label, source: "model" });
         break;
-      case "body": this.store.setBody(command.body); break;
+      case "body": this.store.setBody(command.body, command.face === undefined ? undefined : command.face === "none" ? null : command.face); break;
       case "present": this.store.present(command.content, command.hold, { preference: command.presentation, detail: command.detail, rate: command.rate }); break;
       case "clear": this.store.clearPresentation({ keepTerrain: command.keep === "terrain" }); break;
       case "open":
