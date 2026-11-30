@@ -6,8 +6,8 @@
 | --- | --- |
 | `open_presence` | Open Aion (embedded or companion); `display: "immersive"` for "Open Aion". Reports the mode, the immersive path, whether hooks are active, `greeting.due` once per newly opened Presence, and (v0.10) the `profile`; `profile: "learning"` switches it for the next conversation ([PROFILES.md](PROFILES.md)). |
 | `set_presence_state` | `idle listening thinking working reading editing testing building responding presenting complete error`. |
-| `set_body_form` | `sphere`, `eyes` or `figure`: the persistent body. v0.25: `face` (`round`, `square`, `egg`, `pill`, `diamond`, `none`) gives the eyes a head and a speaking mouth ([EYES.md](EYES.md#a-face-v025)). |
-| `express` | An expression (neutral, attentive, thinking, curious, happy, surprised, confused, sleepy, concerned) or a gesture (wave, nod, point, shrug, surprise, jump, step, turn, look-around, think): the eyes wear it, the figure acts it out. |
+| `set_body_form` | `sphere`, `eyes` or `figure`: the persistent body. v0.25–v0.26: `face` (`round`, `square`, `egg`, `pill`, `diamond`, `blob`, `flower`, `star`, `none`) gives the eyes a head and a speaking mouth ([EYES.md](EYES.md#a-face-v025)). |
+| `express` | An expression (neutral, attentive, thinking, curious, happy, surprised, confused, sleepy, concerned; v0.26: sad, angry, wink, focused, laughing) or a gesture (wave, nod, point, shrug, surprise, jump, step, turn, look-around, think): the eyes wear it, the figure acts it out. |
 | `show_portrait` | A real person's face, from public photos (Wikipedia first): a heritage oval particle portrait and the original photograph (hybrid). `style: "classic"`: the head-and-shoulders portrait. |
 | `show_image` | A picture of almost anything: `query` (+ `intent`) looks it up on open sources; `source` shows a local file; `detail: true` keeps it exact. |
 | `show_terrain` | A real region's terrain from elevation data (terrain, topography, relief, heightmap), any size from a mountain to a continent; `markers` pins places on it; `presentation: "hybrid"` adds a relief map card. |
@@ -362,4 +362,7 @@ learning 57,007 B; engineering 42,821 B.
 
 v0.25: `set_body_form` gains `face` (an enum of six, +143 B). Full: **59,330 B**; focus 20,194 B; learning 57,150 B;
 engineering 42,964 B. About 670 B are left below the 60,000 B target.
+
+v0.26: five more expressions and three more faces are enum values; `express`'s `expression` hint no longer repeats
+the list its enum already gives. Net +7 B. Full: **59,337 B**; focus 20,201 B; learning 57,157 B; engineering 42,971 B.
 
