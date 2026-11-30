@@ -21,7 +21,7 @@ const srgbToLinear = (value: number) => value <= 0.04045 ? value / 12.92 : Math.
 
 export class RigBuilder {
   readonly bones: { name: string; parent: number; head: V3 }[] = [];
-  private readonly materials: { name: string; color: V3 }[] = [];
+  private readonly materials: { name: string; color: V3; density?: number }[] = [];
   private readonly parts: Part[] = [];
   private readonly morphNames: string[] = [];
   private readonly clips: { name: string; duration: number; keys: number; frame: (t: number) => ClipFrame }[] = [];
@@ -31,8 +31,9 @@ export class RigBuilder {
     this.bones.push({ name, parent: parent ?? -1, head });
     return this.bones.length - 1;
   }
-  material(name: string, hex: string): number {
-    this.materials.push({ name, color: [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255) as V3 });
+  /** `density` (v0.27): Aion gives this material's surfaces that many times the grains of their area (eyes, a mouth). */
+  material(name: string, hex: string, density?: number): number {
+    this.materials.push({ name, color: [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255) as V3, ...(density ? { density } : {}) });
     return this.materials.length - 1;
   }
   /** Declares a morph target by name (before the parts that deform with it). */
@@ -142,7 +143,7 @@ export class RigBuilder {
       asset: { version: "2.0", generator: "Aion Presence rig builder" },
       scene: 0, scenes: [{ nodes: [...roots, meshNode] }], nodes, skins: [skin],
       meshes: [{ primitives, ...(this.morphNames.length ? { weights: this.morphNames.map(() => 0), extras: { targetNames: this.morphNames } } : {}) }],
-      materials: this.materials.map(m => ({ name: m.name, doubleSided: true, pbrMetallicRoughness: { baseColorFactor: [...m.color.map(srgbToLinear), 1], metallicFactor: 0, roughnessFactor: 0.8 } })),
+      materials: this.materials.map(m => ({ name: m.name, doubleSided: true, pbrMetallicRoughness: { baseColorFactor: [...m.color.map(srgbToLinear), 1], metallicFactor: 0, roughnessFactor: 0.8 }, ...(m.density ? { extras: { aionDensity: m.density } } : {}) })),
       accessors, bufferViews, buffers: [{ byteLength: length }], ...(animations.length ? { animations } : {}),
     };
     return writeGlb(json, bin);

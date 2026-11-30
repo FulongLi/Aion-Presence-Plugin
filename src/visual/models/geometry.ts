@@ -25,6 +25,12 @@ export interface ModelMaterial {
   texture?: TextureRef;
   /** Fully transparent or masked-out surfaces are sampled less (they are not what the model looks like). */
   alphaMode: "OPAQUE" | "MASK" | "BLEND";
+  /**
+   * v0.27: how many times the grains of its area this material's surfaces receive (1…12; absent: 1). A model made for
+   * particles asks for more on the small surfaces that carry its meaning — eyes, a mouth — with the glTF material's
+   * `extras.aionDensity`.
+   */
+  density?: number;
 }
 
 export interface ModelPrimitive {

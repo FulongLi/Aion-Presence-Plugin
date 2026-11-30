@@ -108,7 +108,8 @@ export function sampleModel(source: ModelGeometry, options: SampleOptions): { pa
   let t = 0;
   kept.forEach((p, pi) => {
     const material = geometry.materials[p.material];
-    const alpha = material?.alphaMode === "BLEND" ? Math.max(0.15, material.color[3]) : 1;
+    // (v0.27: a material may ask for more grains than its area would get — eyes, a mouth.)
+    const alpha = (material?.alphaMode === "BLEND" ? Math.max(0.15, material.color[3]) : 1) * (material?.density ?? 1);
     for (let k = 0; k < p.indices.length; k += 3, t++) {
       for (let c = 0; c < 3; c++) flat.set(p.positions.subarray(p.indices[k + c] * 3, p.indices[k + c] * 3 + 3), t * 9 + c * 3);
       const o = t * 9;
