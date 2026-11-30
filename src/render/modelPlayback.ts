@@ -1,4 +1,5 @@
 import type { MorphTarget } from "../visual/types";
+import { applyLife, lifeBounds, ModelLife, type LifeBounds } from "./modelLife";
 
 /**
  * Plays a formed model's own animation clip (v0.9, see visual/models/animation.ts): the baked frames as a loop, each
@@ -18,15 +19,41 @@ export class ModelPlayback {
   private wasPlaying = false;
   private buffer = new Float32Array(0);
   private restart: number | undefined;
+  /** v0.24: the life of the body (its motion as a whole for Aion's state), on top of the clip or the rest pose. */
+  private readonly life = new ModelLife();
+  private living = false;
+  private alive = new Float32Array(0);
+  private bounds: { of: Float32Array; value: LifeBounds } | null = null;
 
   reset(target: MorphTarget | null) {
     this.time = 0;
     this.frames = null; this.from = null; this.blend = 0;
+    this.life.reset(); this.living = false;
     this.wasPlaying = target?.visual.kind === "model" && target.visual.playing === true;
     this.restart = target?.visual.kind === "model" ? target.visual.restart : undefined;
   }
 
   sample(target: MorphTarget | null, dt: number): { positions: Float32Array; count: number } | null {
+    const visual = target?.visual;
+    if (visual?.kind !== "model") { this.wasPlaying = false; this.living = false; return null; }
+    const placed = this.clip(target, dt);
+    if (!visual.life) {
+      // Life ended: the body as its file has it, once more.
+      if (!this.living) return placed;
+      this.living = false; this.life.reset();
+      return placed ?? { positions: visual.particles.positions, count: visual.particles.count };
+    }
+    this.living = true;
+    const { positions, count } = visual.particles, from = placed?.positions ?? positions;
+    if (this.bounds?.of !== positions) this.bounds = { of: positions, value: lifeBounds(positions, count) };
+    if (this.alive.length !== count * 3) this.alive = new Float32Array(count * 3);
+    const { pose, follow } = this.life.step(visual.life, dt);
+    applyLife(from, this.alive, count, this.bounds.value, pose, follow);
+    return { positions: this.alive, count };
+  }
+
+  /** The model's own clip (or null while none is playing, after one last return of the rest pose when it stops). */
+  private clip(target: MorphTarget | null, dt: number): { positions: Float32Array; count: number } | null {
     const visual = target?.visual;
     if (visual?.kind !== "model") { this.wasPlaying = false; return null; }
     const { frames, fps, count, positions } = visual.particles;

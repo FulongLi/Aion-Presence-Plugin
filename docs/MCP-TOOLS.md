@@ -357,3 +357,6 @@ Full: **59,120 B**; engineering 42,754 B.
 v0.20: `show_model`'s `animation` says it also takes `auto` (+28 B). Full: **59,148 B**; learning 56,968 B;
 engineering 42,782 B.
 
+v0.24: `show_model`'s `animation` says it also takes `alive` (+39 B; no new tool or argument). Full: **59,187 B**;
+learning 57,007 B; engineering 42,821 B.
+

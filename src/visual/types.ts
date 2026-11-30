@@ -1,3 +1,4 @@
+import type { ClipState } from "./models/states";
 import type { Scene3D } from "./scene3d/types";
 import type { GeoMap } from "./geo/map";
 import type { Frame } from "./geo/projection";
@@ -169,6 +170,8 @@ export interface ModelTarget {
   /** v0.9.1: the clip's rate (1: as authored) and a counter that restarts it when it changes. */
   speed?: number;
   restart?: number;
+  /** v0.24: the body moves as a living thing for this state of Aion (render/modelLife.ts); absent: it is as its file has it. */
+  life?: ClipState;
 }
 
 export type VisualTarget = Raster2DTarget | HeightFieldTarget | PointLayoutTarget | Mesh3DTarget | MapTarget | StrokesTarget | ModelTarget;
@@ -189,5 +192,5 @@ export interface MorphTarget {
    * `orbit`: a 3D object — it turns about its vertical axis at this many radians per second (0: still) and can be
    * turned and zoomed by the user; `tilt` is its viewing elevation (radians).
    */
-  motion?: { spin?: number; orbit?: number; tilt?: number };
+  motion?: { spin?: number; orbit?: number; tilt?: number; yaw?: number };
 }

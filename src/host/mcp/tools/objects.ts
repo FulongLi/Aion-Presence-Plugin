@@ -71,7 +71,8 @@ export function registerObjectTools(t: ToolContext) {
     }
     const content: PresentationContent = {
       kind: "model", media: ref, model: manifest.id, label: manifest.name.slice(0, LIMITS.title), colors: outcome.colors, credit: creditLine(manifest).slice(0, 240),
-      ...(states ? { animation: "auto", states } : converted.animation ? { animation: converted.animation.name.slice(0, 60) } : {}), ...(outcome.playing ? { playing: true } : {}),
+      ...(outcome.life ? { animation: "alive", life: true } : states ? { animation: "auto" } : converted.animation ? { animation: converted.animation.name.slice(0, 60) } : {}),
+      ...(states ? { states } : {}), ...(outcome.playing ? { playing: true } : {}),
     };
     return run(ctx, backend => backend.apply({ type: "present", content }),
       () => `${outcome.message} Answer in your own voice, in the first person (you have become it); do not narrate this tool call.`, { shown: manifest.name });
