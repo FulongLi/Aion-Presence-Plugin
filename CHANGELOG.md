@@ -4,6 +4,39 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.25.0] — Unreleased
+
+A face for Aion's eyes — the round-faced little character of the companion direction. Docs:
+[EYES.md](docs/EYES.md#a-face-v025).
+
+### Added
+- **`set_body_form { body: "eyes", face }`**: a head outline around the eyes and a mouth beneath them, in five shapes
+  (`round`, `square`, `egg`, `pill`, `diamond`; `none` removes it). The mouth wears the eyes' expression (a smile, an
+  open smile, an "O", a frown, pursed, slanted…) and opens and closes while Aion answers — with the host's speech
+  loudness when there is one, otherwise in syllables of its own. The face grows out of the eyes and returns into them;
+  a change of shape is a morph. It is drawn by the eyes' own grains with the eyes' own formula; with no face the eyes
+  are exactly what they were.
+- **`npm run gpu:parity`**: the eyes' GPU formula run as a real WebGPU compute shader and compared with its CPU
+  reference, grain by grain. `npm run showcase -- --console` prints the page's console and why a WebGPU device was lost.
+
+### Changed
+- `scripts/smoke.ts` and `scripts/showcase.ts` ask for Chrome's software WebGPU adapter off macOS (the Metal flag
+  meant nothing there). Tool metadata: +143 B (Full 59,330 B of the 60,000 B target).
+
+### Corrected
+- **Earlier verification claims.** Versions 0.20.0 and 0.24.0 said their smoke runs covered "the WebGPU and canvas
+  renderers". They were run in a Linux container without a GPU, where the WebGPU renderer starts, loses its device as
+  soon as it draws, and falls back — so both passes were the **canvas renderer**. The same holds for every smoke run
+  of 0.14.0–0.23.0 made there. Those entries now say so. What the WebGPU renderer shares with the canvas one (the
+  hub, the surface, playback and life, which place particles on the CPU) was exercised; its shaders were not.
+
+### Verified
+- `tests/v025-face.test.ts` (6 tests) and the whole suite; `npm run gpu:parity` (34 cases, at most 1.2 × 10⁻⁴ world
+  units between GPU and CPU, Chrome's software adapter); `npm run smoke -- --only=v4` (canvas renderer): the face
+  grows, speaks, changes shape and returns.
+- **Not verified**: the WebGPU renderer drawing the face on a real GPU (only its formula, by `gpu:parity`); real
+  Codex or Claude Code sessions; whether the faces *feel* right — the owner's to judge.
+
 ## [0.24.0] — Unreleased
 
 Aion's model body comes alive — the first step of the companion ("electronic pet") direction. Docs:
@@ -26,7 +59,7 @@ Aion's model body comes alive — the first step of the companion ("electronic p
 ### Verified
 - `tests/v024-life.test.ts` (5 tests): bounded poses, volume and base kept, a state change handed over without a jump,
   `show_model alive` for Lumen and the Fox through MCP, the facing.
-- Real renderer (`npm run smoke -- --only=models`, WebGPU path and canvas): Lumen alive follows idle, thinking
+- Real renderer (`npm run smoke -- --only=models`; the canvas renderer — see the correction in 0.25.0): Lumen alive follows idle, thinking
   (its middle moves 5–6 % of the view), complete (its top rises 12–13 %) and error (droops), never formed again.
 - **Not verified**: real Codex or Claude Code sessions; the user's own models (franchise characters stay local and
   were not used); whether the timing feels right — the owner's to judge.
@@ -106,7 +139,7 @@ Animation logic: a model's clips follow Aion's states. Docs: [MODEL-LIBRARY.md](
 ### Verified
 - `tests/v020-states.test.ts` (8): naming, manifest choices, fall-backs, the bundles being the same particles, an FBX
   with a sidecar, hub validation, the hand-over. `npm run smoke -- --only=models`: Survey → Run → Walk with Aion's
-  state in the WebGPU and canvas renderers.
+  state in the canvas renderer (see the correction in 0.25.0).
 - Not verified: a character animated for this; real Codex or Claude Code sessions.
 
 ## [0.19.0] — Unreleased

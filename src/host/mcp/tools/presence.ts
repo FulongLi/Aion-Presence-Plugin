@@ -146,8 +146,13 @@ export function registerPresenceTools(t: ToolContext) {
     description: TOOL_DESCRIPTIONS.set_body_form,
     inputSchema: setBodyFormInput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-  }, (args, ctx) => run(ctx, backend => backend.apply({ type: "body", body: args.body }), snapshot => `Body: ${bodyLabel(snapshot.body)}. Say it in the first person if at all (e.g. "Here I am in human form").`,
-    { shown: bodyLabel(args.body) }));
+  }, (args, ctx) => {
+    // v0.25: a face belongs to the eyes (it is kept, unseen, while another body is worn).
+    if (args.face && args.face !== "none" && args.body !== "eyes") return failure("invalid-arguments: a face is drawn around the eyes — use body: \"eyes\" with it.");
+    return run(ctx, backend => backend.apply({ type: "body", body: args.body, ...(args.face ? { face: args.face } : {}) }),
+      snapshot => `Body: ${bodyLabel(snapshot.body)}${snapshot.body === "eyes" && snapshot.face ? ` with a ${snapshot.face} face (it wears your expressions and its mouth moves as you answer; face: "none" leaves only the eyes)` : ""}. Say it in the first person if at all (e.g. "Here I am in human form").`,
+      { shown: bodyLabel(args.body) });
+  });
 
   server.registerTool("express", {
     title: "Express",

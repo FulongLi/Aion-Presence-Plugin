@@ -1,5 +1,6 @@
 import { AionBody, type AionBodyId } from "./body";
 import { EyesAnimator, isEyeExpression, type EyeExpression } from "./eyes/expression";
+import type { FaceShape } from "./eyes/face";
 import { ATTENTIVE_TILT, CONCERN, DROWSY, gestureClip, NOD, PLEASED, SHRUG, SURPRISE, THINK, type Channels, type Clip, type FigureGesture } from "./figure/motion";
 import { FigureAnimator } from "./figure/pose";
 import { AION_IDENTITY } from "./identity";
@@ -14,7 +15,7 @@ export interface BodyFrame {
   anchors: Float32Array;
   /** Weight of the eyes layer (0: none, 1: eyes). */
   eyes: number;
-  /** The two eyes' live shape, EYE_PARAMS floats per eye (see eyes/layout.ts). */
+  /** The eyes' live shape and their face's: EYE_PARAMS floats per slot, FACE_SLOTS slots (see eyes/layout.ts). */
   eyeParams: Float32Array;
   /** Accumulated turn of the faint halo around the head (radians); it turns only while thinking. */
   orbit: number;
@@ -69,6 +70,8 @@ export class Aion implements BodySource {
 
   /** Changes the persistent body; false when it already is that body. */
   setBody(form: AionBodyId) { return this.body.set(form); }
+  /** v0.25: the face around the eyes (null: the eyes on their own). */
+  setFace(shape: FaceShape | null) { this.eyes.face.set(shape); }
 
   gesture(name: AionGesture) { this.state.trigger(name); }
 

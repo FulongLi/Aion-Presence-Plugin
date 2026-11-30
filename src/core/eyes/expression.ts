@@ -1,5 +1,7 @@
 import { sanitizeState, type AionState } from "../state";
-import { EYE_GEOMETRY, EYE_PARAMS } from "./layout";
+import { FaceAnimator } from "./face";
+import { EYE_GEOMETRY, EYE_PARAMS, FACE_SLOTS } from "./layout";
+import { Spring } from "./spring";
 
 /**
  * Aion Eyes' expressions and their animation (v0.4.1, the cartoon design). An expression is a shape for each eye —
@@ -185,15 +187,6 @@ export interface EyesInputs {
   look?: [number, number] | null;
 }
 
-class Spring {
-  velocity = 0;
-  constructor(public value: number) {}
-  step(target: number, dt: number, omega: number, zeta: number) {
-    const accel = omega * omega * (target - this.value) - 2 * zeta * omega * this.velocity;
-    this.velocity += accel * dt;
-    this.value += this.velocity * dt;
-  }
-}
 type SpringShape = { left: Record<keyof EyeShape, Spring>; right: Record<keyof EyeShape, Spring> } & Record<typeof PAIR_KEYS[number], Spring>;
 const springsFor = (shape: ExpressionShape): SpringShape => ({
   left: Object.fromEntries(EYE_KEYS.map(key => [key, new Spring(shape.left[key])])) as Record<keyof EyeShape, Spring>,
@@ -208,7 +201,10 @@ const springsFor = (shape: ExpressionShape): SpringShape => ({
  * the user's voice makes them a little larger and brighter; answering gives them a light, irregular bounce.
  */
 export class EyesAnimator {
-  readonly params = new Float32Array(EYE_PARAMS * 2);
+  /** The live shape: the two eyes, then the mouth's and the head's slots (the eyes again while there is no face). */
+  readonly params = new Float32Array(EYE_PARAMS * FACE_SLOTS);
+  /** v0.25: the face around the eyes (none by default). */
+  readonly face = new FaceAnimator();
   private readonly springs: SpringShape = springsFor(EXPRESSIONS.neutral);
   private requested: { name: EyeExpression; until: number } | null = null;
   private clock = 0;
@@ -314,7 +310,14 @@ export class EyesAnimator {
     const nod = dip >= 0 && dip < 0.7 ? -Math.sin(Math.PI * dip / 0.7) * 0.07 : 0;
     // Breathing: the pair rises and falls very slightly.
     const breath = Math.sin(this.clock * Math.PI * 2 * 0.22) * 0.006 * (calm ? 0.3 : 1);
-    return packEyes(shape, this.params, nod + breath, blink);
+    packEyes(shape, this.params, nod + breath, blink);
+    // v0.25: the mouth speaks while Aion answers — with the host's real loudness when there is one, else in syllables
+    // of its own, never a loop — and the face follows the pair.
+    const speaking = (safe === "responding" || safe === "speaking") && !this.requested;
+    const amplitude = clamp(inputs.amplitude ?? 0, 0, 1);
+    const syllable = 0.5 + 0.5 * Math.sin(since * Math.PI * 2 * 3.3 + 1.4 * Math.sin(since * Math.PI * 2 * 0.85));
+    const talk = !speaking ? 0 : (amplitude > 0.02 ? Math.min(1, amplitude * 1.5) : Math.pow(syllable, 0.7) * (0.45 + 0.55 * irregular(since * 2.3, 5.1))) * (calm ? 0.4 : 1);
+    return this.face.apply(this.params, step, { expression: name, talk, roll: shape.roll, lift: shape.lift + nod + breath, gazeX: shape.gazeX, gazeY: shape.gazeY, tempo });
   }
 
   /** A new expression begins: its entry action is an impulse to the springs. */

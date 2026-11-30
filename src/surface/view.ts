@@ -311,6 +311,7 @@ export class PresenceView {
     const previous = this.snapshot;
     this.snapshot = snapshot;
     this.aion.setBody(snapshot.body);
+    this.aion.setFace(snapshot.face ?? null);
     if (snapshot.gesture && snapshot.gesture.id !== this.gestureId) {
       // A fresh opening greets (the first snapshot of a window that was just opened, or a new open request).
       if (this.gestureId !== null || !previous) this.greeting.request(Date.now());

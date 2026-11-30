@@ -24,6 +24,7 @@ document. Release-by-release changes are in [CHANGELOG.md](../CHANGELOG.md).
 ```text
 "Open Aion."                         → Aion comes to the foreground, waves once and says hello
 "Show your eyes." · "Look happy."    → two cartoon eyes, smiling: ^ ^
+"Give yourself a round face."        → a head around the eyes and a mouth that speaks (v0.25)
 "Change your colour to blue."        → every particle turns blue (remembered); "Restore your original colour" → silver
 "Explain a² + b² = c²."              → the figure looks at the equation, points at c² and explains with its hands
 ```

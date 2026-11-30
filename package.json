@@ -1,6 +1,6 @@
 {
   "name": "aion-presence-plugin",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "description": "Aion Presence: a visual embodiment layer for Codex. Codex is the intelligence; Aion is the body.",
@@ -50,6 +50,7 @@
     "codex:verify": "tsx scripts/codex-verify.ts",
     "diagnose": "tsx scripts/diagnose.ts",
     "showcase": "tsx scripts/showcase.ts",
+    "gpu:parity": "tsx scripts/gpu-parity.ts",
     "scene": "tsx scripts/scene.ts",
     "scene:eval": "tsx scripts/scene-eval.ts",
     "geo:coverage": "tsx scripts/geo-coverage.ts",

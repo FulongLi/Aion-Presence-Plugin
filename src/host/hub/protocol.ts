@@ -3,6 +3,7 @@ import { z } from "zod";
 import { checkChart, PLAN_LIMITS, STEP_STATUSES, TALLY_MAX, type ChartSpec } from "../../core/chart";
 import { PLOT_LIMITS, PLOT_MIME } from "../../circuit/measure";
 import { AION_BODIES } from "../../core/body";
+import { FACE_SHAPES, type FaceShape } from "../../core/eyes/face";
 import {
   PRESENTED_ARTIFACT_TYPES, CHANGE_KINDS, cleanCode, cleanLine, cleanText, IMAGE_FITS, IMAGE_MODES, LIMITS, PORTRAIT_STYLES, RESULT_STATUSES, SYMBOL_NAMES, TERRAIN_STYLES,
   type PresentationContent,
@@ -96,7 +97,7 @@ export interface HubSnapshot extends Omit<PresenceSnapshot, "revision"> {
 
 export type HubCommand =
   | { type: "activity"; state: (typeof ACTIVITY_STATES)[number]; label?: string }
-  | { type: "body"; body: (typeof AION_BODIES)[number] }
+  | { type: "body"; body: (typeof AION_BODIES)[number]; face?: FaceShape | "none" }
   | { type: "present"; content: PresentationContent; hold?: number; presentation?: PresentationPreference; detail?: boolean; rate?: number }
   /** v0.6 `keep: "terrain"`: a route's card was closed — the route goes, the terrain it was drawn on stays a while. */
   | { type: "clear"; keep?: "terrain" }
@@ -289,7 +290,7 @@ export const presentationSchema = z.discriminatedUnion("kind", [
 
 export const hubCommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("activity"), state: z.enum(ACTIVITY_STATES), label: clean(cleanLine, LIMITS.label).optional() }).strict(),
-  z.object({ type: z.literal("body"), body: z.enum(AION_BODIES) }).strict(),
+  z.object({ type: z.literal("body"), body: z.enum(AION_BODIES), face: z.enum([...FACE_SHAPES, "none"]).optional() }).strict(),
   z.object({
     type: z.literal("present"), content: presentationSchema, hold: z.number().min(0).max(LIMITS.hold.max).optional(),
     presentation: z.enum(PRESENTATION_PREFERENCES).optional(), detail: z.boolean().optional(), rate: z.number().min(RATE_LIMITS.min).max(RATE_LIMITS.max).optional(),

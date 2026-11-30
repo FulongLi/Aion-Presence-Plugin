@@ -21,6 +21,7 @@ import { PLUGIN_ROOT, REPO_ROOT } from "./lib/pluginPackage";
  *   npm run showcase -- --headed           in a visible window (watch it live)
  *   npm run showcase -- --canvas           the Canvas 2D fallback renderer
  *   npm run showcase -- --list             the demo names
+ *   npm run showcase -- --console          print the page's console and errors (why a renderer fell back)
  *
  * It needs Chrome (CHROME_PATH overrides) and the network for portraits (cached in .e2e/cache after the first run).
  */
@@ -133,6 +134,52 @@ const DEMOS: Demo[] = [
         await ctx.wait(2.2);
       }
       await ctx.wait(2);
+    },
+  },
+  {
+    name: "face", title: "v0.25: a face around the eyes — five head shapes, the expressions, speaking", seconds: 60,
+    async run(ctx) {
+      ctx.apply({ type: "body", body: "eyes", face: "round" });
+      await ctx.wait(1.2); await ctx.shot("growing");
+      ctx.log(`renderer: ${await ctx.view<string>("v.diagnostics().renderer")}`);
+      await ctx.wait(3); await ctx.shot("round");
+      for (const expression of ["happy", "surprised", "thinking", "curious", "confused", "concerned", "sleepy"] as const) {
+        const at = expression === "sleepy" ? 4.2 : 1.6;
+        ctx.apply({ type: "express", expression, seconds: at + 1.2 });
+        await ctx.wait(at); await ctx.shot(`round-${expression}`);
+        await ctx.wait(1.8);
+      }
+      for (const face of ["square", "egg", "pill", "diamond"] as const) {
+        ctx.apply({ type: "body", body: "eyes", face });
+        await ctx.wait(2.4); await ctx.shot(face);
+      }
+      ctx.apply({ type: "body", body: "eyes", face: "round" });
+      ctx.apply({ type: "activity", state: "responding" });
+      await ctx.wait(1.5);
+      for (let k = 0; k < 4; k++) { await ctx.wait(0.17); await ctx.shot(`speaking-${k}`); }
+      ctx.apply({ type: "activity", state: "idle" });
+      ctx.apply({ type: "body", body: "eyes", face: "none" });
+      await ctx.wait(2.5); await ctx.shot("eyes-again");
+    },
+  },
+  {
+    name: "face-motion", title: "v0.25: the face in motion — growing out of the eyes, a happy hop, speaking, a change of shape", seconds: 24,
+    async run(ctx) {
+      const area = { x: 230, y: 40, width: 500, height: 440 };
+      ctx.apply({ type: "body", body: "eyes" });
+      await ctx.wait(4);
+      ctx.apply({ type: "body", body: "eyes", face: "round" });
+      await ctx.film("grows", 2.2, area);
+      ctx.apply({ type: "express", expression: "happy", seconds: 2 });
+      await ctx.film("happy", 2.4, area);
+      ctx.apply({ type: "activity", state: "responding" });
+      await ctx.wait(0.6);
+      await ctx.film("speaks", 3, area);
+      ctx.apply({ type: "activity", state: "idle" });
+      ctx.apply({ type: "body", body: "eyes", face: "pill" });
+      await ctx.film("pill", 2, area);
+      ctx.apply({ type: "body", body: "eyes", face: "egg" });
+      await ctx.film("egg", 2, area);
     },
   },
   {
@@ -1186,6 +1233,15 @@ async function runDemo(browser: Browser, demo: Demo) {
   // The real MCP server, connected to this showcase's hub through its runtime directory (as a second Codex session would).
   const aion = await connectAion({ home, resolver });
   const log = (text: string) => console.log(`    ${((Date.now() - started) / 1000).toFixed(1).padStart(5)} s  ${text}`);
+  if (args.includes("--console")) {
+    page.on("console", message => log(`console ${message.type()}: ${message.text().slice(0, 600)}`));
+    page.on("pageerror", error => log(`page error: ${error.message.slice(0, 400)}`));
+    // Why a WebGPU device was lost, and the errors nothing caught.
+    await page.addInitScript(`(() => { if (typeof GPUAdapter === "undefined") return; const request = GPUAdapter.prototype.requestDevice;
+      GPUAdapter.prototype.requestDevice = async function (...a) { const d = await request.apply(this, a);
+        d.lost.then(i => console.warn("WebGPU device lost: " + i.reason + " — " + i.message));
+        d.addEventListener("uncapturederror", e => console.warn("WebGPU error: " + e.error.message)); return d; }; })()`);
+  }
   await page.goto(`${hub.surfaceUrl}&debug=1${demo.speech ? "" : "&mic=0"}${canvas ? "&renderer=canvas" : ""}`);
   await page.addStyleTag({ content: "#debug { display: none !important; }" });
   const ctx: DemoContext = {
@@ -1241,7 +1297,10 @@ if (process.argv[1]?.endsWith("showcase.ts")) {
   if (!selected.length) { console.error(`showcase: no demo named ${chosen.join(", ")} (see --list)`); process.exit(1); }
   const speech = join(mkdtempSync(join(tmpdir(), "aion-speech-")), "speech.wav");
   speechWav(speech, { lead: 3, phrases: 6, tail: 4 });
-  const flags = ["--enable-unsafe-webgpu", "--use-angle=metal", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${speech}`, "--autoplay-policy=no-user-gesture-required"];
+  // (Off a Mac: Chrome's software WebGPU adapter, as in scripts/smoke.ts.)
+  const gpu = process.platform === "darwin" ? ["--enable-unsafe-webgpu", "--use-angle=metal"]
+    : ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-vulkan=swiftshader", "--use-angle=swiftshader", "--use-webgpu-adapter=swiftshader", "--ignore-gpu-blocklist"];
+  const flags = [...gpu, "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${speech}`, "--autoplay-policy=no-user-gesture-required"];
   const browser = await chromium.launch({ executablePath: chromePath, headless: !headed, args: flags });
   for (const demo of selected) await runDemo(browser, demo);
   await browser.close();

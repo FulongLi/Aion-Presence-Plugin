@@ -99,7 +99,11 @@ const hub = new PresenceHub({
 });
 await hub.start();
 hub.apply({ type: "open" });
-const GPU = ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-angle=metal"];
+// WebGPU: the Mac's own GPU; elsewhere (a Linux container without one) Chrome's software adapter, so the WebGPU
+// renderer itself is still what runs — slowly — rather than the canvas fallback twice. AION_SMOKE_GPU overrides the flags.
+const GPU = process.env.AION_SMOKE_GPU?.split(" ").filter(Boolean)
+  ?? (process.platform === "darwin" ? ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-angle=metal"]
+    : ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-vulkan=swiftshader", "--use-angle=swiftshader", "--use-webgpu-adapter=swiftshader", "--ignore-gpu-blocklist"]);
 const launch = (extra: string[] = []) => chromium.launch({ executablePath: chromePath, headless: true, args: [...GPU, ...extra] });
 // The default fake device (a test tone) for permission paths; the speech-like signal gets its own browser below.
 const browser = await launch(["--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"]);
@@ -247,6 +251,38 @@ async function v4(renderer: "auto" | "canvas") {
   await pause(800);
   check(await view<string>("v.aion.eyes.expression") === "happy", "express: the eyes look happy");
   await page.screenshot({ path: name("eyes-happy") });
+
+  // v0.25: a face around the eyes — a head outline (taller on screen than the eyes alone), a mouth that speaks. Measured
+  // below the diagnostics panel, which covers the top of the view (and the very top of a round head).
+  await pause(3_000);
+  const box = async () => page.evaluate(`(async (data) => { const img = new Image(); img.src = "data:image/png;base64," + data; await img.decode();
+    const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data; let top = c.height, bottom = 0, left = c.width, right = 0;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) { const i = (y * c.width + x) * 4; if (Math.max(d[i], d[i + 1], d[i + 2]) < 90) continue; if (y < top) top = y; if (y > bottom) bottom = y; if (x < left) left = x; if (x > right) right = x; }
+    return { height: (bottom - top) / 760, width: (right - left) / 760 }; })("${(await page.screenshot({ clip: { x: 0, y: 232, width: 1100, height: 528 } })).toString("base64")}")`) as Promise<{ height: number; width: number }>;
+  const faceLevel = () => view<number>("v.aion.eyes.face.level");
+  const alone = await box();
+  hub.apply({ type: "body", body: "eyes", face: "round" });
+  await pause(2_200);
+  const round = await box();
+  check(await faceLevel() === 1 && round.height > alone.height * 1.5 && round.width < round.height * 1.25,
+    `a round face grows around the eyes (${(alone.height * 100).toFixed(0)} % → ${(round.height * 100).toFixed(0)} % of the view's height)`);
+  await page.screenshot({ path: name("face-round") });
+  hub.apply({ type: "activity", state: "responding" });
+  const opens: number[] = [];
+  for (let i = 0; i < 26; i++) { opens.push(await view<number>("v.aion.eyes.params[35]")); await pause(85); }
+  check(Math.max(...opens) > Math.min(...opens) * 2.5, `its mouth opens and closes while Aion answers (${(Math.max(...opens) / Math.min(...opens)).toFixed(1)}× between its widest and its narrowest)`);
+  await page.screenshot({ path: name("face-speaking") });
+  hub.apply({ type: "activity", state: "idle" });
+  hub.apply({ type: "body", body: "eyes", face: "pill" });
+  await pause(2_000);
+  const pill = await box();
+  check(pill.width > pill.height * 1.4, `another head shape morphs in: a pill (${(pill.width / pill.height).toFixed(2)} times as wide as tall)`);
+  await page.screenshot({ path: name("face-pill") });
+  hub.apply({ type: "body", body: "eyes", face: "none" });
+  await pause(1_800);
+  const again = await box();
+  check(await faceLevel() === 0 && Math.abs(again.height - alone.height) < alone.height * 0.12, "and the face returns into the eyes");
 
   hub.apply({ type: "body", body: "figure" });
   await pause(3_000);
