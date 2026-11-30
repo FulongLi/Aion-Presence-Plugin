@@ -18,7 +18,9 @@ import type { ParityCase } from "./lib/gpuParityPage";
  *
  *   npm run gpu:parity                 (CHROME_PATH overrides the browser; AION_SMOKE_GPU its GPU flags)
  */
-const TOLERANCE = { position: 2e-4, tone: 2e-3, grain: 1e-4 };
+// World units. Chrome's software adapter computes sin and cos to about 1e-4, which shows wherever a shape is tilted
+// (up to 2.1e-4 at the tip of a star half-way through a spin); a formula that differed would be off by hundredths.
+const TOLERANCE = { position: 5e-4, tone: 2e-3, grain: 1e-4 };
 const chromePath = process.env.CHROME_PATH ?? ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/chromium"].find(existsSync);
 if (!chromePath) { console.error("gpu:parity needs Chrome (set CHROME_PATH)."); process.exit(1); }
 const flags = process.env.AION_SMOKE_GPU?.split(" ").filter(Boolean)
