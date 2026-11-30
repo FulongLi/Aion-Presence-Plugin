@@ -104,9 +104,10 @@ at the clip's speed, in both renderers. Morph targets (v0.9.1) are evaluated bef
 
 Control: `show_model {animation: "<clip>"}` starts one of the clips the result lists (`"stop"` ends it); while it plays,
 `control_animation` pauses, resumes, replays it or changes its speed (slow, normal, fast, slower, faster; 0.25–2.5×), in
-place. Not done (on purpose): no motion is invented. A model without clips has no animation — Aion says so and offers to
-turn it (`set_scene_view`); `express` gestures belong to Aion's own bodies. No retargeting between skeletons, no motion
-capture, one clip at a time (which one can follow Aion's state: [below](#animation-logic-v020)).
+place. Not done (on purpose): no animation is invented. A model without clips has no animation of its own — Aion says so
+and offers to turn it (`set_scene_view`) or to bring it [alive](#alive-v024), which moves the body as a whole and is
+never passed off as the model's animation; `express` gestures belong to Aion's own bodies. No retargeting between
+skeletons, no motion capture, one clip at a time (which one can follow Aion's state: [below](#animation-logic-v020)).
 
 ### Animation logic (v0.20)
 
@@ -143,6 +144,48 @@ write them, manifest choices and their refusals, the fall-backs, the Fox's three
 FBX with a sidecar from the models folder, the hub's validation, a hand-over without a jump; in the real renderer the
 Fox goes from Survey to Run to Walk as Aion's state changes, holding its form throughout. Not verified: a character
 made for this by an animator, and real Codex or Claude Code sessions.
+
+### Alive (v0.24)
+
+Most models people have are still: a mesh without a skeleton or a clip. `show_model {animation: "alive"}` makes any
+model — still or animated — a **living body** for Aion's state, the first step towards a model that is Aion's companion
+form rather than something it shows for a moment.
+
+![Lumen alive: idle, thinking, and after an error](media/v0.24/lumen-alive.png)
+
+| State | The body |
+| --- | --- |
+| `idle` | breathes (3.4 s), sways a little, and hops once every 7 s |
+| `listening` | leans towards the user and rises slightly |
+| `thinking` | tilts from side to side (2.8 s), leaning back a little |
+| `working` | small quick bounces (2.2 a second) |
+| `responding` | rises and falls in phrases, like speech |
+| `complete` | two jumps (0.7 s each), then breathing |
+| `error` | a shiver that dies away, then a droop: lower, leaning forward |
+
+- **What moves** is the whole body, as one soft thing: a stretch along its height that keeps its volume (taller is
+  thinner), a tilt and a lean about its base (the feet stay where they are), a lift, a shake. The top follows the base
+  0.18 s late, so ears and antennae trail. Limbs never move on their own — that would be inventing an animation.
+  `src/render/modelLife.ts` is the whole of it: pure functions of the state and the time, applied to the particles'
+  positions each frame (to the clip's pose when a clip plays, to the rest pose otherwise).
+- **With clips**: a model that has clips for Aion's states ([above](#animation-logic-v020)) plays them as well — the Fox
+  walks *and* breathes. A model without them is alive all the same, and the result says which it is.
+- **Facing**: a living body faces the user (with a slight downward look) instead of turning slowly; the user can still
+  drag it round, and `set_scene_view` still turns it. Coming from a turning model, the view eases round the short way.
+- **A change of state** hands over from the pose on show in 0.4 s (no jump even when states change mid-way); the model
+  is never formed again. `colors` changes in place and keeps it alive; `animation: "stop"` ends it (the body returns to
+  the file's pose).
+- **Limits**: no expressions (a face is the next step), no reactions to the pointer, no sounds; the motion is the same
+  for every model, scaled to its height and width, so a very wide or very tall model can look stiffer than a round one.
+
+Verified (`tests/v024-life.test.ts`, 5 tests; `npm run smoke -- --only=models`, both renderers): every state's pose
+stays within bounds and is periodic where it should be; volume is kept, the base stays put and the top lags; a change
+of state changes no part of the pose by more than 0.02 a frame at 60 fps; `show_model alive` for Lumen (no state clips) and
+the Fox (with them), kept through a colour change and ended by `stop`; the view facing front. In the real renderer,
+measured on screen: thinking moves Lumen's middle 5–6 % of the view sideways, complete lifts its top 12–13 %,
+an error lowers it, all without the model being formed again. Not verified: real Codex or Claude Code sessions; the
+user's own models (only Lumen and the Fox were used); whether the timing *feels* right to a person — that is the
+owner's to judge.
 
 **Making an animated model** (v0.9.1): any tool that exports glTF 2.0 with a skin and/or morph targets and named clips
 (Blender: File → Export → glTF 2.0, "Animation" on). For Aion's own fixtures, `scripts/lib/rig.ts` builds one in code:
@@ -329,6 +372,7 @@ bundle, validated again on decode (header, counts, exact length). Catalogue JSON
   becomes Lumen in teal, silver applied in place (no re-form), Lumen → Fox directly (no phase back to the sphere), the Fox
   orange, turned by `set_scene_view`, walking with its own clip (screen motion measured), an uninstalled model refused
   with nothing else shown, "another one", back to the sphere, no page errors. The frames are the GIF above.
+- **Alive** (`tests/v024-life.test.ts`, 5 tests; the models smoke section): see [Alive](#alive-v024).
 - **Not verified**: a real Codex conversation choosing `show_model` (only the MCP path and the Skill's examples were
   tested); real Sketchfab Pokémon models (none was downloaded — see Rights); Windows and Linux renderers; WebGPU on a
   discrete GPU or a phone.

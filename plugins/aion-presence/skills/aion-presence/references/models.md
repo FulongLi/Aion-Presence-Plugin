@@ -10,8 +10,12 @@ place, no name needed while one is on show. `animation`: only one of the model's
 model whose clips are named for them or whose `.aion.json` says which (`"states"`); the result lists what plays when, and a
 model without such clips is refused with how to add them (use it when the user wants a character to *be* you, "act as
 yourself"); `"stop"` stops it; while it plays, `control_animation` pauses, resumes, replays it or changes its speed
-("slower", "faster", slow / normal / fast). A model without clips has no animation: say so and offer to turn it — never fake a wave
-with `express` or a distortion. Another model while one is on show morphs straight into it. "Return to your original
+("slower", "faster", slow / normal / fast). `"alive"` makes the model a **living body** — it breathes, sways and now and then
+hops while you are idle, leans in when you listen, tilts from side to side as you think, bounces as you work, jumps when you
+finish and droops on an error — for *any* model, clips or none (its state clips play too when it has them), facing the user
+instead of turning. Use it when the user wants a pet, a companion, a character that is alive ("bring it to life", "be my
+pet", "keep me company as the fox"). It is the motion of the whole body, never of limbs: a model without clips still has
+no animation of its own — say so if asked to make it wave or walk, and never fake that with `express` or a distortion. Another model while one is on show morphs straight into it. "Return to your original
 form" while a model is on show is `clear_presentation`. `action: "find"` lists or searches the library (what is
 installed, what is only catalogued, what is restricted). Honesty and rights: if the result says
 `model-not-installed` or `model-unknown`, tell the user plainly that Aion does not have that model, never show

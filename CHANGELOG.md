@@ -4,6 +4,33 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.24.0] — Unreleased
+
+Aion's model body comes alive — the first step of the companion ("electronic pet") direction. Docs:
+[MODEL-LIBRARY.md](docs/MODEL-LIBRARY.md#alive-v024).
+
+### Added
+- **`show_model {animation: "alive"}`**: any model — a still mesh too — becomes a living body for Aion's state. It
+  breathes, sways and now and then hops while idle, leans in when listening, tilts from side to side while thinking,
+  bounces while working, rises and falls in phrases while responding, jumps twice on completion, and shivers and droops
+  on an error. It is the motion of the whole body (a volume-keeping stretch, a tilt and a lean about its base, a lift,
+  with the top trailing), never of limbs, and never passed off as the model's own animation. A model with clips for
+  Aion's states plays them as well.
+- A living body **faces the user** instead of turning slowly (it can still be dragged and turned); coming from a
+  turning model the view eases round the short way.
+
+### Changed
+- `show_model`'s `animation` hint names `alive` (+39 B of tool metadata: Full 59,187 B of the 60,000 B target).
+- The model reference in the skill: a model without clips still has no animation of its own, and can be offered life.
+
+### Verified
+- `tests/v024-life.test.ts` (5 tests): bounded poses, volume and base kept, a state change handed over without a jump,
+  `show_model alive` for Lumen and the Fox through MCP, the facing.
+- Real renderer (`npm run smoke -- --only=models`, WebGPU path and canvas): Lumen alive follows idle, thinking
+  (its middle moves 5–6 % of the view), complete (its top rises 12–13 %) and error (droops), never formed again.
+- **Not verified**: real Codex or Claude Code sessions; the user's own models (franchise characters stay local and
+  were not used); whether the timing feels right — the owner's to judge.
+
 ## [0.23.0] — Unreleased
 
 Real-host verification made ready. Docs: [SCENE-GENERATION-TESTS.md](docs/SCENE-GENERATION-TESTS.md).
