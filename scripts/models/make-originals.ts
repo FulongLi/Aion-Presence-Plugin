@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CapsuleGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
 import { BOUNCE_SECONDS, bounceMorphs, placed, RigBuilder, softBounce } from "../lib/rig";
+import { PETS } from "./pets";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const out = join(root, "plugins/aion-presence/assets/models/originals");
@@ -59,6 +60,9 @@ function lumen(): Uint8Array {
 }
 
 mkdirSync(out, { recursive: true });
-const glb = lumen();
-writeFileSync(join(out, "lumen.glb"), glb);
-console.log(`lumen.glb: ${(glb.byteLength / 1024).toFixed(0)} KB`);
+// Lumen, and (v0.27) Aion's companions: a ball, a star, a cloud and a sprout (scripts/models/pets.ts).
+for (const [name, make] of Object.entries({ lumen, ...PETS })) {
+  const glb = make();
+  writeFileSync(join(out, `${name}.glb`), glb);
+  console.log(`${name}.glb: ${(glb.byteLength / 1024).toFixed(0)} KB`);
+}

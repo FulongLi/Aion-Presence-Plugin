@@ -6,6 +6,7 @@ What the plugin ships for the model library (v0.9). How it works: `docs/MODEL-LI
 | --- | --- | --- |
 | `library.json` | Manifests (`aion.model/1`) of the bundled models | redistributable |
 | `originals/lumen.glb` | Lumen, Aion's own test character (`scripts/models/make-originals.ts`) | redistributable |
+| `originals/pip.glb`, `stella.glb`, `nimbo.glb`, `sprout.glb` | Aion's own companions (v0.27): a ball, a star, a cloud and a sprout, each with a face and a clip for each of Aion's states (`scripts/models/pets.ts`) | redistributable |
 | `khronos/fox.glb` | The Khronos Fox, unmodified: model CC0 1.0 (PixelMannen); rigging and animation CC BY 4.0 (tomkranis); glTF conversion CC BY 4.0 (AsoboStudio and scurest) | redistributable, credited |
 | `catalogue/pokemon.json` | References to fan-made Pokémon models on Sketchfab — metadata only, no model files | catalogued |
 
