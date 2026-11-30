@@ -41,23 +41,43 @@ export class OrbitController {
   spinRate = ORBIT.spin;
   spinning = true;
   private tilt = 0;
+  /** The yaw of the object's own default view (v0.24: a living body faces you; anything else is a little turned). */
+  private homeYaw = ORBIT.yaw;
   private goal = { yaw: ORBIT.yaw, pitch: 0, zoom: 1 };
   private velocity = 0;
   private idle = Infinity;
   private dragging: { x: number; y: number; id: number } | null = null;
 
   /** A new 3D object: its own default view. */
-  reset(motion: { orbit?: number; tilt?: number } = {}) {
+  reset(motion: { orbit?: number; tilt?: number; yaw?: number } = {}) {
     this.tilt = clamp(motion.tilt ?? 0.25, ORBIT.pitch.min, ORBIT.pitch.max);
     this.spinRate = motion.orbit ?? ORBIT.spin;
-    this.yaw = this.goal.yaw = ORBIT.yaw;
+    this.homeYaw = motion.yaw ?? ORBIT.yaw;
+    this.yaw = this.goal.yaw = this.homeYaw;
     this.pitch = this.goal.pitch = this.tilt;
     this.zoom = this.goal.zoom = 1;
     this.velocity = 0; this.idle = Infinity; this.spinning = this.spinRate > 0;
   }
 
   /** Back to the default view, eased (the slow turn resumes). */
-  home() { this.goal = { yaw: this.yaw + ((ORBIT.yaw - this.yaw) % (Math.PI * 2)), pitch: this.tilt, zoom: 1 }; this.spinning = this.spinRate > 0; this.idle = 0; }
+  home() { this.goal = { yaw: this.yaw + this.shortest(this.homeYaw - this.yaw), pitch: this.tilt, zoom: 1 }; this.spinning = this.spinRate > 0; this.idle = 0; }
+
+  /**
+   * v0.24: an object that takes the place of another without the view starting again (one model morphing into the
+   * next): if it has a view of its own, that is turned to, eased the short way round — a living body ends up facing you.
+   */
+  turnTo(motion: { orbit?: number; tilt?: number; yaw?: number } = {}) {
+    this.tilt = clamp(motion.tilt ?? 0.25, ORBIT.pitch.min, ORBIT.pitch.max);
+    this.spinRate = motion.orbit ?? ORBIT.spin;
+    this.homeYaw = motion.yaw ?? ORBIT.yaw;
+    // An object without a view of its own carries on turning from where the last one was (as before v0.24).
+    if (motion.yaw === undefined) { this.spinning = this.spinRate > 0; return; }
+    this.velocity = 0;
+    this.home();
+  }
+
+  /** The same angle within half a turn either way. */
+  private shortest(angle: number) { const turn = Math.PI * 2; return ((angle % turn) + turn + Math.PI) % turn - Math.PI; }
 
   command(command: OrbitCommand) {
     if (command.reset) { this.home(); return; }

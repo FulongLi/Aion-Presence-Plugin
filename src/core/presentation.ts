@@ -131,6 +131,8 @@ export type PresentationContent =
     kind: "model"; media: MediaRef; model: string; label: string; colors: "original" | "silver"; credit?: string; animation?: string; playing?: boolean; speed?: number; restart?: number;
     /** v0.20: the model's clips for Aion's states (the same particles, another clip each): the surface plays the one for the state Aion is in. */
     states?: ModelStateClips;
+    /** v0.24: the body moves as a living thing for Aion's state (breathing, leaning, hopping as a whole), whether or not it has clips. */
+    life?: boolean;
   }
   /**
    * Music notation (v0.4.2): a validated score drawn exactly on a card (the notation engine), with what to highlight.
@@ -281,7 +283,7 @@ export type BodyVisual =
   | { type: "emoji"; emoji: string }
   | { type: "scene"; scene: Scene3D }
   /** v0.9: a model's particles (the media), in its colours, its clip playing or not. */
-  | { type: "model"; media: MediaRef; model: string; colors: "original" | "silver"; playing?: boolean; speed?: number; restart?: number; states?: ModelStateClips }
+  | { type: "model"; media: MediaRef; model: string; colors: "original" | "silver"; playing?: boolean; speed?: number; restart?: number; states?: ModelStateClips; life?: boolean }
   /** v0.4.3: the body writes a symbol (a writing target revealed stroke by stroke); v0.4.4: from its source. */
   | { type: "writing"; stroke: string; source: WritingSource; highlight?: "radical" }
   /** v0.4.3: the body itself (as the figure) performs an action sequence; nothing is formed. */
@@ -310,7 +312,7 @@ function bodyVisual(presentation: PresentationContent): BodyVisual {
     case "scene": return { type: "scene", scene: presentation.scene };
     case "model": return {
       type: "model", media: presentation.media, model: presentation.model, colors: presentation.colors, ...(presentation.playing ? { playing: true } : {}),
-      ...(presentation.states ? { states: presentation.states } : {}),
+      ...(presentation.states ? { states: presentation.states } : {}), ...(presentation.life ? { life: true } : {}),
       ...(presentation.speed !== undefined ? { speed: presentation.speed } : {}), ...(presentation.restart !== undefined ? { restart: presentation.restart } : {}),
     };
     case "music": return presentation.symbol ? { type: "form", form: presentation.symbol } : { type: "none" };

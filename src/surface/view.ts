@@ -30,7 +30,7 @@ import { HOLD_SECONDS, markerWords, type GeoMarker } from "../core/presentation"
 import { normalizeImage } from "../visual/image";
 import { isSolidTarget, type MorphTarget } from "../visual/types";
 import { decodeBundle } from "../visual/models/bundle";
-import { clipFor } from "../visual/models/states";
+import { clipFor, clipState } from "../visual/models/states";
 import { buildCard } from "./card";
 import { decodeImage, rasterizeEmoji, rasterizeText } from "./glyphs";
 import { ImmersiveController } from "./immersive";
@@ -264,7 +264,7 @@ export class PresenceView {
     const target = this.visual.target;
     const solid = isSolidTarget(target?.visual) && this.visual.phase !== "sphere";
     // A model morphing straight into the next keeps the view the user turned it to (v0.9).
-    if (solid && this.visual.revision !== this.orbitRevision) { this.orbitRevision = this.visual.revision; if (!this.visual.crossing) this.orbit.reset(target!.motion); }
+    if (solid && this.visual.revision !== this.orbitRevision) { this.orbitRevision = this.visual.revision; if (!this.visual.crossing) this.orbit.reset(target!.motion); else this.orbit.turnTo(target!.motion); }
     this.orbit.active = solid;
     return this.orbit.sample(dt);
   }
@@ -515,6 +515,11 @@ export class PresenceView {
   private stateClip = "";
   private applyStateClip(snapshot: HubSnapshot) {
     const presentation = snapshot.presentation;
+    // v0.24: a living body takes the state it moves for from the same snapshot.
+    const shown = this.visual.target?.visual;
+    if (shown?.kind === "model" && presentation?.kind === "model" && shown.id === presentation.model) {
+      if (presentation.life) shown.life = clipState(snapshot.activity.state); else delete shown.life;
+    }
     if (presentation?.kind !== "model" || !presentation.states) return;
     const formed = this.visual.target?.visual;
     if (formed?.kind !== "model" || formed.id !== presentation.model || !this.stateClip) return;
@@ -815,8 +820,12 @@ export class PresenceView {
         const particles = decodeBundle(new Uint8Array(await blob.arrayBuffer()));
         signal.throwIfAborted();
         return {
-          visual: { kind: "model", id: request.model, particles, colors: request.colors, playing: request.playing === true, speed: request.speed, restart: request.restart }, hold, label: request.model,
-          transition: { form: 2.4, return: 1.8 }, motion: { orbit: ORBIT.spin * 0.8, tilt: 8 * Math.PI / 180 },
+          visual: {
+            kind: "model", id: request.model, particles, colors: request.colors, playing: request.playing === true, speed: request.speed, restart: request.restart,
+            ...(request.life && this.snapshot ? { life: clipState(this.snapshot.activity.state) } : {}),
+          }, hold, label: request.model,
+          // A living body faces you (its own motion is its life); any other model turns slowly to be seen all round.
+          transition: { form: 2.4, return: 1.8 }, motion: request.life ? { orbit: 0, tilt: 5 * Math.PI / 180, yaw: 0 } : { orbit: ORBIT.spin * 0.8, tilt: 8 * Math.PI / 180 },
         };
       }
       case "writing": {
