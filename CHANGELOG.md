@@ -4,6 +4,30 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.27.0] — Unreleased
+
+Aion's own 3D companions, bundled. Docs: [MODEL-LIBRARY.md](docs/MODEL-LIBRARY.md#aions-companions-v027).
+
+### Added
+- **Four bundled 3D characters** of Aion's own: **Pip** (a hovering ball), **Stella** (a star), **Nimbo** (a cloud)
+  and **Sprout** — each rigged, with a face, and with five looping clips named for Aion's states (Idle, Think, Talk,
+  Happy, Sad), so `show_model {model: "stella", animation: "alive"}` makes it act as Aion: it idles and blinks,
+  thinks with a tilt, talks, jumps when work is done and droops on an error. Names in English and Chinese (小球, 小星星,
+  云朵, 小芽). 1.5 MB in all.
+- **A material's grain density**: a glTF material with `extras.aionDensity` receives that many times the grains of
+  its area — the companions' eyes and mouths are solid light on a body of dust. Other models are sampled as before.
+
+### Not done, on purpose
+- **No Pikachu, Koromon or other franchise character is bundled**, though the owner asked for demonstration models of
+  them: no model of those characters is licensed for redistribution (a fan model's licence does not cover the
+  character). They remain catalogued references; a file the user downloads goes into `~/.aion-presence/my-models/`
+  and is then shown, alive, like any other model.
+
+### Verified
+- `tests/v027-pets.test.ts` (4 tests) and the whole suite; `npm run smoke -- --only=models` (canvas renderer — no GPU
+  where it ran): 小星星 alive, its Happy jump and its Sad droop.
+- **Not verified**: the WebGPU renderer on a real GPU; real Codex or Claude Code sessions.
+
 ## [0.26.0] — Unreleased
 
 More of a face: livelier, and it answers. Docs: [EYES.md](docs/EYES.md#more-of-a-face-v026).

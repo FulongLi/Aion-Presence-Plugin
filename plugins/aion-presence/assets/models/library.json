@@ -2,7 +2,7 @@
   "schema": "aion.model-catalogue/1",
   "title": "Aion's bundled models",
   "description": "Models shipped with the plugin. Each is redistributable: its licence allows redistribution and it depicts no third-party design. Credits are shown while a model is formed.",
-  "generated": "2026-11-08",
+  "generated": "2026-11-30",
   "entries": [
     {
       "schema": "aion.model/1",
@@ -119,6 +119,233 @@
         }
       },
       "file": "khronos/fox.glb"
+    },
+    {
+      "schema": "aion.model/1",
+      "id": "aion-pip",
+      "name": "Pip",
+      "aliases": [
+        "Aion Pip",
+        "the ball",
+        "ball",
+        "orb",
+        "小球",
+        "球球",
+        "圆球宠物"
+      ],
+      "category": "character",
+      "subject": "pip",
+      "source": {
+        "site": "Aion Presence",
+        "url": "https://github.com/FulongLi/Aion-Presence-Plugin/blob/main/scripts/models/pets.ts",
+        "title": "Pip",
+        "author": "Aion Presence project",
+        "formats": [
+          "glb"
+        ]
+      },
+      "licence": {
+        "id": "LicenseRef-Aion",
+        "label": "Aion Presence licence (see LICENSE)",
+        "url": "https://github.com/FulongLi/Aion-Presence-Plugin/blob/main/LICENSE",
+        "attribution": "Pip · an original Aion Presence companion",
+        "modification": "yes",
+        "redistribution": "yes",
+        "commercial": "unknown"
+      },
+      "rights": {
+        "underlyingIp": "original",
+        "ipOwner": "Aion Presence project",
+        "redistributionVerified": true,
+        "extractedGameAsset": "no",
+        "notes": "Designed for this project and built procedurally by scripts/models/pets.ts (v0.27): a hovering ball with a glowing bead on an antenna and two small hands. Rigged, with a face on bones and five looping clips named for Aion's states (Idle, Think, Talk, Happy, Sad)."
+      },
+      "availability": "redistributable",
+      "download": {
+        "available": true,
+        "method": "direct",
+        "requiresAccount": false,
+        "status": "downloaded"
+      },
+      "checked": "2026-11-30",
+      "particle": {
+        "colors": "original",
+        "detail": "high"
+      },
+      "file": "originals/pip.glb",
+      "stats": {
+        "triangles": 6392,
+        "animations": 5
+      }
+    },
+    {
+      "schema": "aion.model/1",
+      "id": "aion-stella",
+      "name": "Stella",
+      "aliases": [
+        "Aion Stella",
+        "the star",
+        "star",
+        "小星星",
+        "星星"
+      ],
+      "category": "character",
+      "subject": "stella",
+      "source": {
+        "site": "Aion Presence",
+        "url": "https://github.com/FulongLi/Aion-Presence-Plugin/blob/main/scripts/models/pets.ts",
+        "title": "Stella",
+        "author": "Aion Presence project",
+        "formats": [
+          "glb"
+        ]
+      },
+      "licence": {
+        "id": "LicenseRef-Aion",
+        "label": "Aion Presence licence (see LICENSE)",
+        "url": "https://github.com/FulongLi/Aion-Presence-Plugin/blob/main/LICENSE",
+        "attribution": "Stella · an original Aion Presence companion",
+        "modification": "yes",
+        "redistribution": "yes",
+        "commercial": "unknown"
+      },
+      "rights": {
+        "underlyingIp": "original",
+        "ipOwner": "Aion Presence project",
+        "redistributionVerified": true,
+        "extractedGameAsset": "no",
+        "notes": "Designed for this project and built procedurally by scripts/models/pets.ts (v0.27): a puffy five-pointed star standing on two of its points. Rigged, with a face on bones and five looping clips named for Aion's states (Idle, Think, Talk, Happy, Sad)."
+      },
+      "availability": "redistributable",
+      "download": {
+        "available": true,
+        "method": "direct",
+        "requiresAccount": false,
+        "status": "downloaded"
+      },
+      "checked": "2026-11-30",
+      "particle": {
+        "colors": "original",
+        "detail": "high"
+      },
+      "file": "originals/stella.glb",
+      "stats": {
+        "triangles": 8776,
+        "animations": 5
+      }
+    },
+    {
+      "schema": "aion.model/1",
+      "id": "aion-nimbo",
+      "name": "Nimbo",
+      "aliases": [
+        "Aion Nimbo",
+        "the cloud",
+        "cloud",
+        "小云",
+        "云朵"
+      ],
+      "category": "character",
+      "subject": "nimbo",
+      "source": {
+        "site": "Aion Presence",
+        "url": "https://github.com/FulongLi/Aion-Presence-Plugin/blob/main/scripts/models/pets.ts",
+        "title": "Nimbo",
+        "author": "Aion Presence project",
+        "formats": [
+          "glb"
+        ]
+      },
+      "licence": {
+        "id": "LicenseRef-Aion",
+        "label": "Aion Presence licence (see LICENSE)",
+        "url": "https://github.com/FulongLi/Aion-Presence-Plugin/blob/main/LICENSE",
+        "attribution": "Nimbo · an original Aion Presence companion",
+        "modification": "yes",
+        "redistribution": "yes",
+        "commercial": "unknown"
+      },
+      "rights": {
+        "underlyingIp": "original",
+        "ipOwner": "Aion Presence project",
+        "redistributionVerified": true,
+        "extractedGameAsset": "no",
+        "notes": "Designed for this project and built procedurally by scripts/models/pets.ts (v0.27): a hovering cloud with three drops beneath it. Rigged, with a face on bones and five looping clips named for Aion's states (Idle, Think, Talk, Happy, Sad)."
+      },
+      "availability": "redistributable",
+      "download": {
+        "available": true,
+        "method": "direct",
+        "requiresAccount": false,
+        "status": "downloaded"
+      },
+      "checked": "2026-11-30",
+      "particle": {
+        "colors": "original",
+        "detail": "high"
+      },
+      "file": "originals/nimbo.glb",
+      "stats": {
+        "triangles": 12888,
+        "animations": 5
+      }
+    },
+    {
+      "schema": "aion.model/1",
+      "id": "aion-sprout",
+      "name": "Sprout",
+      "aliases": [
+        "Aion Sprout",
+        "the sprout",
+        "sprout",
+        "seedling",
+        "小芽",
+        "豆芽"
+      ],
+      "category": "character",
+      "subject": "sprout",
+      "source": {
+        "site": "Aion Presence",
+        "url": "https://github.com/FulongLi/Aion-Presence-Plugin/blob/main/scripts/models/pets.ts",
+        "title": "Sprout",
+        "author": "Aion Presence project",
+        "formats": [
+          "glb"
+        ]
+      },
+      "licence": {
+        "id": "LicenseRef-Aion",
+        "label": "Aion Presence licence (see LICENSE)",
+        "url": "https://github.com/FulongLi/Aion-Presence-Plugin/blob/main/LICENSE",
+        "attribution": "Sprout · an original Aion Presence companion",
+        "modification": "yes",
+        "redistribution": "yes",
+        "commercial": "unknown"
+      },
+      "rights": {
+        "underlyingIp": "original",
+        "ipOwner": "Aion Presence project",
+        "redistributionVerified": true,
+        "extractedGameAsset": "no",
+        "notes": "Designed for this project and built procedurally by scripts/models/pets.ts (v0.27): a seed drawn up to a point, with two leaves and two small feet. Rigged, with a face on bones and five looping clips named for Aion's states (Idle, Think, Talk, Happy, Sad)."
+      },
+      "availability": "redistributable",
+      "download": {
+        "available": true,
+        "method": "direct",
+        "requiresAccount": false,
+        "status": "downloaded"
+      },
+      "checked": "2026-11-30",
+      "particle": {
+        "colors": "original",
+        "detail": "high"
+      },
+      "file": "originals/sprout.glb",
+      "stats": {
+        "triangles": 6560,
+        "animations": 5
+      }
     }
   ]
 }

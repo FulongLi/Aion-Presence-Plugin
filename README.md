@@ -7,7 +7,7 @@ or as interactive 3D scenes generated from what you describe.
 
 Aion is not another AI model. It makes **no model API calls and needs no API key**; everything Aion says, Codex says.
 
-*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.26.0** ·
+*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.27.0** ·
 [Changelog](CHANGELOG.md)
 
 ```text
@@ -33,9 +33,9 @@ to you:   one presence, speaking in the first person — "Here's Nikola Tesla."
 - **Engineering simulation** — with Gmsh and Elmer FEM installed, Codex runs real finite-element analyses of those parts
   (DC current density, resistance, Joule losses, temperature — steady or over time, electro-thermal) and Aion shows the computed
   fields: legends, sections, vectors, probes. Change the part and run it again, or sweep a dimension and see the curve.
-- **Becomes 3D models** — Aion re-forms its particles into a model from its library or from a file you give it, in the
-  model's colours or its own silver, morphing from one into the next and playing the model's own animation — which
-  can follow Aion's own states. FBX and glTF characters come in as they are.
+- **Becomes 3D models** — Aion re-forms its particles into a model from its library or a file you give it (FBX, glTF),
+  morphing from one into the next and playing the model's own animation, which can follow Aion's states. Four small
+  companions of its own — a ball, a star, a cloud, a sprout — are built in and act as Aion does.
 - **Circuit simulation** — with ngspice installed, Codex writes a circuit as data and Aion shows what the solver computed:
   waveforms, gain and phase, ripple, a −3 dB corner. "Simulate a 24 V to 12 V buck at 100 kHz." → "What if L is 47 µH?"
 - **Interactive 3D cards** — an Earth–Moon system, a glTF/GLB CAD viewer, and **generated scenes**: describe a solar

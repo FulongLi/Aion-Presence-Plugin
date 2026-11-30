@@ -146,6 +146,52 @@ FBX with a sidecar from the models folder, the hub's validation, a hand-over wit
 Fox goes from Survey to Run to Walk as Aion's state changes, holding its form throughout. Not verified: a character
 made for this by an animator, and real Codex or Claude Code sessions.
 
+### Aion's companions (v0.27)
+
+![Pip, Stella, Nimbo and Sprout: idle, thinking, answering, done, an error](media/v0.27/companions.png)
+
+Four small 3D characters of Aion's own, bundled with the plugin so there is always something to show: **Pip** (a
+hovering ball with a glowing bead on an antenna and two small hands), **Stella** (a puffy five-pointed star), **Nimbo**
+(a cloud with three drops) and **Sprout** (a seed with two leaves). They are real 3D models — they can be turned and
+seen from any side — designed for this project (`scripts/models/pets.ts`, built by `npm run models:originals`), so they
+depict no one else's character and are redistributable.
+
+```text
+show_model { "model": "stella", "animation": "alive" }      "Be the little star." · "变成小星星"
+```
+
+![They talk, and jump when work is done](media/v0.27/companions.gif)
+
+- **They act as Aion.** Each has five looping clips named for Aion's states — `Idle` (breathing, a blink and later a
+  double blink), `Think` (tilted, one eye narrowed, looking up and aside), `Talk` (the mouth opening in syllables of
+  different sizes), `Happy` (a jump with squash and stretch, eyes squeezed, mouth wide open) and `Sad` (lower, bowed,
+  a frown, everything drooping) — so [the animation logic](#animation-logic-v020) finds them by name: listening plays
+  the idle clip, working the thinking one. With `"alive"` the body's own life is added on top.
+- **A face made for particles.** On a dark stage a face reads by light: the eyes and the mouth are white, on a
+  coloured body, and their material asks for **nine times the grains of its area** (below), so they are solid light on
+  a body of dust — about a fifth of a companion's grains are its face. Expressions are bone scales, not morph targets
+  (a blink squashes an eye's bone; the mouth opens by its bone's height and frowns by a negative one), which keeps each
+  file at 300–520 KB.
+- **A material's grain density** (any model): a glTF material with `"extras": { "aionDensity": n }` (0.25–12) gets `n`
+  times the grains of its area. Use it on the small surfaces that carry a model's meaning. A model that asks for
+  nothing is sampled exactly as before.
+
+**Franchise characters are not bundled.** The owner asked for demonstration models of Pikachu, Koromon and the like.
+There is no openly licensed model of those characters that could be shipped: a Creative Commons licence on a fan
+model covers the modeller's work, not the character, which belongs to its rights holder (see
+[Rights](#rights-and-the-three-states)). They stay what they were — catalogued references; a model the user downloads
+is imported into their own library and shown, alive, like any other: put the file in `~/.aion-presence/my-models/`
+(or `show_model {action: "import"}`), then "become Pikachu, alive".
+
+Verified (`tests/v027-pets.test.ts`, 4 tests): the density on two equal squares (four fifths of the grains on the one
+that asks for four times); every companion's manifest, size and clips; from the baked frames of every clip of every
+companion — a blink, a tilt with one eye narrowed, a mouth that opens to more than twice its rest and closes, a jump
+of more than a fifth of its height with a squash on landing, a droop — and that each clip loops; the names in English
+and Chinese through the service. In the renderer (`npm run smoke -- --only=models`, canvas renderer — no GPU where it
+ran): 小星星 forms alive, jumps with its Happy clip (its top rises 21–22 % of the view) and droops with its Sad clip.
+Not verified: the WebGPU renderer on a real GPU; real Codex or Claude Code sessions; whether the four read as
+characters to someone else — the owner's to judge.
+
 ### Alive (v0.24)
 
 Most models people have are still: a mesh without a skeleton or a clip. `show_model {animation: "alive"}` makes any

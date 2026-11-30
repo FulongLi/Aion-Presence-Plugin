@@ -190,6 +190,24 @@ const DEMOS: Demo[] = [
     },
   },
   {
+    name: "pets", title: "v0.27: Aion's companions — Pip, Stella, Nimbo and Sprout, alive: idle, thinking, answering, done, an error", seconds: 70,
+    async run(ctx) {
+      const area = { x: 230, y: 60, width: 500, height: 520 };
+      for (const model of ["pip", "stella", "nimbo", "sprout"]) {
+        ctx.apply({ type: "activity", state: "idle" });
+        await ctx.tool("show_model", { model, animation: "alive" });
+        await ctx.wait(4.5); await ctx.shot(`${model}-idle`);
+        for (const [state, at] of [["thinking", 2], ["responding", 1.6], ["complete", 0.75], ["error", 2.2]] as const) {
+          ctx.apply({ type: "activity", state });
+          await ctx.wait(at); await ctx.shot(`${model}-${state}`);
+        }
+        ctx.apply({ type: "activity", state: "idle" }); await ctx.wait(1.2);
+        ctx.apply({ type: "activity", state: "responding" }); await ctx.film(`${model}-1-talks`, 1.4, area);
+        ctx.apply({ type: "activity", state: "complete" }); await ctx.wait(0.25); await ctx.film(`${model}-2-happy`, 1.7, area);
+      }
+    },
+  },
+  {
     name: "face-motion", title: "v0.25: the face in motion — growing out of the eyes, a happy hop, speaking, a change of shape", seconds: 24,
     async run(ctx) {
       const area = { x: 230, y: 40, width: 500, height: 440 };

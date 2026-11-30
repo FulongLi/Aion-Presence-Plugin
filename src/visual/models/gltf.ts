@@ -20,7 +20,7 @@ interface Json {
   accessors?: { bufferView?: number; byteOffset?: number; count: number; componentType: number; type: string; normalized?: boolean;
     sparse?: { count: number; indices: { bufferView: number; byteOffset?: number; componentType: number }; values: { bufferView: number; byteOffset?: number } } }[];
   bufferViews?: { buffer: number; byteOffset?: number; byteLength: number; byteStride?: number }[];
-  materials?: { name?: string; alphaMode?: string; pbrMetallicRoughness?: { baseColorFactor?: number[]; baseColorTexture?: TextureInfo };
+  materials?: { name?: string; alphaMode?: string; extras?: unknown; pbrMetallicRoughness?: { baseColorFactor?: number[]; baseColorTexture?: TextureInfo };
     extensions?: { KHR_materials_pbrSpecularGlossiness?: { diffuseFactor?: number[]; diffuseTexture?: TextureInfo } } }[];
   textures?: { source?: number; sampler?: number }[];
   samplers?: { wrapS?: number; wrapT?: number }[];
@@ -136,10 +136,12 @@ export class GltfModel {
       const factor = gloss?.diffuseFactor ?? pbr?.baseColorFactor ?? [1, 1, 1, 1];
       const texture = this.texture(gloss?.diffuseTexture ?? pbr?.baseColorTexture);
       const alphaMode = material.alphaMode === "MASK" || material.alphaMode === "BLEND" ? material.alphaMode : "OPAQUE";
+      const density = (material.extras as { aionDensity?: unknown } | undefined)?.aionDensity;
       return {
         name: (typeof material.name === "string" && material.name ? material.name : `material ${index + 1}`).slice(0, 60),
         color: [linearToSrgb(factor[0] ?? 1), linearToSrgb(factor[1] ?? 1), linearToSrgb(factor[2] ?? 1), Math.max(0, Math.min(1, factor[3] ?? 1))],
         ...(texture ? { texture } : {}), alphaMode,
+        ...(typeof density === "number" && Number.isFinite(density) && density !== 1 ? { density: Math.max(0.25, Math.min(12, density)) } : {}),
       };
     });
   }

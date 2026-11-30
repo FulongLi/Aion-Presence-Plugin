@@ -52,6 +52,8 @@ document. Release-by-release changes are in [CHANGELOG.md](../CHANGELOG.md).
 - **3D models** (v0.9): Aion becomes a model from its library — its surface converted into Aion's particles, in its
   own colours or Aion's silver, morphing from one model into the next, with the model's own animation (the Fox walks).
   Users import models they downloaded; Pokémon fan models are catalogued as references only. [MODEL-LIBRARY.md](MODEL-LIBRARY.md)
+  v0.24: any model **alive** for Aion's states. v0.27: four bundled **companions** of Aion's own — Pip, Stella, Nimbo,
+  Sprout — 3D characters with a face that idle, think, talk, jump for joy and droop as Aion does.
 - **Codex's work**, concisely: results, code excerpts, file changes, diagrams and local images in quiet cards. Logs
   never go into Aion.
 - **The Presentation Router** decides body, card or both from what the information is. [architecture.md](architecture.md)
