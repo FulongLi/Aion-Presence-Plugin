@@ -69,6 +69,13 @@ async function run(count: number): Promise<{ adapter: string; cases: ParityCase[
   for (const name of ["happy", "surprised", "confused", "sleepy", "concerned"] as const) await check(`face round ${name}`, live("round", name, "idle", name === "sleepy" ? 6 : 2.5), 2.5);
   for (const seconds of [2.1, 2.3, 2.5]) await check(`face egg speaking at ${seconds} s`, live("egg", null, "responding", seconds), seconds);
   for (const share of [0.25, 0.5, 0.75]) await check(`face pill growing, ${share * 100} %`, live("pill", null, "idle", FACE.seconds * share), 0.4);
+  // v0.26: a wavy head turning — a star a third of the way through a spin.
+  const spinning = new EyesAnimator();
+  spinning.face.set("star");
+  for (let k = 0; k < 120; k++) spinning.sample(1 / 60, "listening", k / 60);
+  spinning.face.spin(1);
+  for (let k = 0; k < Math.round(FACE.spin * 20); k++) spinning.sample(1 / 60, "listening", 2 + k / 60);
+  await check("face star spinning", spinning.params.slice(), 2.3);
   renderer.dispose();
   return { adapter: [info?.vendor, info?.architecture, info?.description].filter(Boolean).join(" ") || "unknown", cases };
 }

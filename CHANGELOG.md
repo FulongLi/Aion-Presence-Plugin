@@ -4,6 +4,30 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.26.0] — Unreleased
+
+More of a face: livelier, and it answers. Docs: [EYES.md](docs/EYES.md#more-of-a-face-v026).
+
+### Added
+- **Five expressions** for the eyes and their mouth: `sad`, `angry`, `wink`, `focused`, `laughing` (`express`).
+- **Three head shapes** with a wave around the outline: `blob` (its bumps drift), `flower`, `star`.
+- **An idle face does small things by itself** every 7–14 s — a tilt, a hop, a look around, a wink, a squint, a perk,
+  now and then a spin of the whole face — and only an idle face: not while Aion works or answers, not with reduced
+  motion, not over an expression that was asked for, and never the eyes alone.
+- **It looks at the pointer** (the eyes and the mouth slide inside the head toward what it looks at), and **a touch on
+  its face** pleases it; three touches in a row make it laugh.
+
+### Changed
+- `express`'s `expression` hint no longer repeats the list its enum gives (tool metadata +7 B net: Full 59,337 B).
+- `gpu:parity`'s position tolerance is 5 × 10⁻⁴ (the software adapter's sin and cos are good to about 10⁻⁴).
+
+### Verified
+- `tests/v026-face-life.test.ts` (5 tests) and the whole suite; `npm run gpu:parity`: 48 cases, at most 2.1 × 10⁻⁴;
+  `npm run smoke -- --only=v4` (canvas renderer — no GPU where it ran): a star, a laugh, the eyes following the real
+  pointer, a click on the face, three clicks.
+- **Not verified**: the WebGPU renderer on a real GPU; touch screens; real Codex or Claude Code sessions; whether the
+  pace of the small things feels right — the owner's to judge.
+
 ## [0.25.0] — Unreleased
 
 A face for Aion's eyes — the round-faced little character of the companion direction. Docs:

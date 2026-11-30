@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Aion } from "../src/core/aion";
 import { EXPRESSIONS, EyesAnimator, packEyes } from "../src/core/eyes/expression";
 import { FACE, FACE_SHAPES, FaceAnimator, HEADS, MOUTHS, type FaceShape } from "../src/core/eyes/face";
-import { createEyesLayout, EYE_KINDS, EYE_PARAMS, eyesPoint, FACE_ROLES, FACE_SHARES, FACE_SLOTS } from "../src/core/eyes/layout";
+import { createEyesLayout, EYE_KINDS, EYE_PARAMS, eyesPoint, FACE_FLOATS, FACE_ROLES, FACE_SHARES, FACE_SLOTS } from "../src/core/eyes/layout";
 import { PresenceStore } from "../src/core/store";
 import { hubCommandSchema } from "../src/host/hub/protocol";
 import type { AionState } from "../src/core/state";
@@ -61,7 +61,7 @@ test("v0.25 roles: with no face every grain draws its home eye, exactly as the t
   const eyes = new EyesAnimator();
   for (const state of ["idle", "thinking", "responding", "complete", "error"] as const) {
     const params = run(eyes, 0.7, state);
-    assert.equal(params.length, E * FACE_SLOTS);
+    assert.equal(params.length, FACE_FLOATS);
     for (let slot = 2; slot < FACE_SLOTS; slot++) assert.deepEqual(Array.from(params.subarray(slot * E, slot * E + E)), Array.from(params.subarray((slot % 2) * E, (slot % 2) * E + E)), "the other slots hold their home eye");
     const alone = params.slice(0, 2 * E);
     for (let i = 0; i < LAYOUT.count; i += 11) assert.deepEqual(eyesPoint(LAYOUT, i, params, 1.3).position, eyesPoint(LAYOUT, i, alone, 1.3).position);
@@ -142,8 +142,9 @@ test("v0.25 the mouth: it wears the eyes' expression, and speaks while Aion answ
   assert.ok(confused.tilt < -0.15, "confused: slanted");
   assert.ok(thinking.cx > 0.04 && thinking.width < neutral.width * 0.7, "thinking: pursed, to one side");
 
-  // Speaking: the mouth opens and closes with the answer, never a loop; quiet again when it ends.
-  const { eyes } = faced("round", 2);
+  // Speaking: the mouth opens and closes with the answer, never a loop; quiet again when it ends. (Kept within the
+  // first six seconds of the face: after that an idle face does small things by itself — v0.26.)
+  const { eyes } = faced("round", 1.15);
   const heights: number[] = [];
   run(eyes, 4, "responding", 0, params => heights.push(params[2 * E + 3]));
   const rest = FACE.mouth * MOUTHS.neutral.height;
@@ -152,8 +153,8 @@ test("v0.25 the mouth: it wears the eyes' expression, and speaks while Aion answ
   assert.ok(opens.length >= 6 && opens.length <= 20, `in syllables (${opens.length} in four seconds)`);
   assert.ok(new Set(opens.map(h => h.toFixed(3))).size > opens.length / 2, "of different sizes: not a loop");
   const quiet: number[] = [];
-  run(eyes, 2, "idle", 0, params => quiet.push(params[2 * E + 3]));
-  assert.ok(Math.max(...quiet.slice(60)) < rest * 1.3, "and it is quiet when the answer ends");
+  run(eyes, 0.8, "idle", 0, params => quiet.push(params[2 * E + 3]));
+  assert.ok(Math.max(...quiet.slice(30)) < rest * 1.3, "and it is quiet when the answer ends");
   // With the host's real loudness, the mouth follows it.
   const loud = new EyesAnimator(); loud.face.set("round"); run(loud, 2);
   for (let k = 0; k < 40; k++) loud.sample(1 / 60, "speaking", k / 60, { amplitude: 0.6 });
@@ -164,7 +165,7 @@ test("v0.25 the mouth: it wears the eyes' expression, and speaks while Aion answ
 
 test("v0.25 the face grows out of the eyes and returns into them, without a jump; the eyes are then what they were", () => {
   // The face alone, around eyes that hold still (a blink is quick by design; it is not what is measured here).
-  const face = new FaceAnimator(), params = new Float32Array(E * FACE_SLOTS);
+  const face = new FaceAnimator(), params = new Float32Array(FACE_FLOATS);
   const still = { expression: "neutral", talk: 0, roll: 0, lift: 0, gazeX: 0, gazeY: 0, tempo: 1 };
   let before: Float32Array | null = null, worst = 0;
   const frames = (seconds: number) => {

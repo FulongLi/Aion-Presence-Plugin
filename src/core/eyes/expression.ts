@@ -1,6 +1,6 @@
 import { sanitizeState, type AionState } from "../state";
 import { FaceAnimator } from "./face";
-import { EYE_GEOMETRY, EYE_PARAMS, FACE_SLOTS } from "./layout";
+import { EYE_GEOMETRY, EYE_PARAMS, FACE_FLOATS } from "./layout";
 import { Spring } from "./spring";
 
 /**
@@ -14,7 +14,7 @@ import { Spring } from "./spring";
  * to a line and let it spring back a touch taller. The gaze moves in quick saccades with stillness between, most of
  * the time back at the user.
  */
-export const EYE_EXPRESSIONS = ["neutral", "attentive", "thinking", "curious", "happy", "surprised", "confused", "sleepy", "concerned"] as const;
+export const EYE_EXPRESSIONS = ["neutral", "attentive", "thinking", "curious", "happy", "surprised", "confused", "sleepy", "concerned", "sad", "angry", "wink", "focused", "laughing"] as const;
 export type EyeExpression = typeof EYE_EXPRESSIONS[number];
 export const isEyeExpression = (value: unknown): value is EyeExpression => typeof value === "string" && (EYE_EXPRESSIONS as readonly string[]).includes(value);
 
@@ -74,7 +74,19 @@ export const EXPRESSIONS: Record<EyeExpression, ExpressionShape> = {
   sleepy: pair({ upper: 0.33, slope: -0.07, glow: 0.88, fill: 0.64 }, {}, {}, { lift: -0.03, gazeY: -0.25 }),
   // Worry: the inner corners up, the outer lids down, a little smaller, the gaze lowered.
   concerned: pair({ size: 0.94, upper: 0.12, slope: -0.2, tilt: 0.06, glow: 0.95, fill: 0.64 }, {}, {}, { gazeY: -0.32, lift: -0.02 }),
+  // v0.26. Sad: small, low and dim, the lids hanging far down at the outer corners, the eyes turned down and inward.
+  sad: pair({ size: 0.84, height: 0.74, upper: 0.2, slope: -0.42, tilt: 0.2, cheek: 0.1, glow: 0.8, fill: 0.56, dy: -0.05 }, {}, {}, { gazeY: -0.6, lift: -0.07 }),
+  // Angry: the lids slammed down at the inner corners, narrow, bright-edged, leaning in.
+  angry: pair({ height: 0.72, upper: 0.2, slope: 0.46, tilt: -0.16, lower: 0.06, glow: 1.08, edge: 1.15, fill: 0.72, dx: -0.05 }, {}, {}, { lift: -0.02 }),
+  // A wink: one eye open and bright, the other closed into a smiling arc.
+  wink: pair({}, { size: 1.05, height: 1.03, glow: 1.06 }, { height: 0.18, width: 1.08, round: 2, bend: 0.2, edge: 1.05, fill: 0.95, dy: -0.05 }, { roll: 0.07, lift: 0.02 }),
+  // Focused: both eyes narrowed to a band from above and below, level, steady.
+  focused: pair({ width: 1.06, upper: 0.24, lower: 0.2, slope: 0.05, glow: 1.04, fill: 0.76 }, {}, {}, { gazeY: -0.06 }),
+  // Laughing: eyes squeezed shut into slanted arcs, the whole pair shaking with it (see LAUGH).
+  laughing: pair({ height: 0.17, width: 0.96, round: 2, bend: 0.17, tilt: 0.36, glow: 1.14, edge: 1.06, fill: 0.95, dy: 0.02 }, {}, {}, { lift: 0.05 }),
 };
+/** Laughing shakes: the pair bobs this often (Hz) and this far (world), for as long as it laughs. */
+export const LAUGH = { rate: 5.2, lift: 0.028 };
 
 /** Sleepy, fully asleep: soft horizontal curves ("‿ ‿"), reached gradually (SLEEPY.closing seconds in). */
 export const ASLEEP: ExpressionShape = pair({ height: 0.13, width: 1.04, round: 2, bend: -0.07, glow: 0.82, edge: 0.95, fill: 0.92, dy: -0.06 }, {}, {}, { lift: -0.04 });
@@ -92,10 +104,15 @@ export const ENTRY: Partial<Record<EyeExpression, { lift?: number; size?: number
   attentive: { size: 0.7 },
   concerned: { lift: -0.5 },
   thinking: { glanceAfter: 0.38 },
+  sad: { lift: -0.6, size: -0.5 },
+  angry: { size: 0.9, height: -1.4 },
+  wink: { roll: 0.9 },
+  focused: { height: -0.8 },
+  laughing: { lift: 1.9 },
 };
 
 /** Tempo: how quickly an expression's springs move (sleepy is slow, surprise quick). */
-export const TEMPO: Partial<Record<EyeExpression, number>> = { sleepy: 0.32, surprised: 1.35, happy: 1.1, concerned: 0.8 };
+export const TEMPO: Partial<Record<EyeExpression, number>> = { sleepy: 0.32, surprised: 1.35, happy: 1.1, concerned: 0.8, sad: 0.5, angry: 1.3, laughing: 1.2 };
 
 /** Which expression each state wears when nothing was asked for. */
 export const STATE_EXPRESSION: Record<AionState, EyeExpression> = {
@@ -202,7 +219,7 @@ const springsFor = (shape: ExpressionShape): SpringShape => ({
  */
 export class EyesAnimator {
   /** The live shape: the two eyes, then the mouth's and the head's slots (the eyes again while there is no face). */
-  readonly params = new Float32Array(EYE_PARAMS * FACE_SLOTS);
+  readonly params = new Float32Array(FACE_FLOATS);
   /** v0.25: the face around the eyes (none by default). */
   readonly face = new FaceAnimator();
   private readonly springs: SpringShape = springsFor(EXPRESSIONS.neutral);
@@ -219,6 +236,16 @@ export class EyesAnimator {
   private worn: EyeExpression = "neutral";
   private wornSince = 0;
   private readonly random = seeded(0xe7e5);
+  /**
+   * v0.26, with a face: small things it does by itself while idle (a tilt, a hop, a look around, a wink, a squint, a
+   * spin) — a whim is an expression worn for a moment, below anything asked for. Their own sequence of chances, so
+   * the eyes' blinks and glances are what they would be without them.
+   */
+  private whim: { name: EyeExpression; until: number; touched?: boolean } | null = null;
+  private nextWhim = Infinity;
+  private readonly chance = seeded(0xfaced);
+  private lookAround: { at: number; gaze: [number, number] }[] = [];
+  private pets: number[] = [];
   /** The expression being worn (asked for, or the state's). */
   expression: EyeExpression = "neutral";
 
@@ -226,6 +253,32 @@ export class EyesAnimator {
   express(name: EyeExpression, seconds = 4) {
     if (!isEyeExpression(name)) return;
     this.requested = { name, until: this.clock + Math.max(0.5, Math.min(60, Number.isFinite(seconds) ? seconds : 4)) };
+  }
+  /**
+   * v0.26: the face was touched (a tap, a click). It is pleased — a happy hop; touched three times within two seconds
+   * it laughs. Only with a face.
+   */
+  pet() {
+    if (!this.face.shape) return;
+    this.pets = [...this.pets.filter(at => this.clock - at < 2), this.clock];
+    const laughs = this.pets.length >= 3;
+    this.whim = { name: laughs ? "laughing" : "happy", until: this.clock + (laughs ? 2.2 : 1.3), touched: true };
+    if (laughs) this.pets = [];
+    // (An expression already worn is entered again, so every touch is answered by its hop.)
+    if (this.worn === this.whim.name) this.enter(this.whim.name);
+    this.nextWhim = Math.max(this.nextWhim, this.clock + 5);
+  }
+  /** The next thing the face does by itself; null when it does nothing now. */
+  private play(): void {
+    const pick = this.chance(), side = this.chance() < 0.5 ? -1 : 1;
+    const wear = (name: EyeExpression, seconds: number) => { this.whim = { name, until: this.clock + seconds }; };
+    if (pick < 0.24) { wear("curious", 1.5); this.springs.roll.velocity += side * 0.9; }
+    else if (pick < 0.44) wear("happy", 1.2);
+    else if (pick < 0.62) this.lookAround = [{ at: this.clock, gaze: [side * 0.8, 0.05] }, { at: this.clock + 0.7, gaze: [-side * 0.8, 0.05] }, { at: this.clock + 1.4, gaze: [0, 0] }];
+    else if (pick < 0.74) wear("wink", 1);
+    else if (pick < 0.83) wear("focused", 1.4);
+    else if (pick < 0.9) wear("attentive", 1.2);
+    else { wear("happy", 1.1); this.face.spin(side as 1 | -1); }
   }
   /** A quick blink now (a gesture, an acknowledgement). */
   blink() { this.blinkAt = this.clock; }
@@ -243,6 +296,8 @@ export class EyesAnimator {
     // Thinking narrows first and glances a moment later.
     const glanceAfter = ENTRY[name]?.glanceAfter ?? 0;
     if (age < glanceAfter) { goal.gazeX = 0; goal.gazeY = 0; }
+    // Laughing shakes for as long as it lasts.
+    if (name === "laughing") goal.lift += Math.abs(Math.sin(age * Math.PI * LAUGH.rate)) * LAUGH.lift;
     const listen = clamp(inputs.listen ?? 0, 0, 1), amplitude = clamp(inputs.amplitude ?? 0, 0, 1);
     for (const e of [goal.left, goal.right]) { e.size += listen * 0.05; e.glow += listen * 0.12; }
     if ((state === "responding" || state === "speaking") && !this.requested) {
@@ -271,6 +326,14 @@ export class EyesAnimator {
     // A long quiet idle grows sleepy; anything else wakes it. Completion is a brief bright moment, then calm.
     let name: EyeExpression = this.requested?.name ?? (safe === "idle" && since > 120 ? "sleepy" : STATE_EXPRESSION[safe]);
     if (!this.requested && safe === "complete" && since > 1.8) name = "neutral";
+    // v0.26: with a face, an idle Aion does small things by itself now and then; a touch is answered in any state.
+    if (!this.face.shape) { this.whim = null; this.nextWhim = Infinity; this.lookAround = []; }
+    else {
+      if (this.nextWhim === Infinity) this.nextWhim = this.clock + 6 + this.chance() * 4;
+      if (this.whim && this.clock > this.whim.until) this.whim = null;
+      if (safe === "idle" && name === "neutral" && !this.whim && !calm && this.clock >= this.nextWhim) { this.play(); this.nextWhim = this.clock + 7 + this.chance() * 7; }
+      if (this.whim && !this.requested && (safe === "idle" || this.whim.touched)) name = this.whim.name;
+    }
     if (name !== this.worn) this.enter(name);
     this.expression = name;
     const goal = this.goal(name, safe, since, inputs);
@@ -341,6 +404,11 @@ export class EyesAnimator {
       this.gaze = [clamp(look[0], -1, 1) - goal.gazeX, clamp(look[1], -1, 1) - goal.gazeY];
       this.nextSaccade = this.clock + 0.8;
       return;
+    }
+    // v0.26: a look around (a whim of the face) — to one side, to the other, back.
+    if (this.lookAround.length) {
+      while (this.lookAround.length && this.clock >= this.lookAround[0].at) { this.gaze = this.lookAround.shift()!.gaze; this.nextSaccade = this.clock + 1.2; }
+      if (this.lookAround.length) return;
     }
     if (this.clock < this.nextSaccade) return;
     const r = () => this.random() * 2 - 1;

@@ -56,6 +56,11 @@ the small action that makes the change read as a gesture rather than a cross-fad
 | confused | Lopsided: one eye squashed under a slanted lid, the other tall, each tilted its own way. | a wobble |
 | sleepy | Heavy lids sinking at the outer corners, closing over about two seconds into soft curves, "‿ ‿". | slow tempo |
 | concerned | The inner corners up, a little smaller, the gaze lowered (errors). | sinks |
+| sad (v0.26) | Small, low and dim; the lids hang far down at the outer corners; the gaze down. | sinks, slow tempo |
+| angry (v0.26) | The lids slammed down at the inner corners; narrow, bright-edged. | a squash |
+| wink (v0.26) | One eye open and bright, the other closed into a smiling arc. | a tilt |
+| focused (v0.26) | Both eyes narrowed to a band from above and below, level and steady. | narrows |
+| laughing (v0.26) | Squeezed shut into slanted arcs; the pair shakes for as long as it laughs. | a hop, then shaking |
 
 ## Motion
 
@@ -98,7 +103,7 @@ set_body_form { "body": "eyes", "face": "none" }      "Just your eyes again."
 The eyes can wear a **face**: a head outline around them and a mouth beneath them — a small round character rather
 than two eyes in the dark. It is not another body: the head and the mouth are drawn by the eyes' own grains with the
 eyes' own formula (a superellipse with lids, an arc, a tilt, and now a taper), so everything the eyes do — blinks, the
-gaze, the nine expressions, the entry actions, the tempo — is still there, inside a face.
+gaze, every expression, the entry actions, the tempo — is still there, inside a face.
 
 ![The face growing out of the eyes, a happy hop, speaking, and two changes of shape](media/v0.25/face-motion.gif)
 
@@ -109,6 +114,9 @@ gaze, the nine expressions, the entry actions, the tempo — is still there, ins
 | `egg` | taller, narrower above |
 | `pill` | wide and low |
 | `diamond` | a rounded diamond |
+| `blob` (v0.26) | three soft bumps that slowly turn: never quite the same outline twice |
+| `flower` (v0.26) | six petals |
+| `star` (v0.26) | five soft points, one straight up |
 
 - **The mouth wears the eyes' expression**: a gentle closed smile at rest, a wide open smile with a flat top (happy),
   an "O" (surprised), a small "o" (curious; asleep), pursed to one side (thinking), a slanted line (confused), a frown
@@ -128,11 +136,45 @@ keep an even edge and a round head gets an even outline (an eye's edge grains wo
 head takes fewer there and the mouth takes the rest). A large outline keeps a line as fine as an eye's, smaller
 features get finer grains, and the head's body is a faint fill.
 
-Not done: ears, cheeks, hair or any third-party character's face (these are Aion's own five shapes); a face on the
-sphere or the figure; lip-sync to words (the mouth follows loudness, or its own rhythm).
+### More of a face (v0.26)
+
+![Sad, angry, a wink, focused, laughing; a blob, a flower, a star; looking at the pointer; touched](media/v0.26/faces.png)
+
+Chat-bot avatars that are a family of simple face shapes with small motions of their own (xAI's Grok bots are the ones
+the owner pointed to) are lively because they are never quite still and answer what happens to them. That idea is what
+this version takes; the shapes, the eyes and the mouth stay Aion's own.
+
+- **Five more expressions** (`express`): sad, angry, wink, focused, laughing — eyes above, and a mouth for each (a deep
+  frown, a line pressed thin, a smile pulled to the winking side, a short straight line, wide open).
+- **Three more heads**: the outline can carry a wave — `lobes` bumps of a given depth around the head — which makes a
+  flower, a star and a blob whose bumps drift round. Between two waves the outline goes flat, changes its number of
+  bumps, and grows again, so nothing pops.
+- **Small things it does by itself.** An idle face, every 7–14 s: a curious tilt, a happy hop, a look to one side and
+  the other, a wink, a squint, a perk — or, one time in ten, a **spin** (the whole face once round in 0.85 s). It stays
+  itself more than four fifths of the time. Never while Aion thinks, works or answers, never with reduced motion, never
+  over an expression that was asked for, and never the eyes alone (they are as they were).
+- **It looks where the pointer is**, and wherever it looks the eyes and the mouth slide that way inside the head, as
+  if it turned. **A touch on its face** (a click, a tap) is answered at once, whatever Aion is doing: it is pleased — a
+  hop; touched three times within two seconds, it laughs.
+
+![A spin, and three touches](media/v0.26/face-life.gif)
+
+Not done: ears, cheeks, hair or any third-party character's face (these are Aion's own eight shapes); a face on the
+sphere or the figure; lip-sync to words (the mouth follows loudness, or its own rhythm); a memory of being touched, or
+moods that last (each moment is its own).
 
 ## Proof
 
+- **v0.26** — `tests/v026-face-life.test.ts` (5 tests): the five expressions' shapes and mouths, by name through the
+  tool and the hub; a star with five points (one up), a flower with six, a blob that drifts, star → flower without a
+  pop; a spin that turns everything once round and ends exactly upright; what an idle face does by itself over four
+  minutes (several different things, a spin now and then, neutral more than 80 % of the time), and that nothing happens
+  while Aion works, with reduced motion, or to the eyes alone; a touch answered while thinking, three touches a laugh;
+  the features sliding with the gaze, inside the head. `npm run gpu:parity`: 48 cases (the new expressions and heads,
+  a star mid-spin), at most 2.1 × 10⁻⁴ world units (the software adapter's sin and cos). `npm run smoke -- --only=v4`
+  (canvas renderer, as below): a star, a laugh by name, the eyes following the real pointer, a click on the face
+  (pleased), three clicks (laughing). Not verified: the WebGPU renderer on a real GPU; touch on a touch screen; real
+  Codex or Claude Code sessions.
 - **v0.25** — `tests/v025-face.test.ts` (6 tests): the eyes alone are placed identically with and without the face's
   slots; a round head is a circle with an even, fine outline around smaller eyes and a mouth; the five shapes differ as
   described and morph into one another; a mouth for every expression, and speech in syllables of different sizes; the

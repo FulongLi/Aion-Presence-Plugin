@@ -57,6 +57,13 @@ export type FaceRole = keyof typeof FACE_ROLES;
 /** Parameter slots: eye left, eye right, then mouth and head once per home eye. */
 export const FACE_SLOTS = 6;
 /**
+ * v0.26: after the slots, one vec4 for the head's wave — lobes, amplitude (a share of its radius) and phase — which
+ * makes its outline a flower, a star or a blob: the head's grains are moved out and in by 1 + amplitude·cos(lobes·φ +
+ * phase) about its centre. FACE_FLOATS is the whole buffer.
+ */
+export const FACE_WAVE = 16 * FACE_SLOTS;
+export const FACE_FLOATS = FACE_WAVE + 4;
+/**
  * Shares of the grains per role. Fill grains: fixed shares. Edge grains: the eyes keep a fixed share at every
  * direction, the head takes its share where an eye's edge is sparsest and proportionally less where it is denser
  * (so a round head's outline is even), and the mouth takes what is left.
@@ -192,7 +199,9 @@ export function eyesPoint(layout: EyesLayout, index: number, params: ArrayLike<n
   // An edge grain on a lid line glows a little more as the eye closes (the lid is the line you see).
   const closed = 1 - smoothstep(0.15, 0.75, (top - bottom) / (2 * vmax));
   // Into the world: sized, bent into an arc (the ends stay, the middle lifts), tilted about the eye's centre.
-  const lx = u * hw * (1 + p[o + 15] * squash), ly = squash * hh + bend * (1 - Math.min(1, u * u));
+  // v0.26: the head's wave (a flower, a star, a blob), about its centre.
+  const wave = role === FACE_ROLES.head && params.length >= FACE_FLOATS ? 1 + p[FACE_WAVE + 1] * Math.cos(p[FACE_WAVE] * angle + p[FACE_WAVE + 2]) : 1;
+  const lx = u * hw * (1 + p[o + 15] * squash) * wave, ly = (squash * hh + bend * (1 - Math.min(1, u * u))) * wave;
   const c = Math.cos(tilt), s = Math.sin(tilt);
   const x = cx + lx * c - ly * s, y = cy + lx * s + ly * c;
   const z = EYE_GEOMETRY.depth * Math.max(0, 1 - u * u - squash * squash) + jitter;

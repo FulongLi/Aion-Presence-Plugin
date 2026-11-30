@@ -78,7 +78,7 @@ export const setBodyFormInput = z.object({
 }).strict();
 
 export const expressInput = z.object({
-  expression: z.enum(EYE_EXPRESSIONS).optional().describe("An expression: neutral, attentive, thinking, curious, happy, surprised, confused, sleepy, concerned."),
+  expression: z.enum(EYE_EXPRESSIONS).optional().describe("An expression of the eyes (and their face)"),
   gesture: z.enum(FIGURE_GESTURES).optional().describe("A gesture: wave, nod, point, shrug, surprise, jump, step, turn, look-around, think."),
   seconds: z.number().min(1).max(30).optional().describe("How long an expression is held (default about 4 s). Gestures take their own time."),
 }).strict();

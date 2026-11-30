@@ -163,6 +163,33 @@ const DEMOS: Demo[] = [
     },
   },
   {
+    name: "face-life", title: "v0.26: more of a face — sad, angry, wink, focused, laughing; blob, flower, star; a spin; a touch", seconds: 40,
+    async run(ctx) {
+      const area = { x: 230, y: 40, width: 500, height: 440 };
+      ctx.apply({ type: "body", body: "eyes", face: "round" });
+      await ctx.wait(4.2);
+      for (const expression of ["sad", "angry", "wink", "focused", "laughing"] as const) {
+        ctx.apply({ type: "express", expression, seconds: 2.6 });
+        await ctx.wait(1.5); await ctx.shot(expression);
+        await ctx.wait(1.5);
+      }
+      for (const face of ["blob", "flower", "star"] as const) {
+        ctx.apply({ type: "body", body: "eyes", face });
+        await ctx.wait(2.6); await ctx.shot(face);
+      }
+      await ctx.view("v.aion.eyes.face.spin(1)");
+      await ctx.film("spin", 1.1, area);
+      // A touch on the face, three times: pleased, then laughing.
+      const centre = await ctx.view<[number, number]>("v.runtime.project([0, 0, 0])");
+      await ctx.page.mouse.move(centre[0] + 160, centre[1] - 40); await ctx.wait(0.6); await ctx.shot("looks-at-pointer");
+      await ctx.page.mouse.click(centre[0], centre[1]); await ctx.wait(0.5); await ctx.shot("touched");
+      await ctx.page.mouse.click(centre[0], centre[1]); await ctx.wait(0.3);
+      await ctx.page.mouse.click(centre[0], centre[1]);
+      await ctx.film("laughs", 2, area);
+      ctx.log(`expression after three touches: ${await ctx.view<string>("v.aion.eyes.expression")}`);
+    },
+  },
+  {
     name: "face-motion", title: "v0.25: the face in motion — growing out of the eyes, a happy hop, speaking, a change of shape", seconds: 24,
     async run(ctx) {
       const area = { x: 230, y: 40, width: 500, height: 440 };

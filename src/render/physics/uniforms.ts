@@ -1,7 +1,7 @@
 import { SPECTRUM_BANDS } from "../../core/audio";
 import { Color, Vector3, Vector4 } from "three";
 import { FIGURE_SLOTS } from "../../core/figure/skeleton";
-import { EYE_PARAMS, FACE_SLOTS } from "../../core/eyes/layout";
+import { FACE_FLOATS } from "../../core/eyes/layout";
 import { uniform, uniformArray } from "three/tsl";
 import { RING_BANDS, RING_LAYOUTS } from "../ring";
 import type { ParticleConfig } from "../particleDefaults";
@@ -56,7 +56,7 @@ export function createUniforms(config: ParticleConfig) {
     figureOrbit: uniform(0),
     // Aion Eyes (see core/eyes): the eyes layer's weight and the two eyes' live shape (four vec4 per eye).
     eyesMorph: uniform(0),
-    eyes: uniformArray(Array.from({ length: EYE_PARAMS / 4 * FACE_SLOTS }, () => new Vector4()), "vec4"),
+    eyes: uniformArray(Array.from({ length: FACE_FLOATS / 4 }, () => new Vector4()), "vec4"),
     // Aion's base colour (v0.4.1, see core/colors.ts): the body's light, its warm variant, and formed visuals' tint.
     baseColor: uniform(new Color("#a8bed1")), warmColor: uniform(new Color("#d5c5bb")), formedColor: uniform(new Color(0.78, 0.9, 1)),
     // Sound (v0.4.2, see render/ring.ts): the active source's features, the ring layer's weight and shape, and the

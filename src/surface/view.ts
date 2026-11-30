@@ -193,6 +193,9 @@ export class PresenceView {
       project: point => this.runtime?.project(point) ?? null,
       accent: () => accentColor(this.appearance?.accent.hex ?? "#e2725b"),
     }) : null;
+    // v0.26: with a face, Aion looks at the pointer, and a touch on its face is answered (a hop; three in a row, a laugh).
+    addEventListener("pointermove", event => this.facePointer(event, false), { passive: true });
+    addEventListener("pointerdown", event => this.facePointer(event, true), { passive: true });
     // An AnalyserNode fallback may wait for a first interaction (autoplay policy); so may music.
     for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => { this.listener.resume(); if (this.playbackOwner) this.player.unlock(); }, { passive: true });
     transport.onAudio = message => {
@@ -305,6 +308,17 @@ export class PresenceView {
     this.framed.y += (target.y - this.framed.y) * k;
     this.framed.scale += (target.scale - this.framed.scale) * k;
     return this.framed;
+  }
+
+  /** Where the pointer is relative to the face (in head radii); the eyes follow it, a press on the face pets it. */
+  private facePointer(event: PointerEvent, press: boolean) {
+    if (this.aion.currentBody !== "eyes" || this.aion.eyes.face.level < 1 || this.visual.phase !== "sphere") return;
+    const centre = this.runtime?.project([0, 0, 0]), edge = this.runtime?.project([1, 0, 0]);
+    if (!centre || !edge) return;
+    const radius = Math.max(24, Math.hypot(edge[0] - centre[0], edge[1] - centre[1]));
+    const x = (event.clientX - centre[0]) / radius, y = -(event.clientY - centre[1]) / radius;
+    if (press) { if (Math.hypot(x, y) < 1.15) this.aion.eyes.pet(); return; }
+    this.aion.glance([Math.max(-1, Math.min(1, x / 1.8)), Math.max(-1, Math.min(1, y / 1.8))], 1.8);
   }
 
   apply = (snapshot: HubSnapshot) => {
