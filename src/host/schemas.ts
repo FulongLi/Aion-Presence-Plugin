@@ -511,7 +511,7 @@ export const showModelInput = z.object({
   action: z.enum(["show", "find", "import", "remove"]).optional(),
   file: z.string().trim().min(1).max(1024).optional().describe("import: absolute path"),
   colors: z.enum(["original", "silver"]).optional(),
-  animation: z.string().trim().min(1).max(60).optional().describe("Its own clip, auto (follows your states), or stop"),
+  animation: z.string().trim().min(1).max(60).optional().describe("Its own clip, auto (clips follow your states), alive (its body lives with them), or stop"),
 }).strict();
 
 export const simulateInput = z.object({

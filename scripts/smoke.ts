@@ -2391,6 +2391,36 @@ async function models(renderer: "auto" | "canvas") {
     const responding = await clip();
     check(responding.clip === idle.clip && responding.phase === "holding", "a state without a clip (responding) plays the idle clip");
     await aion.call("set_presence_state", { state: "idle" });
+    // v0.24: a still model alive — Lumen (Aion's own, no clip named for a state) moves as a whole for Aion's states.
+    const alive = await aion.call("show_model", { model: "lumen", animation: "alive" }) as { isError?: boolean; content: { text: string }[] };
+    check(!alive.isError && /alive: it breathes/.test(alive.content[0].text), "Lumen is shown alive");
+    await until(page, s => s.phase === "holding", 12_000);
+    await pause(1_500);
+    /** The lit area's top and bottom rows and its middle column, as fractions of the view: where the body is on screen. */
+    const lit = async () => page.evaluate(`(async (data) => { const img = new Image(); img.src = "data:image/png;base64," + data; await img.decode();
+      const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data; let top = c.height, bottom = 0, sx = 0, n = 0;
+      for (let y = 0; y < c.height; y += 2) for (let x = 0; x < c.width; x += 2) { const i = (y * c.width + x) * 4; if (Math.max(d[i], d[i + 1], d[i + 2]) < 90) continue; if (y < top) top = y; if (y > bottom) bottom = y; sx += x; n++; }
+      return { top: top / c.height, bottom: bottom / c.height, middle: n ? sx / n / c.width : 0.5, n }; })("${(await page.screenshot({ clip: { x: 0, y: 0, width: 1100, height: 700 } })).toString("base64")}")`) as Promise<{ top: number; bottom: number; middle: number; n: number }>;
+    const lifeOf = () => view<{ life: string | null; phase: string }>("({ life: (v.visual.target && v.visual.target.visual.life) || null, phase: v.visual.phase })");
+    check((await lifeOf()).life === "idle" && (await lifeOf()).phase === "holding", "its body lives for the state Aion is in (idle)");
+    await shot("8-alive-idle");
+    await aion.call("set_presence_state", { state: "thinking" });
+    await pause(700);
+    const sways: number[] = [];
+    for (let i = 0; i < 8; i++) { sways.push((await lit()).middle); await pause(330); }
+    check((await lifeOf()).life === "thinking" && Math.max(...sways) - Math.min(...sways) > 0.004, `thinking: it sways from side to side (its middle moves ${((Math.max(...sways) - Math.min(...sways)) * 100).toFixed(2)} % of the view)`);
+    await shot("9-alive-thinking");
+    const ground = (await lit()).top;
+    await aion.call("set_presence_state", { state: "complete" });
+    const tops: number[] = [];
+    for (let i = 0; i < 9; i++) { tops.push((await lit()).top); await pause(110); }
+    check((await lifeOf()).life === "complete" && Math.min(...tops) < ground - 0.01, `complete: it jumps (its top rises ${((ground - Math.min(...tops)) * 100).toFixed(1)} % of the view)`);
+    await aion.call("set_presence_state", { state: "error", label: "Something failed" });
+    await pause(1_600);
+    check((await lifeOf()).life === "error" && (await lifeOf()).phase === "holding", "error: it droops, still the same body (never formed again)");
+    await shot("10-alive-error");
+    await aion.call("set_presence_state", { state: "idle" });
     await aion.call("clear_presentation", {});
     await film(2_400);
     check((await until(page, s => s.phase === "sphere", 6_000)).phase === "sphere", "back to the sphere");

@@ -16,7 +16,7 @@ export interface ModelRequest {
 export interface CurrentModel { model: string; colors: ModelColors; animation?: string; playing?: boolean; media: { id: string } }
 
 export type ModelOutcome =
-  | { kind: "show"; converted: ConvertedModel; colors: ModelColors; playing: boolean; message: string; states?: Partial<Record<ClipState, ConvertedModel>> }
+  | { kind: "show"; converted: ConvertedModel; colors: ModelColors; playing: boolean; message: string; states?: Partial<Record<ClipState, ConvertedModel>>; life?: boolean }
   | { kind: "text"; message: string }
   | { kind: "error"; message: string };
 
@@ -135,12 +135,24 @@ export class ModelService {
     const colors = request.colors ?? (same ? current!.colors : manifest.particle?.colors ?? "original");
     // v0.20: "auto" — the model's clips follow Aion's states (its clip names, or its manifest, say which).
     if (clip !== undefined && /^auto$/i.test(clip)) return this.showStates(manifest, detail, colors);
+    // v0.24: "alive" — the body as a living thing (breathing, leaning, hopping as a whole for your states), with its clips
+    // for the states that have one. Any model can: a still mesh too.
+    if (clip !== undefined && /^alive$/i.test(clip)) {
+      const withClips = await this.showStates(manifest, detail, colors);
+      if (withClips.kind === "show") return { ...withClips, life: true, message: withClips.message.replace("its clips following your states", "alive, and its clips following your states") };
+      const still = await this.library.particles(manifest.id, detail);
+      return {
+        kind: "show", converted: still, colors, playing: false, life: true,
+        message: `Formed ${manifest.name} (${colors === "original" ? "original colours" : "Aion silver"}), alive: it breathes, leans, hops and droops with your states — the motion of its whole body, not an animation of its own`
+          + `${still.info.animations.length ? ` (its clips ${still.info.animations.join(", ")} are named for no state)` : ""}. ${still.count.toLocaleString("en")} particles. Credit: ${creditLine(manifest)}.`,
+      };
+    }
     const converted = await this.library.particles(manifest.id, detail, clip);
     const playing = Boolean(converted.animation) && !stop;
     const clips = converted.info.animations;
     const facts = [
       `${converted.count.toLocaleString("en")} particles`, converted.cached ? `loaded in ${converted.ms} ms (cached)` : `converted in ${converted.ms} ms`,
-      clips.length ? `its own animations: ${clips.join(", ")}` : "no animation of its own (it can only be turned: set_scene_view)",
+      clips.length ? `its own animations: ${clips.join(", ")}` : "no animation of its own (animation \"alive\" lets its whole body live with your states; set_scene_view turns it)",
     ];
     const playingWords = playing ? `, playing "${converted.animation!.name}"` : "";
     return {
