@@ -427,7 +427,7 @@ test("show_model: one tool for every model — forms, switches colours in place,
   try {
     const text = (result: Awaited<ReturnType<typeof aion.call>>) => (result.content as { text: string }[])[0].text;
     const found = await aion.call("show_model", { action: "find" });
-    assert.match(text(found), /2 installed \(Lumen, Fox\)/);
+    assert.match(text(found), /6 installed \(Lumen, Fox, Pip, Stella, Nimbo, Sprout\)/);
     const shown = await aion.call("show_model", { model: "Lumen" });
     assert.ok(!shown.isError, text(shown));
     const state = await aion.link.run(backend => backend.state());

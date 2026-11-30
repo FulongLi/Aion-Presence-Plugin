@@ -2480,6 +2480,23 @@ async function models(renderer: "auto" | "canvas") {
     check((await lifeOf()).life === "error" && (await lifeOf()).phase === "holding", "error: it droops, still the same body (never formed again)");
     await shot("10-alive-error");
     await aion.call("set_presence_state", { state: "idle" });
+    // v0.27: one of Aion's own companions, by its Chinese name — a clip for each state, and alive.
+    const stella = await aion.call("show_model", { model: "小星星", animation: "alive" }) as { isError?: boolean; content: { text: string }[] };
+    check(!stella.isError && /Formed Stella .*idle: Idle, thinking: Think, responding: Talk, complete: Happy, error: Sad/.test(stella.content[0].text), `show_model 小星星 alive: ${stella.content[0].text.slice(0, 150)}`);
+    await until(page, s => s.phase === "holding", 9_000);
+    await pause(2_000);
+    await shot("11-stella-idle");
+    const standing = (await lit()).top;
+    await aion.call("set_presence_state", { state: "complete" });
+    const leaps: number[] = [];
+    for (let i = 0; i < 14; i++) { leaps.push((await lit()).top); await pause(100); }
+    check(Math.min(...leaps) < standing - 0.03 && (await lifeOf()).phase === "holding", `complete: Stella jumps with its own Happy clip (its top rises ${((standing - Math.min(...leaps)) * 100).toFixed(1)} % of the view)`);
+    await shot("12-stella-happy");
+    await aion.call("set_presence_state", { state: "error", label: "Something failed" });
+    await pause(1_800);
+    check((await lit()).top > standing + 0.01, "error: Stella droops with its own Sad clip");
+    await shot("13-stella-sad");
+    await aion.call("set_presence_state", { state: "idle" });
     await aion.call("clear_presentation", {});
     await film(2_400);
     check((await until(page, s => s.phase === "sphere", 6_000)).phase === "sphere", "back to the sphere");
