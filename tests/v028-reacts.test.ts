@@ -109,18 +109,18 @@ test("v0.28 the hub shows the tone on a body with a face: the user's words are m
   assert.equal(shown(), "5:happy+nod");
 });
 
-test("v0.28 the face: an outline and two eyes — no grey body behind them, no mouth", () => {
+test("v0.28 the face: an outline and two eyes — nothing behind them, no mouth", () => {
   const eyes = new EyesAnimator(); eyes.face.set("star");
   let params: Float32Array = eyes.params;
   for (let k = 0; k < 180; k++) params = eyes.sample(1 / 60, "idle", k / 60);
   assert.equal(eyes.face.hasMouth, false);
-  assert.equal(FACE.headFill, 0);
   const counts = { outline: 0, hidden: 0, eyes: 0, elsewhere: 0 };
   const boxes = [0, 1].map(eye => ({ x: params[eye * E], y: params[eye * E + 1], w: params[eye * E + 2] * 1.12, h: params[eye * E + 3] * 1.12 }));
   for (let i = 0; i < LAYOUT.count; i++) {
     const { position: [x, y], tone } = eyesPoint(LAYOUT, i, params, 0);
     const inEye = boxes.some(b => Math.abs(x - b.x) <= b.w && Math.abs(y - b.y) <= b.h);
-    if (roleOf(i) === FACE_ROLES.head) { if (kindOf(i) === EYE_KINDS.edge) { counts.outline++; assert.ok(tone > 0.5, "the outline is lit"); } else { counts.hidden++; assert.equal(tone, 0, "the head's body is dark"); } }
+    // (v0.29: the head's fill is on the outline too — see tests/v029-hollow.test.ts.)
+    if (roleOf(i) === FACE_ROLES.head) { if (kindOf(i) === EYE_KINDS.edge) { counts.outline++; assert.ok(tone > 0.5, "the outline is lit"); } else { counts.hidden++; assert.ok(tone > 0.3, "the head's other grains are lit, on the outline"); } }
     else if (inEye) counts.eyes++; else counts.elsewhere++;
   }
   assert.equal(counts.elsewhere, 0, `every other grain is in an eye — the mouth's grains too (${JSON.stringify(counts)})`);

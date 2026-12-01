@@ -46,10 +46,11 @@ export const FACE = {
   /** The mouth's half width and half height at width 1 and height 1 (world units). */
   mouth: 0.17,
   /**
-   * Light: the head is a clear outline and nothing else — v0.28: no body of faint grains inside it (it read as a grey
-   * backdrop behind the eyes); the eyes are the only thing in it.
+   * Light: the head is a clear outline and nothing else. v0.29: its fill grains are gathered onto the outline (the
+   * head is hollow: layout.ts HEAD_RING), where they are a soft glow along the line — nothing is left inside the head,
+   * lit or unlit, to lie over the eyes.
    */
-  headEdge: 1.15, headFill: 0, eyeFill: 1.2, mouthEdge: 0.55, mouthFill: 0.85,
+  headEdge: 1.15, headFill: 0.9, eyeFill: 1.2, mouthEdge: 0.55, mouthFill: 0.85,
   /** How much of the pair's lift and roll the whole head takes (the rest stays with the eyes, inside it). */
   ride: 0.8, lean: 0.5,
   /** v0.26: how far the eyes and the mouth slide inside the head at the edge of the gaze (world units, across and up). */
@@ -296,7 +297,9 @@ export class FaceAnimator {
     part[12] = FACE.headEdge; part[13] = FACE.headFill; part[14] = 1; part[15] = this.head.taper.value;
     write(4, 0); write(5, 1);
     // The wave: nothing while the head is still mostly eyes; then it grows with the face.
-    params[FACE_WAVE] = this.lobes; params[FACE_WAVE + 1] = this.wave.value * L * L; params[FACE_WAVE + 2] = this.phase; params[FACE_WAVE + 3] = 0;
+    params[FACE_WAVE] = this.lobes; params[FACE_WAVE + 1] = this.wave.value * L * L; params[FACE_WAVE + 2] = this.phase;
+    // v0.29: hollow — as the face forms, the head's fill leaves its inside for the outline.
+    params[FACE_WAVE + 3] = L * L;
     return params;
   }
 }

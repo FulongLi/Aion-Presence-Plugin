@@ -93,10 +93,11 @@ like a nod. **Manual expressions**: `express` with an expression, or a gesture m
 
 ## A face (v0.25)
 
-> **v0.28**: the face is now an **outline and two eyes** — no mouth (the eyes say it; the body does the rest) and no
-> faint grains inside the head (they read as a grey backdrop). What is written about the mouth below describes
-> v0.25–v0.27 and is still in the code (`FaceAnimator.hasMouth`); the pictures of those versions show it. See
-> [It answers the conversation](#it-answers-the-conversation-v028).
+> **v0.28–v0.29**: the face is now an **outline and two eyes** — no mouth (the eyes say it; the body does the rest)
+> and **nothing inside the head**: the grains that were its faint body are gathered onto the outline (v0.29, a hollow
+> head), so every grain of a face is on its outline or in an eye. What is written about the mouth below describes
+> v0.25–v0.27 and is still in the code (`FaceAnimator.hasMouth`); the pictures of those versions show it and the
+> faint body. See [It answers the conversation](#it-answers-the-conversation-v028).
 
 ```text
 set_body_form { "body": "eyes", "face": "round" }     "Give yourself a face." · "A round face." · "Be a little character."
@@ -204,6 +205,16 @@ path. One tone a message; no memory of earlier turns.
 
 ## Proof
 
+- **v0.29, a hollow head** — v0.28 had only *unlit* the head's fill. On a real GPU the owner saw why that is not
+  removing it: the WebGPU renderer draws a grain as a disc with its own opacity, so an unlit grain is a **dark disc**,
+  and thousands of them lay over the eyes (the canvas renderer, the only one that could be looked at where this is
+  developed, draws nothing for an unlit grain). Now the head's fill grains are placed on the outline itself, in a band
+  2.2 % of the head's radius wide (`HEAD_RING`), lit as a soft glow along the line; the head's shape parameter block
+  carries how hollow it is (0 with no face, 1 with one). `tests/v029-hollow.test.ts` (2 tests): for all eight heads,
+  every grain is within that band of the outline or inside an eye, none is unlit, and the head's grains are flat (no
+  bulge toward the viewer); the head hollows as the face forms and the eyes alone are untouched. `npm run gpu:parity`:
+  51 cases, the same formula on the GPU. **Not verified**: the WebGPU renderer's picture on a real GPU — the owner's
+  to confirm, including whether the outline is now too heavy (its width and light are two constants).
 - **v0.28** — `tests/v028-reacts.test.ts` (6 tests): the rules on forty-odd English and Chinese messages (and that code
   blocks are not read); the hook forwarding two words and never the text; the hub showing a tone only on a body with
   a face, briefly for the user's message and for the length of the answer, and not over what the host expressed that

@@ -64,6 +64,13 @@ export const FACE_SLOTS = 6;
 export const FACE_WAVE = 16 * FACE_SLOTS;
 export const FACE_FLOATS = FACE_WAVE + 4;
 /**
+ * v0.29: the fourth float of that vec4 is how hollow the head is (0…1). At 1 the head's fill grains are not inside it
+ * at all: each is gathered onto the outline, in a thin band of this width (a share of the head's radius) around it —
+ * the head is a line, and nothing lies over the eyes. (The WebGPU renderer draws an unlit grain as a dark disc, so a
+ * fill that was merely unlit still covered them.)
+ */
+export const HEAD_RING = 0.022;
+/**
  * Shares of the grains per role. Fill grains: fixed shares. Edge grains: the eyes keep a fixed share at every
  * direction, the head takes its share where an eye's edge is sparsest and proportionally less where it is denser
  * (so a round head's outline is even), and the mouth takes what is left.
@@ -191,7 +198,10 @@ export function eyesPoint(layout: EyesLayout, index: number, params: ArrayLike<n
   // The point in shape space, a fill grain breathing very slightly in place.
   const [cu, cv] = contour(angle, n);
   // (A large outline — a head — keeps a line as fine as an eye's: the edge's width does not grow with the shape.)
-  const r = edge ? 1 + (radius - 1) * edgeNarrowing(hw) : radius * (1 + Math.sin(clock * 1.1 + phase) * 0.012 * p[o + 14]);
+  const inside = edge ? 1 + (radius - 1) * edgeNarrowing(hw) : radius * (1 + Math.sin(clock * 1.1 + phase) * 0.012 * p[o + 14]);
+  // v0.29: a hollow head — its fill grains gathered onto the outline.
+  const hollow = !edge && role === FACE_ROLES.head && params.length >= FACE_FLOATS ? p[FACE_WAVE + 3] : 0;
+  const r = inside + (1 + (radius / EYE_GEOMETRY.fillRadius - 0.5) * HEAD_RING - inside) * hollow;
   const u = cu * r, v = cv * r;
   // The lids: the visible band at u, and the shape squashed into it.
   const [vmax, top, bottom] = lidBand(u, p, o, v);
