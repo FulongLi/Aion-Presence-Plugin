@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { HOOK_HEARTBEAT_FILE, HUB_FILE, presenceHome, TOKEN_FILE } from "../paths";
+import { answerTone, userTone } from "./mood";
 import { estimateSpeechSeconds } from "./speech";
 
 /**
@@ -12,13 +13,14 @@ import { estimateSpeechSeconds } from "./speech";
  *     routine states itself;
  *   - when Aion is open it forwards the event name, the tool name and, for shell tools, the first part of the
  *     command line to the local presence hub — nothing else from the tool input or output; at the end of a
- *     turn, only how many seconds the final answer takes to say (never its text);
+ *     turn, only how many seconds the final answer takes to say (never its text); and (v0.28) for the user's
+ *     message and the final answer, one word for its tone and at most one for a gesture (mood.ts; never the text);
  *   - when Aion is not open, or anything at all goes wrong, it simply stops.
  */
 const STDIN_LIMIT = 256 * 1024;
 const POST_TIMEOUT_MS = 400;
 
-export interface ForwardedEvent { hook_event_name: string; tool_name?: string; command?: string; session_id?: string; speech_seconds?: number }
+export interface ForwardedEvent { hook_event_name: string; tool_name?: string; command?: string; session_id?: string; speech_seconds?: number; mood?: string; move?: string }
 
 /** The fields Aion needs from a hook payload, and nothing more. */
 export function pickEvent(payload: unknown): ForwardedEvent | null {
@@ -36,6 +38,11 @@ export function pickEvent(payload: unknown): ForwardedEvent | null {
     const seconds = estimateSpeechSeconds(value.last_assistant_message);
     if (seconds > 0) event.speech_seconds = seconds;
   }
+  // v0.28: the tone of the user's message and of the final answer, as one expression and at most one gesture — chosen
+  // here by fixed rules (mood.ts); the text itself is not forwarded.
+  const tone = event.hook_event_name === "UserPromptSubmit" ? userTone(value.prompt) : event.hook_event_name === "Stop" ? answerTone(value.last_assistant_message) : null;
+  if (tone?.expression) event.mood = tone.expression;
+  if (tone?.gesture) event.move = tone.gesture;
   return event;
 }
 
