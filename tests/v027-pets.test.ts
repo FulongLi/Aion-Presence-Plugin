@@ -55,24 +55,21 @@ test("v0.27 the companions are bundled, original, and each has a clip for five o
   }
 });
 
-test("v0.27 the companions act: a blink, a tilt, a talking mouth, a jump, a droop — and every clip loops", () => {
+test("v0.27 the companions act: a blink, a tilt, talking with the whole body, a jump, a droop — and every clip loops", () => {
   for (const [, name, file] of PETS) {
     const model = new GltfModel(new Uint8Array(readFileSync(join(MODELS, "originals", `${file}.glb`))));
     const { particles, surface } = sampleModel(model.geometry(), { count: 5000 });
     const rest = particles.positions, n = particles.count;
     const white = (i: number) => particles.colors[i * 3] > 245 && particles.colors[i * 3 + 1] > 245 && particles.colors[i * 3 + 2] > 245;
     const all = Array.from({ length: n }, (_, i) => i), face = all.filter(white);
-    assert.ok(face.length / n > 0.08 && face.length / n < 0.35, `${name}: its face is ${(face.length / n * 100).toFixed(0)} % of its grains`);
+    assert.ok(face.length / n > 0.06 && face.length / n < 0.35, `${name}: its face is ${(face.length / n * 100).toFixed(0)} % of its grains`);
     const ys = (frame: Float32Array, of: number[]) => of.map(i => frame[i * 3 + 1]);
     const span = (frame: Float32Array, of: number[]) => { const v = ys(frame, of); return Math.max(...v) - Math.min(...v); };
     const height = span(rest, all), floor = Math.min(...ys(rest, all)), top = Math.max(...ys(rest, all));
-    // The face: two eyes to the sides, the mouth in the middle below them.
-    // (Told apart by the widest empty band of height between them.)
-    const sorted = face.map(i => rest[i * 3 + 1]).sort((a, b) => a - b);
-    let cut = 0, gap = 0;
-    for (let k = 1; k < sorted.length; k++) if (sorted[k] - sorted[k - 1] > gap) { gap = sorted[k] - sorted[k - 1]; cut = (sorted[k] + sorted[k - 1]) / 2; }
-    const eyes = face.filter(i => rest[i * 3 + 1] > cut), mouth = face.filter(i => rest[i * 3 + 1] <= cut);
-    assert.ok(eyes.length > 100 && mouth.length > 30 && Math.max(...ys(rest, mouth)) < Math.min(...ys(rest, eyes)), `${name}: eyes (${eyes.length}) above a mouth (${mouth.length})`);
+    // The face (v0.28): two eyes, one to each side, and nothing else — no mouth.
+    const eyes = face;
+    assert.ok(eyes.filter(i => rest[i * 3] > 0).length > 100 && eyes.filter(i => rest[i * 3] < 0).length > 100, `${name}: two eyes`);
+    assert.ok(Math.max(...ys(rest, eyes)) - Math.min(...ys(rest, eyes)) < height * 0.3 && !eyes.some(i => Math.abs(rest[i * 3]) < 0.02 * height), `${name}: no mouth between or below them`);
     const leftEye = eyes.filter(i => rest[i * 3] > 0);
     const clip = (clipName: string) => bakeAnimation(model, surface, { animation: model.animations.findIndex(a => a.name === clipName) }).frames;
     for (const clipName of CLIPS) {
@@ -84,21 +81,24 @@ test("v0.27 the companions act: a blink, a tilt, a talking mouth, a jump, a droo
       assert.ok(frames.every(f => f.every(Number.isFinite)));
     }
     const idle = clip("Idle"), think = clip("Think"), talk = clip("Talk"), happy = clip("Happy"), sad = clip("Sad");
-    const eyeRest = span(rest, leftEye), mouthRest = span(rest, mouth);
+    const eyeRest = span(rest, leftEye);
     assert.ok(Math.min(...idle.map(f => span(f, leftEye))) < eyeRest * 0.45 && Math.max(...idle.map(f => span(f, leftEye))) > eyeRest * 0.9, `${name} idles: open eyes, and a blink`);
     assert.ok(Math.max(...idle.map(f => Math.max(...ys(f, all)) - top)) < height * 0.12, `${name} idles in place`);
     // Thinking: the eyes are no longer level (the body is tilted) and one is narrowed.
     const rightEye = eyes.filter(i => rest[i * 3] < 0), mean = (v: number[]) => v.reduce((a, c) => a + c, 0) / v.length;
     assert.ok(think.every(f => Math.abs(mean(ys(f, leftEye)) - mean(ys(f, rightEye))) > height * 0.02), `${name} thinks: tilted`);
     assert.ok(think.filter(f => span(f, rightEye) < span(f, leftEye) * 0.8).length > think.length * 0.8, `${name} thinks: one eye narrowed (but for a blink)`);
-    // Talking: the mouth opens to more than twice its rest and closes again.
-    const mouths = talk.map(f => span(f, mouth));
-    assert.ok(Math.max(...mouths) > mouthRest * 2.2 && Math.min(...mouths) < mouthRest * 1.3, `${name} talks (${(Math.max(...mouths) / mouthRest).toFixed(1)}× … ${(Math.min(...mouths) / mouthRest).toFixed(1)}×)`);
-    // Happy: it leaves the ground, lands lower than it stands (a squash), eyes squeezed, mouth wide open.
+    // Talking, with its whole body: it rises and settles in beats of different sizes (its height changes by several
+    // percent, at least four times in the clip).
+    const tall = talk.map(f => span(f, all) / height);
+    let beats = 0;
+    for (let k = 1; k < tall.length - 1; k++) if (tall[k] > tall[k - 1] && tall[k] >= tall[k + 1] && tall[k] > 1.015) beats++;
+    assert.ok(Math.max(...tall) - Math.min(...tall) > 0.03 && beats >= 4, `${name} talks with its body (${beats} beats, ${((Math.max(...tall) - Math.min(...tall)) * 100).toFixed(1)} % of its height)`);
+    // Happy: it leaves the ground, lands lower than it stands (a squash), eyes squeezed.
     const floors = happy.map(f => Math.min(...ys(f, all)) - floor);
     assert.ok(Math.max(...floors) > height * 0.2, `${name} jumps (${(Math.max(...floors) / height * 100).toFixed(0)} % of its height)`);
     assert.ok(Math.min(...happy.map(f => span(f, all))) < height * 0.9, `${name} squashes on landing`);
-    assert.ok(happy.every(f => span(f, leftEye) < eyeRest * 0.6) && happy.every(f => span(f, mouth) > mouthRest * 1.8), `${name} is happy: eyes squeezed, mouth open`);
+    assert.ok(happy.every(f => span(f, leftEye) < eyeRest * 0.6), `${name} is happy: eyes squeezed in a smile`);
     // Sad: lower and bowed for the whole clip, eyes half shut.
     assert.ok(sad.every(f => Math.max(...ys(f, all)) < top - height * 0.04) && sad.every(f => span(f, leftEye) < eyeRest * 0.75), `${name} droops`);
   }

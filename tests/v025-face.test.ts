@@ -23,7 +23,8 @@ function run(eyes: EyesAnimator, seconds: number, state: AionState = "idle", fro
   for (let k = 0; k < Math.round(seconds * 60); k++) { params = eyes.sample(1 / 60, state, from + k / 60); each?.(params, from + k / 60); }
   return params;
 }
-const faced = (shape: FaceShape, seconds = 3) => { const eyes = new EyesAnimator(); eyes.face.set(shape); return { eyes, params: run(eyes, seconds) }; };
+/** (v0.28: a face has no mouth unless it is asked for; these tests are of the face with one.) */
+const faced = (shape: FaceShape, seconds = 3) => { const eyes = new EyesAnimator(); eyes.face.hasMouth = true; eyes.face.set(shape); return { eyes, params: run(eyes, seconds) }; };
 /** The points a role draws (edge grains only when `edge`), as [x, y]. */
 function drawn(params: Float32Array, role: number, edge?: boolean) {
   const out: [number, number][] = [];
@@ -85,7 +86,9 @@ test("v0.25 a round face: an even outline around two smaller eyes and a mouth", 
   const bins = new Array(12).fill(0);
   for (const [x, y] of head) bins[Math.min(11, Math.floor((Math.atan2(y - centreY, x) + Math.PI) / (Math.PI * 2) * 12))]++;
   assert.ok(Math.max(...bins) / Math.min(...bins) < 1.3, `an even outline (${Math.min(...bins)}…${Math.max(...bins)} grains a twelfth)`);
-  assert.ok(body.every(([x, y]) => Math.hypot(x, y - centreY) < 1.01), "its faint body inside it");
+  assert.ok(body.every(([x, y]) => Math.hypot(x, y - centreY) < 1.01), "the grains of its body stay inside it");
+  // v0.28: …and are not lit: the head is an outline, with nothing behind the eyes.
+  for (let i = 0; i < LAYOUT.count; i += 7) if (roleOf(i) === FACE_ROLES.head && kindOf(i) !== EYE_KINDS.edge) assert.equal(eyesPoint(LAYOUT, i, params, 0).tone, 0);
   // The eyes: inside the head, above the mouth, smaller than on their own, still two.
   const alone = box(drawn(run(new EyesAnimator(), 3), FACE_ROLES.eye)), inside = box(drawn(params, FACE_ROLES.eye));
   assert.ok(inside.width < alone.width * 0.7 && inside.height < alone.height * 0.6, "smaller eyes");
@@ -156,7 +159,7 @@ test("v0.25 the mouth: it wears the eyes' expression, and speaks while Aion answ
   run(eyes, 0.8, "idle", 0, params => quiet.push(params[2 * E + 3]));
   assert.ok(Math.max(...quiet.slice(30)) < rest * 1.3, "and it is quiet when the answer ends");
   // With the host's real loudness, the mouth follows it.
-  const loud = new EyesAnimator(); loud.face.set("round"); run(loud, 2);
+  const loud = new EyesAnimator(); loud.face.hasMouth = true; loud.face.set("round"); run(loud, 2);
   for (let k = 0; k < 40; k++) loud.sample(1 / 60, "speaking", k / 60, { amplitude: 0.6 });
   const open = loud.params[2 * E + 3];
   for (let k = 0; k < 40; k++) loud.sample(1 / 60, "speaking", (40 + k) / 60, { amplitude: 0.03 });

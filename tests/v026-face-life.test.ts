@@ -96,6 +96,7 @@ test("v0.26 heads with a wave: a blob that never holds still, a flower of six, a
 
 test("v0.26 a spin: the whole face turns once round and is upright again", () => {
   const face = new FaceAnimator(), params = new Float32Array(FACE_FLOATS);
+  face.hasMouth = true;
   const still = { expression: "neutral", talk: 0, roll: 0, lift: 0, gazeX: 0, gazeY: 0, tempo: 1 };
   const frame = () => { packEyes(EXPRESSIONS.neutral, params); return face.apply(params, 1 / 60, still); };
   face.spin();
@@ -175,7 +176,7 @@ test("v0.26 a touch: pleased at once, laughing at the third; the eyes and the mo
   const alone = new EyesAnimator(); run(alone, 1); alone.pet(); run(alone, 0.3, "idle", 1);
   assert.equal(alone.expression, "neutral");
   // Looking: the features slide inside the head toward what is looked at; the head itself barely moves.
-  const looking = (look: [number, number] | null) => { const a = new EyesAnimator(); a.face.set("round"); return run(a, 3, "listening", 0, undefined, { look }).slice(); };
+  const looking = (look: [number, number] | null) => { const a = new EyesAnimator(); a.face.hasMouth = true; a.face.set("round"); return run(a, 3, "listening", 0, undefined, { look }).slice(); };
   const ahead = looking([0, 0]), right = looking([1, 0]), up = looking([0, 1]);
   const middle = (p: Float32Array) => [(p[0] + p[E]) / 2, (p[1] + p[E + 1]) / 2];
   assert.ok(middle(right)[0] - middle(ahead)[0] > FACE.turn[0] * 0.8 && right[2 * E] - ahead[2 * E] > FACE.turn[0] * 0.8, "to the right: eyes and mouth");

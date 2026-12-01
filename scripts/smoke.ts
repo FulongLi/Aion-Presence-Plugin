@@ -252,7 +252,7 @@ async function v4(renderer: "auto" | "canvas") {
   check(await view<string>("v.aion.eyes.expression") === "happy", "express: the eyes look happy");
   await page.screenshot({ path: name("eyes-happy") });
 
-  // v0.25: a face around the eyes — a head outline (taller on screen than the eyes alone), a mouth that speaks. Measured
+  // v0.25: a face around the eyes — a head outline (taller on screen than the eyes alone); v0.28: no mouth. Measured
   // below the diagnostics panel, which covers the top of the view (and the very top of a round head).
   await pause(3_000);
   const box = async () => page.evaluate(`(async (data) => { const img = new Image(); img.src = "data:image/png;base64," + data; await img.decode();
@@ -268,11 +268,24 @@ async function v4(renderer: "auto" | "canvas") {
   check(await faceLevel() === 1 && round.height > alone.height * 1.5 && round.width < round.height * 1.25,
     `a round face grows around the eyes (${(alone.height * 100).toFixed(0)} % → ${(round.height * 100).toFixed(0)} % of the view's height)`);
   await page.screenshot({ path: name("face-round") });
-  hub.apply({ type: "activity", state: "responding" });
-  const opens: number[] = [];
-  for (let i = 0; i < 26; i++) { opens.push(await view<number>("v.aion.eyes.params[35]")); await pause(85); }
-  check(Math.max(...opens) > Math.min(...opens) * 2.5, `its mouth opens and closes while Aion answers (${(Math.max(...opens) / Math.min(...opens)).toFixed(1)}× between its widest and its narrowest)`);
-  await page.screenshot({ path: name("face-speaking") });
+  // v0.28: the conversation reaches the face. The hook's reading of the user's message is met (pleased, with a hop),
+  // an ordinary request is heard with a nod, and the answer's tone is worn while it is said (concerned, a shake of the head).
+  const moving = () => view<string | null>("v.aion.eyes.face.moveNow");
+  hub.hook({ hook_event_name: "UserPromptSubmit", mood: "happy", move: "jump" });
+  await pause(350);
+  check(await view<string>("v.aion.eyes.expression") === "happy" && await moving() === "hop", "the user is pleased: the face is too, with a hop");
+  await page.screenshot({ path: name("face-user-pleased") });
+  await pause(2_600);
+  check(await view<string>("v.aion.eyes.expression") === "thinking", "then it thinks about what was asked");
+  hub.hook({ hook_event_name: "Stop", mood: "concerned", move: "shrug", speech_seconds: 0 });
+  await pause(400);
+  check(await view<string>("v.aion.eyes.expression") === "concerned" && await moving() === "shake", "the answer is a sorry: concerned, with a shake of the head");
+  await page.screenshot({ path: name("face-answer-sorry") });
+  await pause(3_600);
+  hub.apply({ type: "express", gesture: "nod" });
+  await pause(300);
+  check(await moving() === "nod", "express nod: the whole face nods");
+  await pause(1_200);
   hub.apply({ type: "activity", state: "idle" });
   hub.apply({ type: "body", body: "eyes", face: "pill" });
   await pause(2_000);
@@ -2496,6 +2509,19 @@ async function models(renderer: "auto" | "canvas") {
     await pause(1_800);
     check((await lit()).top > standing + 0.01, "error: Stella droops with its own Sad clip");
     await shot("13-stella-sad");
+    // v0.28: an expression and a gesture reach the companion: it acts pleased with its own Happy clip and jumps, then
+    // returns to what Aion is doing.
+    await aion.call("set_presence_state", { state: "listening" });
+    await pause(1_500);
+    const calm = (await lit()).top;
+    const acted = () => view<string | null>("(v.visual.target && v.visual.target.visual.life) || null");
+    await aion.call("express", { expression: "happy", gesture: "jump", seconds: 2 });
+    const hops: number[] = [];
+    let pleased = false;
+    for (let i = 0; i < 12; i++) { hops.push((await lit()).top); if (await acted() === "complete") pleased = true; await pause(90); }
+    check(pleased && Math.min(...hops) < calm - 0.03, `express happy + jump: Stella acts pleased and jumps (its top rises ${((calm - Math.min(...hops)) * 100).toFixed(1)} % of the view)`);
+    await pause(2_200);
+    check(await acted() === "listening", "and returns to what Aion is doing");
     await aion.call("set_presence_state", { state: "idle" });
     await aion.call("clear_presentation", {});
     await film(2_400);
