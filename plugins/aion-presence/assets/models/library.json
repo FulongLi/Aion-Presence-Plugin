@@ -2,7 +2,7 @@
   "schema": "aion.model-catalogue/1",
   "title": "Aion's bundled models",
   "description": "Models shipped with the plugin. Each is redistributable: its licence allows redistribution and it depicts no third-party design. Credits are shown while a model is formed.",
-  "generated": "2026-11-30",
+  "generated": "2026-12-01",
   "entries": [
     {
       "schema": "aion.model/1",
@@ -158,7 +158,7 @@
         "ipOwner": "Aion Presence project",
         "redistributionVerified": true,
         "extractedGameAsset": "no",
-        "notes": "Designed for this project and built procedurally by scripts/models/pets.ts (v0.27): a hovering ball with a glowing bead on an antenna and two small hands. Rigged, with a face on bones and five looping clips named for Aion's states (Idle, Think, Talk, Happy, Sad)."
+        "notes": "Designed for this project and built procedurally by scripts/models/pets.ts (v0.27): a hovering ball with a glowing bead on an antenna and two small hands. Rigged, with two eyes on bones (v0.28: no mouth) and five looping clips named for Aion's states (Idle, Think, Talk, Happy, Sad)."
       },
       "availability": "redistributable",
       "download": {
@@ -167,14 +167,14 @@
         "requiresAccount": false,
         "status": "downloaded"
       },
-      "checked": "2026-11-30",
+      "checked": "2026-12-01",
       "particle": {
         "colors": "original",
         "detail": "high"
       },
       "file": "originals/pip.glb",
       "stats": {
-        "triangles": 6392,
+        "triangles": 5936,
         "animations": 5
       }
     },
@@ -214,7 +214,7 @@
         "ipOwner": "Aion Presence project",
         "redistributionVerified": true,
         "extractedGameAsset": "no",
-        "notes": "Designed for this project and built procedurally by scripts/models/pets.ts (v0.27): a puffy five-pointed star standing on two of its points. Rigged, with a face on bones and five looping clips named for Aion's states (Idle, Think, Talk, Happy, Sad)."
+        "notes": "Designed for this project and built procedurally by scripts/models/pets.ts (v0.27): a puffy five-pointed star standing on two of its points. Rigged, with two eyes on bones (v0.28: no mouth) and five looping clips named for Aion's states (Idle, Think, Talk, Happy, Sad)."
       },
       "availability": "redistributable",
       "download": {
@@ -223,14 +223,14 @@
         "requiresAccount": false,
         "status": "downloaded"
       },
-      "checked": "2026-11-30",
+      "checked": "2026-12-01",
       "particle": {
         "colors": "original",
         "detail": "high"
       },
       "file": "originals/stella.glb",
       "stats": {
-        "triangles": 8776,
+        "triangles": 8320,
         "animations": 5
       }
     },
@@ -270,7 +270,7 @@
         "ipOwner": "Aion Presence project",
         "redistributionVerified": true,
         "extractedGameAsset": "no",
-        "notes": "Designed for this project and built procedurally by scripts/models/pets.ts (v0.27): a hovering cloud with three drops beneath it. Rigged, with a face on bones and five looping clips named for Aion's states (Idle, Think, Talk, Happy, Sad)."
+        "notes": "Designed for this project and built procedurally by scripts/models/pets.ts (v0.27): a hovering cloud with three drops beneath it. Rigged, with two eyes on bones (v0.28: no mouth) and five looping clips named for Aion's states (Idle, Think, Talk, Happy, Sad)."
       },
       "availability": "redistributable",
       "download": {
@@ -279,14 +279,14 @@
         "requiresAccount": false,
         "status": "downloaded"
       },
-      "checked": "2026-11-30",
+      "checked": "2026-12-01",
       "particle": {
         "colors": "original",
         "detail": "high"
       },
       "file": "originals/nimbo.glb",
       "stats": {
-        "triangles": 12888,
+        "triangles": 12432,
         "animations": 5
       }
     },
@@ -327,7 +327,7 @@
         "ipOwner": "Aion Presence project",
         "redistributionVerified": true,
         "extractedGameAsset": "no",
-        "notes": "Designed for this project and built procedurally by scripts/models/pets.ts (v0.27): a seed drawn up to a point, with two leaves and two small feet. Rigged, with a face on bones and five looping clips named for Aion's states (Idle, Think, Talk, Happy, Sad)."
+        "notes": "Designed for this project and built procedurally by scripts/models/pets.ts (v0.27): a seed drawn up to a point, with two leaves and two small feet. Rigged, with two eyes on bones (v0.28: no mouth) and five looping clips named for Aion's states (Idle, Think, Talk, Happy, Sad)."
       },
       "availability": "redistributable",
       "download": {
@@ -336,14 +336,14 @@
         "requiresAccount": false,
         "status": "downloaded"
       },
-      "checked": "2026-11-30",
+      "checked": "2026-12-01",
       "particle": {
         "colors": "original",
         "detail": "high"
       },
       "file": "originals/sprout.glb",
       "stats": {
-        "triangles": 6560,
+        "triangles": 6104,
         "animations": 5
       }
     }
