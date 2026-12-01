@@ -96,8 +96,11 @@ click (autoplay policy); Enter Presence provides it. See [MICROPHONE.md](MICROPH
 
 The hook prints nothing, always exits 0 and never blocks a tool. It forwards only the event name, the tool name,
 for shell tools the start of the command line, and at the end of a turn one number: how many seconds the final
-answer takes to say (computed from its length inside the hook; the text itself is never forwarded). Without trusted
-hooks Aion still works; the Skill then sets the main states itself.
+answer takes to say (computed from its length inside the hook; the text itself is never forwarded). v0.28: for the
+user's message (`UserPromptSubmit`) and the final answer (`Stop`) it also forwards the **tone** as one expression and
+at most one gesture, chosen inside the hook by fixed rules (`src/host/hooks/mood.ts`) — again never the text — which
+Aion's face and its companions show ([EYES.md](EYES.md#it-answers-the-conversation-v028)). Without trusted hooks Aion
+still works; the Skill then sets the main states itself.
 
 ## Surfaces and immersive mode
 

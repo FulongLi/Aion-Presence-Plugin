@@ -54,5 +54,7 @@ welcome, four sentences spoken by the system's own on-device voice (below).
   permission), which talks only to the local hub over a private socket. [AUDIO-REACTIVE.md](AUDIO-REACTIVE.md),
   [AUDIO-BRIDGE.md](AUDIO-BRIDGE.md)
 - **Lifecycle hooks** print nothing, always exit 0 and never block a tool. They forward only the event name, the tool
-  name, for shell tools the start of the command line, and at the end of a turn one number (how many seconds the final
-  answer takes to say). [HOST.md](HOST.md)
+  name, for shell tools the start of the command line, at the end of a turn one number (how many seconds the final
+  answer takes to say), and (v0.28) for the user's message and for the final answer one word for its tone and at
+  most one for a gesture — chosen inside the hook by fixed rules, with no model; the text itself is not forwarded,
+  stored or logged. [HOST.md](HOST.md), [EYES.md](EYES.md#it-answers-the-conversation-v028)

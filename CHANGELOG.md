@@ -4,6 +4,39 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.28.0] — Unreleased
+
+Aion's face and its companions answer the conversation. Docs: [EYES.md](docs/EYES.md#it-answers-the-conversation-v028),
+[MAKING-A-COMPANION.md](docs/MAKING-A-COMPANION.md).
+
+### Added
+- **The tone of the conversation reaches the face.** The lifecycle hooks reduce the user's message and the final
+  answer to one expression and at most one gesture (fixed rules in English and Chinese, `src/host/hooks/mood.ts`; no
+  model; the text never leaves the hook), and the hub shows it on the eyes (with or without a face) and on a living
+  model: pleased with the user, a nod for a request, concerned when something is still broken, a nod with a yes, a
+  shake of the head with a sorry. What the host itself expresses in a turn is shown instead.
+- **Body language**: a face nods, shakes its head, hops, skips, wiggles, pops, tilts and leans — `express`'s gestures
+  map onto these; a formed model does the same with its whole body (a turn about its own axis included).
+- **`express` reaches a living model**: an expression is acted for a few seconds with the model's own clip for the
+  nearest state (Happy, Sad, Think…), then it returns to what Aion is doing.
+- **[Making your own companion](docs/MAKING-A-COMPANION.md)**: what a character modelled in Blender needs.
+
+### Changed
+- **The face is an outline and two eyes**: no mouth by default (its grains draw the eyes; `FaceAnimator.hasMouth`
+  brings it back) and no faint grains inside the head — both at the owner's request after trying v0.26.
+- **The companions have no mouth**; their `Talk` clip is the whole body rising and settling in beats. 270–480 KB each.
+- The skill asks the host to begin a reply that has a feeling with one `express` while a face or a companion is on
+  show (it still must not for the sphere or the figure). Tool metadata is unchanged (59,337 B).
+
+### Verified
+- `tests/v028-reacts.test.ts` (6 tests) and the whole suite; `npm run gpu:parity` (51 cases); `npm run smoke --
+  --only=v4,models` (canvas renderer — no GPU where it ran): a pleased user met with a hop, a sorry answer with a shake
+  of the head, a nod by name, Stella acting `express happy + jump` and returning.
+- A Blender 4.0 material's custom property `aionDensity`, exported with custom properties, arrives as the density.
+- **Not verified**: a real Codex or Claude Code session (that their hooks carry `prompt` and `last_assistant_message`
+  as the code expects was not observed here); how often the tone rules misread real conversations; other MCP hosts
+  such as Gemini CLI (no hook wiring exists for them; `express` works with any); the WebGPU renderer on a real GPU.
+
 ## [0.27.0] — Unreleased
 
 Aion's own 3D companions, bundled. Docs: [MODEL-LIBRARY.md](docs/MODEL-LIBRARY.md#aions-companions-v027).
