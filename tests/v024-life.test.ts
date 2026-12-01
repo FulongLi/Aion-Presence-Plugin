@@ -14,7 +14,7 @@ import { ASSETS_DIR, connectAion, tempHome } from "./helpers";
  * v0.24: life for a formed model — the motion of its whole body for Aion's state, for any model (a still mesh too).
  * Never a limb: the body is stretched, tilted, leaned and lifted about the point it stands on.
  */
-const STILL: LifePose = { stretch: 0, lift: 0, tilt: 0, lean: 0, shake: 0 };
+const STILL: LifePose = { stretch: 0, lift: 0, tilt: 0, lean: 0, shake: 0, turn: 0 };
 /** A box of points standing on y = 0: 1 wide, 2 tall, 1 deep, centred on x = 3, z = -1. */
 const box = () => { const p: number[] = []; for (const x of [2.5, 3, 3.5]) for (const y of [0, 1, 2]) for (const z of [-1.5, -1, -0.5]) p.push(x, y, z); return Float32Array.from(p); };
 const extent = (p: Float32Array, k: number) => { let lo = Infinity, hi = -Infinity; for (let i = k; i < p.length; i += 3) { lo = Math.min(lo, p[i]); hi = Math.max(hi, p[i]); } return { lo, hi, size: hi - lo }; };

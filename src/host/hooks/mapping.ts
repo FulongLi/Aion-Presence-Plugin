@@ -26,6 +26,9 @@ export interface HookEvent {
   session_id?: string;
   /** Stop only: how long the final answer takes to say (from its length; the text is never forwarded). */
   speech_seconds?: number;
+  /** v0.28, UserPromptSubmit and Stop: the tone of the message, as an expression and a gesture (hooks/mood.ts). */
+  mood?: string;
+  move?: string;
 }
 
 export type HookDecision =

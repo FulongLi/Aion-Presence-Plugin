@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type { MediaRef } from "../../core/presentation";
 import { PresenceStore, systemClock, type StoreClock } from "../../core/store";
 import { interpretHook, isWorkState, type HookEvent } from "../hooks/mapping";
+import { TONE_EXPRESSIONS, TONE_GESTURES } from "../hooks/mood";
 import { MediaStore, sniffMedia } from "../media";
 import { GLB_MIME } from "../../cards/assets/gltf";
 import { FIELD_MIME } from "../../sim/field";
@@ -102,6 +103,8 @@ export class PresenceHub {
   private readonly clock: StoreClock;
   private cancelSettle: (() => void) | null = null;
   private turnActive = false;
+  /** v0.28: the host called `express` during this turn (its choice is kept over the hook's reading of the answer). */
+  private expressedThisTurn = false;
   /** When the agent said it is responding during this turn (null: it has not). */
   private respondingAt: number | null = null;
   private introduction = false;
@@ -252,7 +255,11 @@ export class PresenceHub {
           this.changed();
         }
         break;
-      case "express": this.store.express({ expression: command.expression, gesture: command.gesture, seconds: command.seconds }); break;
+      case "express":
+        // (What the host itself expresses during a turn stands: the hook's own reading of the answer is then not shown.)
+        if (this.turnActive) this.expressedThisTurn = true;
+        this.store.express({ expression: command.expression, gesture: command.gesture, seconds: command.seconds });
+        break;
       case "view": { const { type: _type, ...view } = command; this.store.orient(view); break; }
       case "markers": this.store.setMarkers(command.markers); break;
       case "appearance": {
@@ -360,6 +367,18 @@ export class PresenceHub {
     });
   }
 
+  /**
+   * v0.28: shows the tone a hook found (hooks/mood.ts) — on a body that has a face to show it with: the eyes (with or
+   * without a face around them) or a living model. The sphere and the figure keep to their states.
+   */
+  private emote(event: HookEvent, seconds: number) {
+    const expression = TONE_EXPRESSIONS.find(name => name === event.mood), gesture = TONE_GESTURES.find(name => name === event.move);
+    if (!expression && !gesture) return;
+    const state = this.store.snapshot();
+    const model = state.presentation?.kind === "model" && (state.presentation.life === true || state.presentation.states !== undefined);
+    if (model || (state.body === "eyes" && !state.presentation)) this.store.express({ expression, gesture, seconds });
+  }
+
   /** A Codex hook event, mapped to activity (see hooks/mapping.ts). */
   hook(event: HookEvent) {
     this.lastHookAt = this.clock.now();
@@ -367,12 +386,14 @@ export class PresenceHub {
     const current = this.store.snapshot().activity;
     switch (decision.type) {
       case "activity": {
-        if (event.hook_event_name === "UserPromptSubmit") { this.turnActive = true; this.respondingAt = null; this.store.shorten(NEW_TOPIC_SECONDS); }
+        if (event.hook_event_name === "UserPromptSubmit") { this.turnActive = true; this.expressedThisTurn = false; this.respondingAt = null; this.store.shorten(NEW_TOPIC_SECONDS); }
         this.cancelSettle?.(); this.cancelSettle = null;
         const modelWork = current.source === "model" && isWorkState(current.state) && this.clock.now() - current.since < MODEL_PRECEDENCE_MS;
         // A generic "working" never replaces something more specific the agent itself said it is doing.
         if (decision.state === "working" && modelWork) break;
         this.store.setActivity(decision.state, { label: decision.label, source: "hook" });
+        // v0.28: Aion's face meets what the user said before it starts to think.
+        if (event.hook_event_name === "UserPromptSubmit") this.emote(event, 2.4);
         break;
       }
       case "settle": {
@@ -395,6 +416,8 @@ export class PresenceHub {
         // The answer may still be being said: Aion keeps answering for the rest of it, then completes.
         const said = event.speech_seconds ?? 0;
         const left = answered === null ? 0 : Math.min(ANSWER_TAIL.maxSeconds, said - (this.clock.now() - answered) / 1000);
+        // v0.28: the answer's tone is worn while it is said (unless the host expressed something itself this turn).
+        if (!this.expressedThisTurn) this.emote(event, Math.max(3, Math.min(8, left || 3.5)));
         if (left >= ANSWER_TAIL.minSeconds) {
           this.store.setActivity("responding", { source: "hook", ttl: left + 5 });
           const since = this.store.snapshot().activity.since;

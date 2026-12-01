@@ -7,7 +7,7 @@ or as interactive 3D scenes generated from what you describe.
 
 Aion is not another AI model. It makes **no model API calls and needs no API key**; everything Aion says, Codex says.
 
-*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.27.0** ·
+*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.28.0** ·
 [Changelog](CHANGELOG.md)
 
 ```text
@@ -18,8 +18,8 @@ to you:   one presence, speaking in the first person — "Here's Nikola Tesla."
 
 ## What Aion does
 
-- **Presence** — three bodies (a particle sphere, expressive eyes — with a face and a speaking mouth if you ask — and
-  a gesturing figure) that follow Codex's real state: listening, thinking, reading, editing, testing, answering.
+- **Presence** — three bodies (a particle sphere, expressive eyes — with a face around them if you ask, which reacts
+  to the conversation — and a gesturing figure) that follow Codex's real state: listening, thinking, working, answering.
 - **Shows things** — portraits and pictures from open sources, maps with marked places, real terrain, symbols,
   constellations, 3D objects, and concise views of the work in progress: results and test tallies, a plan that updates as
   steps finish, charts of real numbers, code and file changes.
@@ -105,7 +105,7 @@ and for the full body a browser with WebGPU (others get a canvas fallback). Fall
 | [Generative Visual Engine](docs/GENERATIVE-VISUAL-ENGINE.md) | Generated scenes: [Scene IR](docs/SCENE-IR.md), [animation](docs/SCENE-ANIMATION.md), [interaction](docs/SCENE-INTERACTION.md), [Router 2.0](docs/PRESENTATION-ROUTER-V2.md), [real-Codex tests](docs/SCENE-GENERATION-TESTS.md) |
 | [Interactive cards](docs/CARDS.md) | Card 2.0, [bridge](docs/CARD-BRIDGE.md), [security](docs/CARD-SECURITY.md), [Earth–Moon](docs/EARTH-MOON.md), [CAD viewer](docs/CAD-VIEWER.md) |
 | [FreeCAD](docs/FREECAD.md) | Parametric CAD in the user's FreeCAD: the backend, operations, revisions, the hand-off, limits |
-| [Model library](docs/MODEL-LIBRARY.md) | Aion becomes 3D models as particles: conversion, morphing, colours, animation, rights, your own models folder · [catalogue](docs/MODEL-CATALOGUE.md) |
+| [Model library](docs/MODEL-LIBRARY.md) | Aion becomes 3D models as particles: conversion, morphing, colours, animation, rights, your own models folder · [Making your own companion](docs/MAKING-A-COMPANION.md) · [catalogue](docs/MODEL-CATALOGUE.md) |
 | [Simulation](docs/SIMULATION.md) | FEM with Gmsh and Elmer on the FreeCAD model: studies, faces, validation, results, verification · [Simulation Card](docs/SIMULATION-CARD.md) |
 | [Circuit simulation](docs/CIRCUIT.md) | Circuits in ngspice: components, analyses, readings, the bench, safety, verification against closed forms |
 | [Route Explorer](docs/ROUTE-EXPLORER.md) | Routes on the terrain and in their card: providers, elevation, tiles, limits |

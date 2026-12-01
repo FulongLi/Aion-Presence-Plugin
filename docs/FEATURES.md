@@ -27,6 +27,8 @@ document. Release-by-release changes are in [CHANGELOG.md](../CHANGELOG.md).
 "Give yourself a round face."        → a head around the eyes and a mouth that speaks (v0.25)
 "Be a star." · "Wink." · "Laugh."    → eight head shapes, fourteen expressions; it looks at the pointer, and a
                                        touch on its face pleases it (v0.26)
+(v0.28)                              → the face answers the conversation: pleased when you are, a nod for a
+                                       yes, a shake of the head for a sorry — from the tone of the messages
 "Change your colour to blue."        → every particle turns blue (remembered); "Restore your original colour" → silver
 "Explain a² + b² = c²."              → the figure looks at the equation, points at c² and explains with its hands
 ```

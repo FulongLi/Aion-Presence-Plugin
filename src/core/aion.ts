@@ -88,6 +88,8 @@ export class Aion implements BodySource {
     };
     const eyes = expression ?? (request.gesture ? fromGesture[request.gesture] : undefined);
     if (eyes) this.eyes.express(eyes, request.gesture && !expression ? 2.5 : seconds);
+    // v0.28: with a face, a gesture is its body language (a nod, a shake of the head, a hop…).
+    if (request.gesture) this.eyes.gesture(request.gesture);
     if (request.gesture === "nod") this.eyes.nod();
     if (request.gesture === "wave") this.eyes.blink();
     if (request.gesture === "point") this.look = { at: [0.85, 0.1], until: this.clock + 2.5 };

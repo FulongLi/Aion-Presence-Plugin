@@ -154,10 +154,6 @@ const DEMOS: Demo[] = [
         await ctx.wait(2.4); await ctx.shot(face);
       }
       ctx.apply({ type: "body", body: "eyes", face: "round" });
-      ctx.apply({ type: "activity", state: "responding" });
-      await ctx.wait(1.5);
-      for (let k = 0; k < 4; k++) { await ctx.wait(0.17); await ctx.shot(`speaking-${k}`); }
-      ctx.apply({ type: "activity", state: "idle" });
       ctx.apply({ type: "body", body: "eyes", face: "none" });
       await ctx.wait(2.5); await ctx.shot("eyes-again");
     },
@@ -205,6 +201,31 @@ const DEMOS: Demo[] = [
         ctx.apply({ type: "activity", state: "responding" }); await ctx.film(`${model}-1-talks`, 1.4, area);
         ctx.apply({ type: "activity", state: "complete" }); await ctx.wait(0.25); await ctx.film(`${model}-2-happy`, 1.7, area);
       }
+    },
+  },
+  {
+    name: "reacts", title: "v0.28: the conversation reaches the face — the user is pleased, an ordinary request, a sorry answer, a yes", seconds: 30,
+    async run(ctx) {
+      const area = { x: 230, y: 40, width: 500, height: 440 };
+      ctx.apply({ type: "body", body: "eyes", face: "round" });
+      await ctx.wait(4.5); await ctx.shot("face");
+      // What the hooks send (hooks/mood.ts): one word for the tone, never the text.
+      ctx.hub.hook({ hook_event_name: "UserPromptSubmit", mood: "happy", move: "jump" });
+      await ctx.film("1-user-pleased", 1.6, area);
+      await ctx.wait(1.5);
+      ctx.hub.hook({ hook_event_name: "Stop", mood: "concerned", move: "shrug", speech_seconds: 0 });
+      await ctx.film("2-answer-sorry", 1.8, area);
+      await ctx.wait(3);
+      ctx.hub.hook({ hook_event_name: "UserPromptSubmit", mood: "attentive", move: "nod" });
+      await ctx.film("3-heard", 1.4, area);
+      await ctx.wait(1.5);
+      ctx.hub.hook({ hook_event_name: "Stop", mood: "happy", move: "nod", speech_seconds: 0 });
+      await ctx.film("4-answer-yes", 1.6, area);
+      await ctx.wait(3);
+      ctx.apply({ type: "body", body: "eyes", face: "star" });
+      await ctx.wait(2.6); await ctx.shot("star");
+      ctx.apply({ type: "express", expression: "laughing", gesture: "wave", seconds: 2 });
+      await ctx.film("5-star-laughs", 1.8, area);
     },
   },
   {

@@ -28,6 +28,9 @@ private use; its design belongs to its rights holder. Credit the model's author 
 Aion's own companions are always installed: **Pip** (a ball), **Stella** (a star), **Nimbo** (a cloud), **Sprout** —
 small 3D characters with a face and a clip for each of your states. When the user wants a pet, a companion or "a little
 character" and names none, show one with `"animation": "alive"` (and offer the others); they are yours to show freely.
+A model that is alive answers `express`: an expression is acted with its own clips for a few seconds, a gesture with
+its whole body — see `express` in the main file for when to use it with a companion. A user who wants a better-looking
+character can model one themselves: `docs/MAKING-A-COMPANION.md` in the repository says what the file needs.
 
 ## Requests
 

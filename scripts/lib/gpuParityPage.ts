@@ -51,8 +51,9 @@ async function run(count: number): Promise<{ adapter: string; cases: ParityCase[
     cases.push(worst);
   };
   /** An animator stepped at 60 fps: `seconds` in a state, wearing an expression, with or without a face. */
-  const live = (face: FaceShape | null, expression: EyeExpression | null, state: AionState, seconds: number) => {
+  const live = (face: FaceShape | null, expression: EyeExpression | null, state: AionState, seconds: number, mouth = false) => {
     const animator = new EyesAnimator();
+    animator.face.hasMouth = mouth;
     animator.face.set(face);
     if (expression) animator.express(expression, 60);
     let params: Float32Array = animator.params;
@@ -67,7 +68,17 @@ async function run(count: number): Promise<{ adapter: string; cases: ParityCase[
   // A face: every head shape, expressions, speaking, and the face growing out of the eyes.
   for (const shape of FACE_SHAPES) await check(`face ${shape}`, live(shape, null, "idle", 3), 1.7);
   for (const name of ["happy", "surprised", "confused", "sleepy", "concerned"] as const) await check(`face round ${name}`, live("round", name, "idle", name === "sleepy" ? 6 : 2.5), 2.5);
-  for (const seconds of [2.1, 2.3, 2.5]) await check(`face egg speaking at ${seconds} s`, live("egg", null, "responding", seconds), seconds);
+  // (v0.28: a face has no mouth unless asked for; the mouth of v0.25 is still checked, speaking.)
+  for (const seconds of [2.1, 2.3, 2.5]) await check(`face egg with a mouth, speaking at ${seconds} s`, live("egg", null, "responding", seconds, true), seconds);
+  // v0.28: body language — a hop and a shake of the head, part-way through.
+  for (const move of ["hop", "shake", "wiggle"] as const) {
+    const moving = new EyesAnimator();
+    moving.face.set("round");
+    for (let k = 0; k < 120; k++) moving.sample(1 / 60, "listening", k / 60);
+    moving.face.move(move);
+    for (let k = 0; k < 18; k++) moving.sample(1 / 60, "listening", 2 + k / 60);
+    await check(`face round, ${move}`, moving.params.slice(), 2.3);
+  }
   for (const share of [0.25, 0.5, 0.75]) await check(`face pill growing, ${share * 100} %`, live("pill", null, "idle", FACE.seconds * share), 0.4);
   // v0.26: a wavy head turning — a star a third of the way through a spin.
   const spinning = new EyesAnimator();

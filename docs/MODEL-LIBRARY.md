@@ -160,18 +160,24 @@ depict no one else's character and are redistributable.
 show_model { "model": "stella", "animation": "alive" }      "Be the little star." · "变成小星星"
 ```
 
-![They talk, and jump when work is done](media/v0.27/companions.gif)
+![They talk with their whole body, and jump when work is done](media/v0.27/companions.gif)
 
 - **They act as Aion.** Each has five looping clips named for Aion's states — `Idle` (breathing, a blink and later a
-  double blink), `Think` (tilted, one eye narrowed, looking up and aside), `Talk` (the mouth opening in syllables of
-  different sizes), `Happy` (a jump with squash and stretch, eyes squeezed, mouth wide open) and `Sad` (lower, bowed,
-  a frown, everything drooping) — so [the animation logic](#animation-logic-v020) finds them by name: listening plays
+  double blink), `Think` (tilted, one eye narrowed, looking up and aside), `Talk` (the whole body rising and settling
+  in beats of different sizes, leaning toward the listener), `Happy` (a jump with squash and stretch, eyes squeezed)
+  and `Sad` (lower, bowed, eyes half shut, everything drooping) — so [the animation logic](#animation-logic-v020) finds them by name: listening plays
   the idle clip, working the thinking one. With `"alive"` the body's own life is added on top.
-- **A face made for particles.** On a dark stage a face reads by light: the eyes and the mouth are white, on a
-  coloured body, and their material asks for **nine times the grains of its area** (below), so they are solid light on
-  a body of dust — about a fifth of a companion's grains are its face. Expressions are bone scales, not morph targets
-  (a blink squashes an eye's bone; the mouth opens by its bone's height and frowns by a negative one), which keeps each
-  file at 300–520 KB.
+- **A face made for particles.** On a dark stage a face reads by light: the eyes are white, on a coloured body, and
+  their material asks for **nine times the grains of its area** (below), so they are solid light on a body of dust.
+  v0.28: no mouth — the eyes say it and the body does the rest. Expressions are bone scales, not morph targets (a
+  blink squashes an eye's bone), which keeps each file at 270–480 KB.
+- **They answer the conversation** (v0.28). `express` reaches a model that is alive or follows Aion's states: an
+  expression is acted for a few seconds with the clip (and the life) of the state nearest to it — pleased is its
+  `Happy`, troubled its `Sad`, puzzled its `Think` — and a gesture is the body language of the whole model: a nod, a
+  shake of the head (turned about its own axis), a jump, a rocking wave, a start, a turn once round. The same tones
+  the hooks read for the face ([EYES.md](EYES.md#it-answers-the-conversation-v028)) reach it. Then it returns to what
+  Aion is doing.
+- **Your own**: a character modelled in Blender is treated the same way — [MAKING-A-COMPANION.md](MAKING-A-COMPANION.md).
 - **A material's grain density** (any model): a glTF material with `"extras": { "aionDensity": n }` (0.25–12) gets `n`
   times the grains of its area. Use it on the small surfaces that carry a model's meaning. A model that asks for
   nothing is sampled exactly as before.
@@ -185,8 +191,8 @@ is imported into their own library and shown, alive, like any other: put the fil
 
 Verified (`tests/v027-pets.test.ts`, 4 tests): the density on two equal squares (four fifths of the grains on the one
 that asks for four times); every companion's manifest, size and clips; from the baked frames of every clip of every
-companion — a blink, a tilt with one eye narrowed, a mouth that opens to more than twice its rest and closes, a jump
-of more than a fifth of its height with a squash on landing, a droop — and that each clip loops; the names in English
+companion — a blink, a tilt with one eye narrowed, talking as at least four beats of the whole body, a jump of more
+than a fifth of its height with a squash on landing, a droop, two eyes and no mouth — and that each clip loops; the names in English
 and Chinese through the service. In the renderer (`npm run smoke -- --only=models`, canvas renderer — no GPU where it
 ran): 小星星 forms alive, jumps with its Happy clip (its top rises 21–22 % of the view) and droops with its Sad clip.
 Not verified: the WebGPU renderer on a real GPU; real Codex or Claude Code sessions; whether the four read as

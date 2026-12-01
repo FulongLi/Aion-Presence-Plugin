@@ -45,8 +45,11 @@ export const FACE = {
   eyeY: 0.1, mouthY: -0.4,
   /** The mouth's half width and half height at width 1 and height 1 (world units). */
   mouth: 0.17,
-  /** Light: the head is a clear outline around a faint body; the eyes stay the brightest thing in it. */
-  headEdge: 1.15, headFill: 0.2, eyeFill: 1.2, mouthEdge: 0.55, mouthFill: 0.85,
+  /**
+   * Light: the head is a clear outline and nothing else — v0.28: no body of faint grains inside it (it read as a grey
+   * backdrop behind the eyes); the eyes are the only thing in it.
+   */
+  headEdge: 1.15, headFill: 0, eyeFill: 1.2, mouthEdge: 0.55, mouthFill: 0.85,
   /** How much of the pair's lift and roll the whole head takes (the rest stays with the eyes, inside it). */
   ride: 0.8, lean: 0.5,
   /** v0.26: how far the eyes and the mouth slide inside the head at the edge of the gaze (world units, across and up). */
@@ -105,6 +108,37 @@ const WAVE_SPRING: [number, number] = [9, 1];
 const MOUTH_KEYS = Object.keys(MOUTH_SPRINGS) as (keyof MouthShape)[];
 const ease = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * t * (t * (t * 6 - 15) + 10); };
 
+/**
+ * v0.28, body language: what the whole face does for a moment — a round thing has no limbs, so it speaks with itself.
+ * A nod (two dips, looking down), a shake of the head (the eyes sliding from side to side inside it), a hop and a
+ * smaller skip (off the ground, squashed as it leaves and lands), a wiggle (rocking from side to side), a pop (up and
+ * taller, as if startled), a tilt (to one side, looking up: thinking) and a lean (toward something at its side).
+ */
+export const FACE_MOVES = ["nod", "shake", "hop", "skip", "wiggle", "pop", "tilt", "lean"] as const;
+export type FaceMove = typeof FACE_MOVES[number];
+export const MOVE_SECONDS: Record<FaceMove, number> = { nod: 0.9, shake: 1, hop: 0.7, skip: 0.45, wiggle: 1.4, pop: 0.6, tilt: 1.7, lean: 1.7 };
+/** What a move adds at u = 0…1 of it: an offset (world), a turn (radians), the head's width and height (×), the gaze. */
+export interface MoveOffset { x: number; y: number; roll: number; wide: number; tall: number; gazeX: number; gazeY: number }
+const STILL: MoveOffset = { x: 0, y: 0, roll: 0, wide: 1, tall: 1, gazeX: 0, gazeY: 0 };
+const smooth = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
+export function moveOffset(name: FaceMove, share: number): MoveOffset {
+  const u = Math.max(0, Math.min(1, share)), TAU = Math.PI * 2;
+  // In and out without a jolt; a held move rises, stays and returns.
+  const swell = Math.sin(Math.PI * u), held = smooth(u / 0.2) * smooth((1 - u) / 0.25);
+  // Off the ground in an arc: squashed as it leaves and as it lands, stretched in the air.
+  const leap = (height: number, give: number): MoveOffset => { const air = 4 * u * (1 - u), stretch = 0.5 * (Math.cos(2 * TAU * u) - Math.cos(TAU * u)); return { ...STILL, y: height * air, tall: 1 + give * stretch, wide: 1 - give * 0.6 * stretch }; };
+  switch (name) {
+    case "nod": { const dip = Math.sin(TAU * u) ** 2; return { ...STILL, y: -0.08 * dip, gazeY: -0.6 * dip, tall: 1 - 0.03 * dip }; }
+    case "shake": { const side = Math.sin(TAU * 2.5 * u) * swell; return { ...STILL, x: 0.03 * side, gazeX: 0.95 * side }; }
+    case "hop": return leap(0.3, 0.12);
+    case "skip": return leap(0.12, 0.07);
+    case "wiggle": { const rock = Math.sin(TAU * 2 * u) * swell; return { ...STILL, roll: 0.24 * rock, y: 0.03 * Math.abs(rock) }; }
+    case "pop": { const up = Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u); return { ...STILL, y: 0.07 * up, tall: 1 + 0.16 * up, wide: 1 - 0.08 * up }; }
+    case "tilt": return { ...STILL, roll: 0.2 * held, gazeX: 0.35 * held, gazeY: 0.45 * held };
+    case "lean": return { ...STILL, roll: -0.16 * held, x: 0.05 * held, gazeX: 0.8 * held };
+  }
+}
+
 export interface FaceInputs {
   /** The expression the eyes wear (a key of MOUTHS). */
   expression: string;
@@ -136,6 +170,13 @@ export class FaceAnimator {
   private phase = 0;
   /** A spin under way: seconds since it began, and its direction; null when the face is upright. */
   private turning: { at: number; way: 1 | -1 } | null = null;
+  /**
+   * v0.28: whether the face has a mouth. It has none by default — the eyes say it, the body does the rest; the mouth's
+   * grains then draw their home eye (the eyes are a little denser for it). True brings the mouth of v0.25 back.
+   */
+  hasMouth = false;
+  /** v0.28: the move under way (body language), and how far into it. */
+  private moving: { name: FaceMove; at: number } | null = null;
   private readonly alone = new Float32Array(EYE_PARAMS * 2);
   private readonly part = new Float32Array(EYE_PARAMS);
 
@@ -152,6 +193,9 @@ export class FaceAnimator {
   /** v0.26: the whole face turns once round (a playful moment). Ignored while it is not fully there or already turning. */
   spin(way: 1 | -1 = 1) { if (this.level >= 1 && !this.turning) this.turning = { at: 0, way }; }
   get spinning() { return this.turning !== null; }
+  /** v0.28: body language — the whole face nods, shakes, hops… (FACE_MOVES). A new move takes over from the one under way. */
+  move(name: FaceMove) { if (this.level >= 1 && (FACE_MOVES as readonly string[]).includes(name)) this.moving = { name, at: 0 }; }
+  get moveNow(): FaceMove | null { return this.moving?.name ?? null; }
 
   apply(params: Float32Array, dt: number, input: FaceInputs): Float32Array {
     if (params.length < FACE_FLOATS) throw new Error("invalid-face-params");
@@ -165,7 +209,7 @@ export class FaceAnimator {
       // No face: every grain draws its home eye.
       params.copyWithin(2 * E, 0, 2 * E); params.copyWithin(4 * E, 0, 2 * E);
       params.fill(0, FACE_WAVE, FACE_WAVE + 4);
-      this.turning = null;
+      this.turning = null; this.moving = null;
       return params;
     }
     // The springs, in small steps (as the eyes').
@@ -193,10 +237,17 @@ export class FaceAnimator {
     }
     this.alone.set(params.subarray(0, 2 * E));
     const alone = this.alone, part = this.part;
-    const half = { width: Math.max(0.3, this.head.width.value), height: Math.max(0.3, this.head.height.value) };
-    const gx = Math.max(-1, Math.min(1, input.gazeX)), gy = Math.max(-1, Math.min(1, input.gazeY));
+    // v0.28: the move under way, if any.
+    let off = STILL;
+    if (this.moving) {
+      this.moving.at += step;
+      const share = this.moving.at / MOVE_SECONDS[this.moving.name];
+      if (share >= 1) this.moving = null; else off = moveOffset(this.moving.name, share);
+    }
+    const half = { width: Math.max(0.3, this.head.width.value) * off.wide, height: Math.max(0.3, this.head.height.value) * off.tall };
+    const gx = Math.max(-1, Math.min(1, input.gazeX + off.gazeX)), gy = Math.max(-1, Math.min(1, input.gazeY + off.gazeY));
     // The head rides most of the pair's lift (a hop of joy lifts the whole face) and leans with part of its roll.
-    const centre = input.lift * FACE.ride, eyeLine = centre + FACE.eyeY * half.height;
+    const centre = input.lift * FACE.ride + off.y, eyeLine = centre + FACE.eyeY * half.height;
     this.phase += HEADS[this.worn].drift * step;
     // A spin: once round, eased, about the head's centre — the eyes, the mouth and the outline together.
     let spin = 0;
@@ -205,11 +256,13 @@ export class FaceAnimator {
       const share = this.turning.at / FACE.spin;
       if (share >= 1) this.turning = null; else spin = this.turning.way * Math.PI * 2 * ease(share);
     }
+    // (A move's own turn — a wiggle, a tilt — is about the same centre.)
+    spin += off.roll;
     const sc = Math.cos(spin), ss = Math.sin(spin);
     const write = (slot: number, home: number) => {
       const x = part[0], y = part[1] - centre;
       for (let i = 0; i < E; i++) {
-        const value = i === 0 ? x * sc - y * ss : i === 1 ? centre + x * ss + y * sc : i === 10 ? part[10] + spin : part[i];
+        const value = i === 0 ? x * sc - y * ss + off.x : i === 1 ? centre + x * ss + y * sc : i === 10 ? part[10] + spin : part[i];
         params[slot * E + i] = alone[home * E + i] + (value - alone[home * E + i]) * L;
       }
     };
@@ -222,6 +275,8 @@ export class FaceAnimator {
       part[1] = eyeLine + (alone[eye * E + 1] - EYE_GEOMETRY.centreY - input.lift) * FACE.eyeScale + input.lift * (1 - FACE.ride) + gy * FACE.turn[1];
       part[2] *= FACE.eyeScale; part[3] *= FACE.eyeScale; part[9] *= FACE.eyeScale; part[13] *= FACE.eyeFill;
       write(eye, eye);
+      // No mouth: its grains draw this eye too.
+      if (!this.hasMouth) write(2 + eye, eye);
     }
 
     // The mouth: below the eyes, turning with them about the eye line, shifting with the gaze as they do.
@@ -232,9 +287,9 @@ export class FaceAnimator {
     part[4] = Math.max(0, Math.min(0.5, m.upper.value)); part[5] = 0; part[6] = 0; part[7] = 0;
     part[8] = Math.max(1.6, Math.min(6, m.round.value)); part[9] = m.bend.value; part[10] = m.tilt.value + input.roll; part[11] = 1;
     part[12] = FACE.mouthEdge; part[13] = FACE.mouthFill; part[14] = 1; part[15] = 0;
-    write(2, 0); write(3, 1);
+    if (this.hasMouth) { write(2, 0); write(3, 1); }
 
-    // The head: one outline around it all, with a faint body.
+    // The head: one outline around it all.
     part[0] = gx * 0.012; part[1] = centre; part[2] = half.width; part[3] = half.height;
     part[4] = 0; part[5] = 0; part[6] = 0; part[7] = 0;
     part[8] = Math.max(1.6, Math.min(6, this.head.round.value)); part[9] = 0; part[10] = input.roll * FACE.lean; part[11] = 1;

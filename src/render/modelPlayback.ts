@@ -1,5 +1,5 @@
 import type { MorphTarget } from "../visual/types";
-import { applyLife, lifeBounds, ModelLife, type LifeBounds } from "./modelLife";
+import { applyLife, lifeBounds, ModelLife, type LifeBounds, type LifeGesture } from "./modelLife";
 
 /**
  * Plays a formed model's own animation clip (v0.9, see visual/models/animation.ts): the baked frames as a loop, each
@@ -24,11 +24,13 @@ export class ModelPlayback {
   private living = false;
   private alive = new Float32Array(0);
   private bounds: { of: Float32Array; value: LifeBounds } | null = null;
+  private gestureId: number | undefined;
 
   reset(target: MorphTarget | null) {
     this.time = 0;
     this.frames = null; this.from = null; this.blend = 0;
     this.life.reset(); this.living = false;
+    this.gestureId = target?.visual.kind === "model" ? target.visual.gesture?.id : undefined;
     this.wasPlaying = target?.visual.kind === "model" && target.visual.playing === true;
     this.restart = target?.visual.kind === "model" ? target.visual.restart : undefined;
   }
@@ -47,6 +49,8 @@ export class ModelPlayback {
     const { positions, count } = visual.particles, from = placed?.positions ?? positions;
     if (this.bounds?.of !== positions) this.bounds = { of: positions, value: lifeBounds(positions, count) };
     if (this.alive.length !== count * 3) this.alive = new Float32Array(count * 3);
+    // v0.28: a gesture asked for since the last frame.
+    if (visual.gesture && visual.gesture.id !== this.gestureId) { this.gestureId = visual.gesture.id; this.life.gesture(visual.gesture.name as LifeGesture); }
     const { pose, follow } = this.life.step(visual.life, dt);
     applyLife(from, this.alive, count, this.bounds.value, pose, follow);
     return { positions: this.alive, count };

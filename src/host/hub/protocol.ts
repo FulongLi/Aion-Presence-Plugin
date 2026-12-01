@@ -4,6 +4,7 @@ import { checkChart, PLAN_LIMITS, STEP_STATUSES, TALLY_MAX, type ChartSpec } fro
 import { PLOT_LIMITS, PLOT_MIME } from "../../circuit/measure";
 import { AION_BODIES } from "../../core/body";
 import { FACE_SHAPES, type FaceShape } from "../../core/eyes/face";
+import { TONE_EXPRESSIONS, TONE_GESTURES } from "../hooks/mood";
 import {
   PRESENTED_ARTIFACT_TYPES, CHANGE_KINDS, cleanCode, cleanLine, cleanText, IMAGE_FITS, IMAGE_MODES, LIMITS, PORTRAIT_STYLES, RESULT_STATUSES, SYMBOL_NAMES, TERRAIN_STYLES,
   type PresentationContent,
@@ -376,6 +377,9 @@ export const hookEventSchema = z.object({
   command: z.string().max(400).optional(),
   session_id: z.string().max(200).optional(),
   speech_seconds: z.number().min(0).max(120).optional(),
+  // v0.28: the tone the hook found in the user's message or the final answer (hooks/mood.ts): one word each.
+  mood: z.enum(TONE_EXPRESSIONS).optional(),
+  move: z.enum(TONE_GESTURES).optional(),
 }).strip();
 
 export const mediaUploadSchema = z.object({ mime: z.string(), data: z.string().max(12_000_000) }).strict();

@@ -30,7 +30,8 @@ import { HOLD_SECONDS, markerWords, type GeoMarker } from "../core/presentation"
 import { normalizeImage } from "../visual/image";
 import { isSolidTarget, type MorphTarget } from "../visual/types";
 import { decodeBundle } from "../visual/models/bundle";
-import { clipFor, clipState } from "../visual/models/states";
+import { clipFor, clipState, type ClipState } from "../visual/models/states";
+import type { EyeExpression } from "../core/eyes/expression";
 import { buildCard } from "./card";
 import { decodeImage, rasterizeEmoji, rasterizeText } from "./glyphs";
 import { ImmersiveController } from "./immersive";
@@ -338,7 +339,7 @@ export class PresenceView {
     }
     // An expression or gesture asked for by name; a window that opens later does not replay an old one.
     if (snapshot.expression && snapshot.expression.id !== this.expressionId) {
-      if (previous) this.aion.express(snapshot.expression);
+      if (previous) { this.aion.express(snapshot.expression); this.expressModel(snapshot.expression); }
       this.expressionId = snapshot.expression.id;
     }
     if (snapshot.activity.state !== this.activity || snapshot.activity.label !== previous?.activity.label) {
@@ -528,17 +529,48 @@ export class PresenceView {
    * same particles, so it is swapped in place — the model is never formed again — and the playback hands over smoothly.
    */
   private stateClip = "";
+  /**
+   * v0.28: an expression or a gesture reaches a model that is alive or follows Aion's states. The expression is acted
+   * with the model's own means — for a few seconds it plays the clip (and moves as it does) of the state nearest to
+   * it: pleased is its `complete`, troubled its `error`, puzzled its `thinking`, alert its `listening` — and the
+   * gesture is its body language (a nod, a shake of the head, a jump…). Then it returns to what Aion is doing.
+   */
+  private modelMood: { state: ClipState; until: number } | null = null;
+  private modelGesture = 0;
+  private expressModel(request: { expression?: EyeExpression; gesture?: string; seconds?: number }) {
+    const presentation = this.snapshot?.presentation;
+    if (presentation?.kind !== "model" || (!presentation.life && !presentation.states)) return;
+    const acted: Partial<Record<EyeExpression, ClipState>> = {
+      happy: "complete", laughing: "complete", wink: "complete", sad: "error", concerned: "error", angry: "error",
+      thinking: "thinking", curious: "thinking", confused: "thinking", focused: "thinking", attentive: "listening", surprised: "listening", neutral: "idle", sleepy: "idle",
+    };
+    const state = request.expression ? acted[request.expression] : undefined;
+    if (state) {
+      const seconds = Math.max(1, Math.min(30, request.seconds ?? 4));
+      this.modelMood = { state, until: Date.now() + seconds * 1000 };
+      setTimeout(() => { if (this.modelMood && Date.now() >= this.modelMood.until) { this.modelMood = null; if (this.snapshot) this.applyStateClip(this.snapshot); } }, seconds * 1000 + 30);
+    }
+    const shown = this.visual.target?.visual;
+    if (request.gesture && shown?.kind === "model" && presentation.life) shown.gesture = { name: request.gesture, id: ++this.modelGesture };
+    if (this.snapshot) this.applyStateClip(this.snapshot);
+  }
+  /** The state a model acts: the one an expression asked for, for its few seconds; otherwise Aion's. */
+  private actedState(snapshot: HubSnapshot): ActivityState {
+    if (this.modelMood && Date.now() < this.modelMood.until) return this.modelMood.state;
+    return snapshot.activity.state;
+  }
   private applyStateClip(snapshot: HubSnapshot) {
     const presentation = snapshot.presentation;
+    if (presentation?.kind !== "model") this.modelMood = null;
     // v0.24: a living body takes the state it moves for from the same snapshot.
     const shown = this.visual.target?.visual;
     if (shown?.kind === "model" && presentation?.kind === "model" && shown.id === presentation.model) {
-      if (presentation.life) shown.life = clipState(snapshot.activity.state); else delete shown.life;
+      if (presentation.life) shown.life = clipState(this.actedState(snapshot)); else delete shown.life;
     }
     if (presentation?.kind !== "model" || !presentation.states) return;
     const formed = this.visual.target?.visual;
     if (formed?.kind !== "model" || formed.id !== presentation.model || !this.stateClip) return;
-    const wanted = (clipFor(presentation.states, snapshot.activity.state)?.media ?? presentation.media).id;
+    const wanted = (clipFor(presentation.states, this.actedState(snapshot))?.media ?? presentation.media).id;
     if (wanted === this.stateClip) return;
     this.stateClip = wanted;
     void (async () => {

@@ -1,5 +1,6 @@
 import { sanitizeState, type AionState } from "../state";
-import { FaceAnimator } from "./face";
+import type { FigureGesture } from "../figure/motion";
+import { FaceAnimator, type FaceMove } from "./face";
 import { EYE_GEOMETRY, EYE_PARAMS, FACE_FLOATS } from "./layout";
 import { Spring } from "./spring";
 
@@ -279,6 +280,19 @@ export class EyesAnimator {
     else if (pick < 0.83) wear("focused", 1.4);
     else if (pick < 0.9) wear("attentive", 1.2);
     else { wear("happy", 1.1); this.face.spin(side as 1 | -1); }
+  }
+  /**
+   * v0.28: a gesture asked for by name, as the face's body language (a round face has no limbs): a nod, a shake of the
+   * head for a shrug, a hop for a jump, a wiggle for a wave, a pop for surprise, a spin for a turn… Nothing without a
+   * face — the eyes alone answer a gesture with its nearest expression, as before.
+   */
+  gesture(name: FigureGesture) {
+    if (!this.face.shape) return;
+    const moves: Partial<Record<FigureGesture, FaceMove>> = { nod: "nod", shrug: "shake", jump: "hop", step: "skip", wave: "wiggle", surprise: "pop", think: "tilt", point: "lean" };
+    const move = moves[name];
+    if (move) this.face.move(move);
+    else if (name === "turn") this.face.spin(1);
+    else if (name === "look-around") this.lookAround = [{ at: this.clock, gaze: [-0.85, 0.05] }, { at: this.clock + 0.7, gaze: [0.85, 0.05] }, { at: this.clock + 1.4, gaze: [0, 0] }];
   }
   /** A quick blink now (a gesture, an acknowledgement). */
   blink() { this.blinkAt = this.clock; }

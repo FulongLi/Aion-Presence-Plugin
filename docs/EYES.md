@@ -93,6 +93,11 @@ like a nod. **Manual expressions**: `express` with an expression, or a gesture m
 
 ## A face (v0.25)
 
+> **v0.28**: the face is now an **outline and two eyes** — no mouth (the eyes say it; the body does the rest) and no
+> faint grains inside the head (they read as a grey backdrop). What is written about the mouth below describes
+> v0.25–v0.27 and is still in the code (`FaceAnimator.hasMouth`); the pictures of those versions show it. See
+> [It answers the conversation](#it-answers-the-conversation-v028).
+
 ```text
 set_body_form { "body": "eyes", "face": "round" }     "Give yourself a face." · "A round face." · "Be a little character."
 set_body_form { "body": "eyes", "face": "none" }      "Just your eyes again."
@@ -163,7 +168,53 @@ Not done: ears, cheeks, hair or any third-party character's face (these are Aion
 sphere or the figure; lip-sync to words (the mouth follows loudness, or its own rhythm); a memory of being touched, or
 moods that last (each moment is its own).
 
+### It answers the conversation (v0.28)
+
+![A face: pleased with the user, sorry about an answer, hearing a request; a star, laughing](media/v0.28/reacts.png)
+
+The face is the user's companion in the conversation, not a display beside it: it reacts to what the user says and
+to what the host answers.
+
+![The user is pleased; a sorry answer; a request heard; a yes; a star laughing](media/v0.28/reacts.gif)
+
+- **From the conversation itself** — the host's lifecycle hooks read the **tone** of the user's message and of the
+  final answer and reduce it, on the spot, to one expression and at most one gesture (`src/host/hooks/mood.ts`): fixed
+  rules over words, emoji and punctuation in English and Chinese; no model is asked; the text never leaves the hook
+  (only the two words do). The user is pleased → the face is, with a hop. An ordinary request → attentive, a nod. A
+  question → curious. Something is still broken → concerned. "哈哈" → it laughs. The answer says it is done → happy; it
+  begins with a yes → a nod; it is a sorry → concerned, with a shake of the head; it ends by asking → curious, waiting.
+  A message the rules do not recognise has no tone, and nothing is shown for it.
+- **From the host**, which knows what it means: in this mode the skill asks Codex or Claude to begin a reply that has
+  a feeling with one `express` (an expression, and a gesture if one fits). What the host expresses during a turn is
+  shown instead of the hook's reading of that answer.
+- **Body language.** A round face has no limbs, so it speaks with itself: a **nod** (two dips, looking down), a
+  **shake of the head** (the eyes sliding from side to side inside it), a **hop** and a smaller **skip**, a **wiggle**
+  (rocking from side to side), a **pop** (up and taller), a **tilt** and a **lean**, and the spin. `express`'s gestures
+  map onto them: nod, shrug → shake, jump → hop, step → skip, wave → wiggle, surprise → pop, think → tilt, point →
+  lean, turn → spin, look-around → a look to each side. Without a face the eyes answer a gesture with its nearest
+  expression, as before.
+- **Where**: on the eyes (with or without a face) while nothing else is on show, and on a living model
+  ([MODEL-LIBRARY.md](MODEL-LIBRARY.md#aions-companions-v027)). The sphere and the figure keep to their states.
+- **Hosts**: the hooks are those of Codex and Claude Code. Any other MCP host (Gemini CLI among them) can drive the
+  same face with `express` — the hook part needs that host's own hook wiring, which does not exist yet.
+
+Limits: the rules are a few dozen patterns, not understanding — sarcasm, a quoted error message outside a code block
+or a language other than English and Chinese will be misread or not read; the host's own `express` is the accurate
+path. One tone a message; no memory of earlier turns.
+
 ## Proof
+
+- **v0.28** — `tests/v028-reacts.test.ts` (6 tests): the rules on forty-odd English and Chinese messages (and that code
+  blocks are not read); the hook forwarding two words and never the text; the hub showing a tone only on a body with
+  a face, briefly for the user's message and for the length of the answer, and not over what the host expressed that
+  turn; the face as an outline and two eyes (every other grain in an eye; the head's body dark); every move bounded,
+  at rest at both ends, without a jolt, and doing what its name says; a formed model's gestures. `npm run gpu:parity`:
+  51 cases (a hop, a shake and a wiggle part-way; the mouth of v0.25, speaking). `npm run smoke -- --only=v4,models`
+  (canvas renderer — no GPU where it ran): a pleased user met with a hop, then thinking; a sorry answer with a shake of
+  the head; a nod by name; on Stella, `express happy + jump` acted with its Happy clip and a jump, then back to
+  listening. **Not verified**: a real Codex or Claude Code session (whether their hooks carry `prompt` and
+  `last_assistant_message` as the code expects was not observed here — the speaking time has relied on the latter
+  since v0.7); how often the rules misread real conversations; the WebGPU renderer on a real GPU.
 
 - **v0.26** — `tests/v026-face-life.test.ts` (5 tests): the five expressions' shapes and mouths, by name through the
   tool and the hub; a star with five points (one up), a flower with six, a blob that drifts, star → flower without a
