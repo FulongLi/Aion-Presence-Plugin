@@ -4,6 +4,23 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.29.0] — Unreleased
+
+A hollow head. Docs: [EYES.md](docs/EYES.md#proof).
+
+### Fixed
+- **Nothing lies over the eyes of a face any more.** v0.28 said the faint grains inside the head were gone; they were
+  only unlit. The owner saw on a real GPU that the WebGPU renderer draws an unlit grain as a dark disc — a black layer
+  in front of the eyes (the canvas renderer, which is all that can be looked at where this is developed, draws nothing
+  for one). The head's fill grains are now gathered onto the outline, so every grain of a face is on its outline or in
+  an eye.
+
+### Verified
+- `tests/v029-hollow.test.ts` (2 tests): all eight heads — every grain within 2.2 % of the outline or inside an eye,
+  none unlit; `npm run gpu:parity` (51 cases); the whole suite.
+- **Not verified**: the picture on a real GPU (the owner's to confirm; the outline's width and light are two
+  constants if it is now too heavy).
+
 ## [0.28.0] — Unreleased
 
 Aion's face and its companions answer the conversation. Docs: [EYES.md](docs/EYES.md#it-answers-the-conversation-v028),
