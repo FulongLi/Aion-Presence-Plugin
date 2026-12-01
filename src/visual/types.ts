@@ -172,6 +172,8 @@ export interface ModelTarget {
   restart?: number;
   /** v0.24: the body moves as a living thing for this state of Aion (render/modelLife.ts); absent: it is as its file has it. */
   life?: ClipState;
+  /** v0.28: a gesture for the living body (render/modelLife.ts LIFE_GESTURES); a new id plays it. */
+  gesture?: { name: string; id: number };
 }
 
 export type VisualTarget = Raster2DTarget | HeightFieldTarget | PointLayoutTarget | Mesh3DTarget | MapTarget | StrokesTarget | ModelTarget;

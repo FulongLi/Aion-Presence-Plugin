@@ -18,6 +18,8 @@ export interface LifePose {
   lean: number;
   /** A sideways shiver. */
   shake: number;
+  /** v0.28: turned about its own upright axis (radians): a shake of the head, a look to the side, a spin. */
+  turn: number;
 }
 
 const TAU = Math.PI * 2;
@@ -43,37 +45,66 @@ export function lifePose(state: ClipState, t: number, since: number): LifePose {
     case "idle": {
       // Breathing and a slow sway; now and then a little hop.
       const at = frac(t / IDLE_HOP.every) * IDLE_HOP.every, hopping = at < IDLE_HOP.lasts ? hop(at / IDLE_HOP.lasts, 0.07, 0.06) : { lift: 0, stretch: 0 };
-      return { stretch: breath + hopping.stretch, lift: hopping.lift, tilt: 0.035 * Math.sin(TAU * t / 5.2), lean: 0, shake: 0 };
+      return { stretch: breath + hopping.stretch, lift: hopping.lift, tilt: 0.035 * Math.sin(TAU * t / 5.2), lean: 0, shake: 0, turn: 0 };
     }
     case "listening":
       // Attentive: leaning towards you, a little taller, almost still.
-      return { stretch: 0.02 + breath * 0.5, lift: 0, tilt: 0.02 * Math.sin(TAU * t / 6), lean: 0.11, shake: 0 };
+      return { stretch: 0.02 + breath * 0.5, lift: 0, tilt: 0.02 * Math.sin(TAU * t / 6), lean: 0.11, shake: 0, turn: 0 };
     case "thinking":
       // Head from side to side, leaning back a little.
-      return { stretch: breath, lift: 0, tilt: 0.12 * Math.sin(TAU * t / 2.8), lean: -0.03, shake: 0 };
+      return { stretch: breath, lift: 0, tilt: 0.12 * Math.sin(TAU * t / 2.8), lean: -0.03, shake: 0, turn: 0 };
     case "working": {
       // Busy: quick small bounces.
       const bounce = hop(frac(t * 2.2), 0.035, 0.035);
-      return { stretch: bounce.stretch, lift: bounce.lift, tilt: 0.02 * Math.sin(TAU * t / 1.7), lean: 0.03, shake: 0 };
+      return { stretch: bounce.stretch, lift: bounce.lift, tilt: 0.02 * Math.sin(TAU * t / 1.7), lean: 0.03, shake: 0, turn: 0 };
     }
     case "responding":
       // Talking: the body rises and falls in phrases, never evenly.
-      return { stretch: breath + 0.03 * Math.sin(TAU * 3.1 * t) * (0.6 + 0.4 * Math.sin(TAU * 0.7 * t)), lift: 0, tilt: 0.025 * Math.sin(TAU * t / 2.1), lean: 0.02, shake: 0 };
+      return { stretch: breath + 0.03 * Math.sin(TAU * 3.1 * t) * (0.6 + 0.4 * Math.sin(TAU * 0.7 * t)), lift: 0, tilt: 0.025 * Math.sin(TAU * t / 2.1), lean: 0.02, shake: 0, turn: 0 };
     case "complete": {
       // Two jumps of joy, then at ease (breathing and swaying throughout, so the jumps end without a jolt).
       const jump = since < 1.4 ? hop(frac(since / 0.7), 0.16, 0.07) : { lift: 0, stretch: 0 };
-      return { stretch: breath + jump.stretch, lift: jump.lift, tilt: 0.035 * Math.sin(TAU * t / 5.2), lean: 0, shake: 0 };
+      return { stretch: breath + jump.stretch, lift: jump.lift, tilt: 0.035 * Math.sin(TAU * t / 5.2), lean: 0, shake: 0, turn: 0 };
     }
     case "error":
       // A shiver, then drooping.
-      return { stretch: -0.06 + breath * 0.5, lift: 0, tilt: 0, lean: 0.06, shake: 0.02 * Math.sin(TAU * 9 * since) * Math.exp(-since * 3) };
+      return { stretch: -0.06 + breath * 0.5, lift: 0, tilt: 0, lean: 0.06, shake: 0.02 * Math.sin(TAU * 9 * since) * Math.exp(-since * 3), turn: 0 };
   }
 }
 
 const mix = (a: LifePose, b: LifePose, w: number): LifePose => ({
   stretch: a.stretch + (b.stretch - a.stretch) * w, lift: a.lift + (b.lift - a.lift) * w, tilt: a.tilt + (b.tilt - a.tilt) * w,
-  lean: a.lean + (b.lean - a.lean) * w, shake: a.shake + (b.shake - a.shake) * w,
+  lean: a.lean + (b.lean - a.lean) * w, shake: a.shake + (b.shake - a.shake) * w, turn: a.turn + (b.turn - a.turn) * w,
 });
+
+/**
+ * v0.28, body language for a formed model: what its whole body does for a moment when a gesture is asked for — a nod
+ * (two bows), a shake of the head for a shrug, a jump, a small step, a rocking wave, a start of surprise, a thinking
+ * tilt, a turn toward its side to point, a turn once round, a look to one side and the other. Added to the pose of
+ * the state it is in; never a limb.
+ */
+export const LIFE_GESTURES = ["nod", "shrug", "jump", "step", "wave", "surprise", "think", "point", "turn", "look-around"] as const;
+export type LifeGesture = typeof LIFE_GESTURES[number];
+export const GESTURE_SECONDS: Record<LifeGesture, number> = { nod: 0.9, shrug: 1, jump: 0.7, step: 0.45, wave: 1.2, surprise: 0.6, think: 1.7, point: 1.7, turn: 0.9, "look-around": 2 };
+const NONE: LifePose = { stretch: 0, lift: 0, tilt: 0, lean: 0, shake: 0, turn: 0 };
+const smooth = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
+export function gesturePose(name: LifeGesture, share: number): LifePose {
+  const u = Math.max(0, Math.min(1, share)), swell = Math.sin(Math.PI * u), held = smooth(u / 0.2) * smooth((1 - u) / 0.25);
+  switch (name) {
+    case "nod": return { ...NONE, lean: 0.2 * Math.sin(TAU * u) ** 2 };
+    case "shrug": return { ...NONE, turn: 0.55 * Math.sin(TAU * 2.5 * u) * swell };
+    case "jump": return { ...NONE, ...hop(u, 0.22, 0.09) };
+    case "step": return { ...NONE, ...hop(u, 0.08, 0.05) };
+    case "wave": return { ...NONE, tilt: 0.17 * Math.sin(TAU * 2 * u) * swell };
+    case "surprise": { const up = Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u); return { ...NONE, stretch: 0.12 * up, lift: 0.05 * up }; }
+    case "think": return { ...NONE, tilt: 0.14 * held };
+    case "point": return { ...NONE, tilt: -0.1 * held, turn: -0.35 * held };
+    // Once round: it ends where it began (a full turn is no turn), so nothing jumps when the gesture is over.
+    case "turn": return { ...NONE, turn: TAU * u * u * u * (u * (u * 6 - 15) + 10) };
+    case "look-around": return { ...NONE, turn: -0.6 * Math.sin(TAU * u) * smooth(u / 0.15) * smooth((1 - u) / 0.15) };
+  }
+}
+const add = (a: LifePose, b: LifePose): LifePose => ({ stretch: a.stretch + b.stretch, lift: a.lift + b.lift, tilt: a.tilt + b.tilt, lean: a.lean + b.lean, shake: a.shake + b.shake, turn: a.turn + b.turn });
 
 /** Seconds over which one state's motion gives way to the next. */
 export const LIFE_BLEND_SECONDS = 0.4;
@@ -101,8 +132,13 @@ export class ModelLife {
   private from: { pose: LifePose; follow: LifePose } | null = null;
   private blend = 0;
   private last: { pose: LifePose; follow: LifePose } | null = null;
+  /** v0.28: the gesture under way, and how far into it (seconds). */
+  private acting: { name: LifeGesture; at: number } | null = null;
 
-  reset() { this.time = 0; this.state = null; this.since = 0; this.from = null; this.blend = 0; this.last = null; }
+  reset() { this.time = 0; this.state = null; this.since = 0; this.from = null; this.blend = 0; this.last = null; this.acting = null; }
+  /** v0.28: body language — a gesture on top of the state's motion; a new one takes over from the one under way. */
+  gesture(name: LifeGesture) { if ((LIFE_GESTURES as readonly string[]).includes(name)) this.acting = { name, at: 0 }; }
+  get gestureNow(): LifeGesture | null { return this.acting?.name ?? null; }
 
   /** The pose now and the pose a moment ago (what the top of the body follows). */
   step(state: ClipState, dt: number): { pose: LifePose; follow: LifePose } {
@@ -120,6 +156,13 @@ export class ModelLife {
       pose = mix(this.from.pose, pose, w); follow = mix(this.from.follow, follow, w);
     } else this.from = null;
     this.last = { pose, follow };
+    // (The gesture is added after the hand-over is remembered: a change of state takes over from the state's own pose.)
+    if (this.acting) {
+      this.acting.at += step;
+      const seconds = GESTURE_SECONDS[this.acting.name];
+      if (this.acting.at >= seconds) this.acting = null;
+      else return { pose: add(pose, gesturePose(this.acting.name, this.acting.at / seconds)), follow: add(follow, gesturePose(this.acting.name, (this.acting.at - FOLLOW_SECONDS) / seconds)) };
+    }
     return this.last;
   }
 }
@@ -132,8 +175,11 @@ export function applyLife(from: Float32Array, out: Float32Array, count: number, 
   const sy = Math.max(0.5, 1 + pose.stretch), sxz = 1 / Math.sqrt(sy);
   const ct = Math.cos(pose.tilt), st = Math.sin(pose.tilt), cl = Math.cos(pose.lean), sl = Math.sin(pose.lean);
   const lag = (follow.tilt - pose.tilt) * 0.6, shift = pose.shake * bounds.width, lift = pose.lift * bounds.height;
+  const cy = Math.cos(pose.turn), syaw = Math.sin(pose.turn);
   for (let i = 0; i < count; i++) {
-    const x = (from[i * 3] - bounds.cx) * sxz, y = (from[i * 3 + 1] - bounds.floor) * sy, z = (from[i * 3 + 2] - bounds.cz) * sxz;
+    // (v0.28: first turned about its own upright axis.)
+    const x0 = (from[i * 3] - bounds.cx) * sxz, z0 = (from[i * 3 + 2] - bounds.cz) * sxz;
+    const x = x0 * cy + z0 * syaw, y = (from[i * 3 + 1] - bounds.floor) * sy, z = z0 * cy - x0 * syaw;
     const h = y / bounds.height;
     const x1 = x * ct - y * st - lag * h * h * bounds.height, y1 = x * st + y * ct;
     out[i * 3] = bounds.cx + x1 + shift;
