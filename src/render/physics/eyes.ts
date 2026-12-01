@@ -1,6 +1,6 @@
 import type { Node } from "three/webgpu";
 import { abs, cos, float, int, max, min, pow, sin, smoothstep, step, vec3 } from "three/tsl";
-import { EYE_GEOMETRY, FACE_WAVE } from "../../core/eyes/layout";
+import { EYE_GEOMETRY, FACE_WAVE, HEAD_RING } from "../../core/eyes/layout";
 import type { PhysicsUniforms } from "./uniforms";
 
 /**
@@ -27,7 +27,10 @@ export function eyesRest(bind: Node, local: Node, u: PhysicsUniforms) {
   const reach = pow(pow(max(abs(cp), 1e-6), n).add(pow(max(abs(sp), 1e-6), n)), float(-1).div(n));
   // A large outline (a head) keeps a line as fine as an eye's: edgeNarrowing() in the layout.
   const narrow = min(float(1), float(0.5).div(max(frame.z, 1e-3)));
-  const r = fillK.mul(radius.mul(float(1).add(sin(u.clock.mul(1.1).add(local.y)).mul(0.012).mul(light.z))))
+  // v0.29: a hollow head — its fill grains gathered onto the outline (HEAD_RING in the layout).
+  const filled = radius.mul(float(1).add(sin(u.clock.mul(1.1).add(local.y)).mul(0.012).mul(light.z)));
+  const ring = float(1).add(radius.div(EYE_GEOMETRY.fillRadius).sub(0.5).mul(HEAD_RING));
+  const r = fillK.mul(filled.add(ring.sub(filled).mul(waving.w).mul(step(3.5, slot))))
     .add(edgeK.mul(float(1).add(radius.sub(1).mul(narrow).mul(narrow))));
   const su = cp.mul(reach).mul(r), sv = sp.mul(reach).mul(r);
   // The lids: the visible band at su, and the shape squashed into it.

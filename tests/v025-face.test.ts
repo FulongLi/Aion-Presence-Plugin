@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Aion } from "../src/core/aion";
 import { EXPRESSIONS, EyesAnimator, packEyes } from "../src/core/eyes/expression";
 import { FACE, FACE_SHAPES, FaceAnimator, HEADS, MOUTHS, type FaceShape } from "../src/core/eyes/face";
-import { createEyesLayout, EYE_KINDS, EYE_PARAMS, eyesPoint, FACE_FLOATS, FACE_ROLES, FACE_SHARES, FACE_SLOTS } from "../src/core/eyes/layout";
+import { createEyesLayout, EYE_KINDS, EYE_PARAMS, eyesPoint, FACE_FLOATS, FACE_ROLES, FACE_SHARES, FACE_SLOTS, HEAD_RING } from "../src/core/eyes/layout";
 import { PresenceStore } from "../src/core/store";
 import { hubCommandSchema } from "../src/host/hub/protocol";
 import type { AionState } from "../src/core/state";
@@ -86,9 +86,9 @@ test("v0.25 a round face: an even outline around two smaller eyes and a mouth", 
   const bins = new Array(12).fill(0);
   for (const [x, y] of head) bins[Math.min(11, Math.floor((Math.atan2(y - centreY, x) + Math.PI) / (Math.PI * 2) * 12))]++;
   assert.ok(Math.max(...bins) / Math.min(...bins) < 1.3, `an even outline (${Math.min(...bins)}…${Math.max(...bins)} grains a twelfth)`);
-  assert.ok(body.every(([x, y]) => Math.hypot(x, y - centreY) < 1.01), "the grains of its body stay inside it");
-  // v0.28: …and are not lit: the head is an outline, with nothing behind the eyes.
-  for (let i = 0; i < LAYOUT.count; i += 7) if (roleOf(i) === FACE_ROLES.head && kindOf(i) !== EYE_KINDS.edge) assert.equal(eyesPoint(LAYOUT, i, params, 0).tone, 0);
+  // v0.29: the head is hollow — its other grains are gathered onto the outline (none inside it, lit or not).
+  assert.ok(body.every(([x, y]) => Math.abs(Math.hypot(x, y - centreY) - HEADS.round.width) < HEAD_RING), "the head's fill is on its outline");
+  for (let i = 0; i < LAYOUT.count; i += 7) if (roleOf(i) === FACE_ROLES.head) assert.ok(eyesPoint(LAYOUT, i, params, 0).tone > 0.3, "and lit");
   // The eyes: inside the head, above the mouth, smaller than on their own, still two.
   const alone = box(drawn(run(new EyesAnimator(), 3), FACE_ROLES.eye)), inside = box(drawn(params, FACE_ROLES.eye));
   assert.ok(inside.width < alone.width * 0.7 && inside.height < alone.height * 0.6, "smaller eyes");
@@ -182,7 +182,8 @@ test("v0.25 the face grows out of the eyes and returns into them, without a jump
   assert.equal(face.level, 1);
   face.set(null); frames(FACE.seconds + 0.2);
   assert.equal(face.level, 0);
-  assert.ok(worst > 0.01 && worst < 0.045, `the grains travel, none jumps (${worst.toFixed(3)} a frame at most)`);
+  // (v0.29: the head's fill travels on to the outline, a little further than into the head.)
+  assert.ok(worst > 0.01 && worst < 0.06, `the grains travel, none jumps (${worst.toFixed(3)} a frame at most)`);
 
   const eyes = new EyesAnimator(), plain = new EyesAnimator();
   run(eyes, 1); run(plain, 1);
