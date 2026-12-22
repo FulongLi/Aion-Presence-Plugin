@@ -288,6 +288,8 @@ export type BodyVisual =
   | { type: "writing"; stroke: string; source: WritingSource; highlight?: "radical" }
   /** v0.4.3: the body itself (as the figure) performs an action sequence; nothing is formed. */
   | { type: "performance" }
+  /** v0.30: sand on a vibrating plate (the audio mode "plate"): formed by the surface while nothing else is shown. */
+  | { type: "plate"; shape: "square" | "drum" }
   | { type: "none" };
 
 export interface PresentationPlan { body: BodyVisual; card: boolean }

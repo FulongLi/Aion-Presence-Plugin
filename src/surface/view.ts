@@ -13,7 +13,7 @@ import { evaluateSequence, STAGE, type CompiledSequence } from "../animation/sce
 import { phaseAt, positionAt, type PlaybackState as AnimationPlaybackState } from "../animation/timeline";
 import type { ActivityState } from "../core/state";
 import type { HubSnapshot } from "../host/hub/protocol";
-import type { Framing, RuntimeHandle, RuntimeInputs } from "../render";
+import type { AudioVisualFrame, Framing, RuntimeHandle, RuntimeInputs } from "../render";
 import { VisualActionController } from "../visual/controller";
 import { visualForms } from "../visual/forms";
 import { decodeHeightField } from "../visual/heightfield";
@@ -257,7 +257,34 @@ export class PresenceView {
     const music = this.player.features(dt);
     if (music) this.audio.publish("music", music);
     this.followPlayback();
-    return this.audio.sample(dt);
+    const frame = this.audio.sample(dt);
+    this.drivePlate(frame, dt);
+    return frame;
+  }
+
+  /**
+   * v0.30: what the plate on show is driven at. A fixed frequency when one was asked for; otherwise the strongest
+   * partial of what sounds — followed quickly but not instantly (a plate takes a moment to change its motion), and
+   * as loud as the sound is. In silence the plate is still and the sand lies as it was left.
+   */
+  plateTone = 0;
+  private drivePlate(frame: AudioVisualFrame, dt: number) {
+    const visual = this.visual.target?.visual;
+    if (visual?.kind !== "plate") { this.plateTone = 0; return; }
+    const fixed = this.audio.settings.frequency;
+    visual.forced = Boolean(fixed);
+    if (fixed) { visual.frequency = this.plateTone = fixed; visual.drive = this.visual.phase === "holding" ? 1 : 0; return; }
+    const heard = (frame.pitch ?? 0) > 0 && frame.level > 0.04;
+    if (heard) {
+      const pitch = frame.pitch!;
+      // In pitch, not in Hz: an octave leap is taken at once, a glide is followed.
+      const apart = this.plateTone > 0 ? Math.abs(Math.log2(pitch / this.plateTone)) : Infinity;
+      this.plateTone = apart > 0.5 ? pitch : this.plateTone * Math.pow(pitch / this.plateTone, 1 - Math.exp(-dt / 0.06));
+      visual.frequency = this.plateTone;
+    }
+    const drive = heard && this.visual.phase === "holding" ? Math.min(1, frame.level * 1.5 * frame.gain) : 0;
+    visual.drive += (drive - visual.drive) * (1 - Math.exp(-dt / 0.12));
+    if (visual.drive < 0.01) visual.drive = 0;
   }
 
   /** Lets the user turn and zoom a formed 3D object on the stage. */
@@ -509,8 +536,11 @@ export class PresenceView {
    * closed back to its terrain never re-forms the land.
    */
   private bodyKey: string | null = null;
-  private formBody(body: ReturnType<typeof planPresentation>["body"], hold: number) {
-    const key = body.type === "terrain" ? `terrain:${body.media.id}:${body.style}` : body.type === "model" ? `model:${body.media.id}` : null;
+  private formBody(planned: ReturnType<typeof planPresentation>["body"], held: number) {
+    // v0.30: with nothing else to form, the plate (the audio mode "plate") is the body's visual.
+    const plate = planned.type === "none" && this.audio.settings.enabled && this.audio.settings.mode === "plate";
+    const body: BodyVisual = plate ? { type: "plate", shape: this.audio.settings.plate } : planned, hold = plate ? Infinity : held;
+    const key = body.type === "plate" ? `plate:${body.shape}` : body.type === "terrain" ? `terrain:${body.media.id}:${body.style}` : body.type === "model" ? `model:${body.media.id}` : null;
     if (key && key === this.bodyKey && this.visual.presenting && this.visual.phase !== "returning") {
       // v0.9: the same model again with other colours or playback: changed in place, never formed again.
       const formed = this.visual.target?.visual;
@@ -851,6 +881,9 @@ export class PresenceView {
       }
       case "emoji":
         return { visual: { kind: "raster2d", style: "emoji", raster: rasterizeEmoji(request.emoji) }, hold, label: request.emoji };
+      case "plate":
+        // Sand strewn on a silent plate; the sound frame then drives it (drivePlate).
+        return { visual: { kind: "plate", shape: request.shape, frequency: 0, drive: 0 }, hold, label: request.shape === "drum" ? "drum" : "plate" };
       case "scene":
         // A 3D object: it forms in a turned, slightly elevated view and turns slowly (unless the scene holds still).
         return {
@@ -994,7 +1027,11 @@ export class PresenceView {
   private applyAudio(snapshot: HubSnapshot, previous: HubSnapshot | null) {
     const audio = snapshot.audio;
     if (!audio) return;
+    const plateBefore = this.audio.settings.enabled && this.audio.settings.mode === "plate" ? this.audio.settings.plate : null;
     this.audio.settings = audio.settings;
+    // v0.30: the plate appears, changes or leaves with the setting — while no presentation is the body's visual.
+    const plateNow = audio.settings.enabled && audio.settings.mode === "plate" ? audio.settings.plate : null;
+    if (plateNow !== plateBefore && (!snapshot.presentation || this.visual.target?.visual.kind === "plate" || !this.visual.presenting)) this.formBody({ type: "none" }, 0);
     // A bridge source that is not streaming drives nothing, whatever frames arrived before.
     const now = performance.now() / 1000;
     for (const source of ["codex", "system"] as const) {
@@ -1006,7 +1043,9 @@ export class PresenceView {
     // Music to play: a new request, in the one window that plays (a window that opens later never replays an old one).
     const playback = snapshot.playback;
     if (playback && playback.id !== this.playbackId) {
-      const fresh = this.playbackId !== null || !previous;
+      // (v0.30 fix: also when the snapshot before had no music at all — the first music since the hub started, asked
+      // for while this window was already open, used to be taken for an old one and was never played.)
+      const fresh = this.playbackId !== null || !previous || !previous.playback;
       this.playbackId = playback.id;
       if (fresh && previous && this.playbackOwner) void this.player.play(playback);
       else if (fresh && !previous && playback.stop) this.player.stop(false);

@@ -115,8 +115,8 @@ export const TOOL_DESCRIPTIONS = {
     + "own words and the user's language, then wait; never read the whole lesson at once.",
   set_audio_visualizer: "How Aion moves with sound: the source (the user's microphone; your own spoken voice on this Mac — Codex Voice Sync, "
     + "remembered once asked; another app's music; a shared tab; Aion's own music), the form (auto, sphere, spectrum — a circular particle spectrum — "
-    + "or hybrid), the intensity and sensitivity. Only when asked (\"React to your own voice\" → source codex; \"Visualize the music\" → mode spectrum; "
-    + "\"back to normal\" → mode sphere). Capturing needs macOS and the user's permission; never claim more than the result says is connected.",
+    + "hybrid, or plate: sand on a vibrating plate, Chladni figures), the intensity and sensitivity. Only when asked (\"React to your own voice\" → source codex; "
+    + "\"Visualize the music\" → mode spectrum; \"sand on a plate at 440 Hz\" → mode plate, frequency 440; \"back to normal\" → mode sphere). Capturing needs macOS and the user's permission; never claim more than the result says is connected.",
   show_stroke_animation: () => "Teach handwriting: Aion's particle body writes a Chinese character or short word, an English letter, word or name, "
     + "a digit, or a music or maths symbol stroke by stroke in the right order, beside a reference card. Chinese: about 9,500 characters, "
     + "simplified and traditional, with their true stroke shapes; the result adds pinyin, meaning, radical and structure. Use when the user wants to "

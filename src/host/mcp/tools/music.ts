@@ -1,6 +1,7 @@
 import type { ServerContext } from "@modelcontextprotocol/server";
 import { packSymbol } from "../../../animation/stroke/registry";
-import type { AudioSettings } from "../../../audio/settings";
+import { plateOf } from "../../../audio/chladni/plate";
+import { PLATE_FREQUENCY, type AudioSettings } from "../../../audio/settings";
 import { describePresentation, type MusicLessonRef, type PresentationContent } from "../../../core/presentation";
 import type { PresentationPreference } from "../../../core/presentationRouter";
 import { lookupConcept, MUSIC_CONCEPTS } from "../../../music/glossary";
@@ -203,7 +204,11 @@ export function registerSoundTools(t: ToolContext) {
       return failure(`voice-unavailable: ${host.name} has no spoken voice for Aion to follow (Codex Voice Sync works under Codex on macOS). Nothing changed. `
         + "Tell the user plainly; Aion still moves with their own voice (the microphone) and with music.");
     }
-    const settings = Object.fromEntries(Object.entries({ enabled: args.enabled, source: args.source, mode: args.mode, intensity: args.intensity, sensitivity: args.sensitivity })
+    // v0.30: the plate. A frequency or a plate asked for alone means the plate; a frequency below what a plate can be
+    // driven at (0 included) hands it back to the sound; leaving the plate ends a fixed frequency.
+    const plateAsked = args.mode === "plate" || (args.mode === undefined && (args.plate !== undefined || (args.frequency ?? 0) > 0));
+    const frequency = args.frequency === undefined ? (args.mode !== undefined && args.mode !== "plate" ? null : undefined) : args.frequency >= PLATE_FREQUENCY.min ? args.frequency : null;
+    const settings = Object.fromEntries(Object.entries({ enabled: args.enabled, source: args.source, mode: plateAsked ? "plate" : args.mode, intensity: args.intensity, sensitivity: args.sensitivity, plate: args.plate, frequency })
       .filter(([, value]) => value !== undefined)) as Partial<AudioSettings>;
     // Codex's voice is Codex Voice Sync (v0.4.3): asking for it is remembered, unless voice_sync false keeps it to this session.
     const before = (await link.run(backend => backend.state())).audio.voiceSync;
@@ -248,6 +253,17 @@ export function registerSoundTools(t: ToolContext) {
     if (voiceSync === false) notes.push("Codex Voice Sync is off: Aion keeps its semantic response to your voice.");
     if (args.source === "tab") notes.push(snapshot.hub.viewers ? "Ask the user to click \"Share tab audio\" in Aion's window and choose the tab (with \"Share tab audio\" on)." : "Aion's window is not open: open_presence first, then the user shares a tab there.");
     if (args.source === "microphone" && audio.microphone && audio.microphone !== "connected") notes.push(`The microphone is ${audio.microphone}.`);
+    // v0.30: the plate — what it is, what drives it, and where its figures are (computed for this plate).
+    const set = snapshot.audio.settings;
+    if (set.enabled && set.mode === "plate") {
+      const plate = plateOf(set.plate), clear = plate.modes.filter(mode => mode.coupling > 0.3).slice(0, 10);
+      const near = set.frequency ? plate.modes.reduce((best, mode) => Math.abs(Math.log(mode.frequency / set.frequency!)) < Math.abs(Math.log(best.frequency / set.frequency!)) ? mode : best) : null;
+      notes.push(`Sand on ${plate.description}: your particles are the sand, and gather where the plate stands still — its Chladni figure for the frequency. `
+        + (set.frequency ? `It is driven at ${set.frequency} Hz (silently: no tone is played); the nearest figure of its own is at ${Math.round(near!.frequency)} Hz. `
+          : "It is driven by the strongest tone of whatever sounds (music, a voice, a played note); in silence the sand lies as it was left. ")
+        + `Its clearest figures are near ${clear.map(mode => Math.round(mode.frequency)).join(", ")} Hz; between two of them the figure is a blend. `
+        + "This is computed from the physics of an ideal plate, not measured: say so if asked how real it is.");
+    }
     const message = `Sound: ${audio.enabled ? `${audio.source} · ${audio.mode} · ${audio.intensity}` : "off"}. ${notes.join(" ")} Say it in the first person if at all.`;
     return result({ ...summarize(snapshot, modeFor(ctx), message), audio });
   });

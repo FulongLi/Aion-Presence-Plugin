@@ -17,6 +17,7 @@ import type { ParticlePalette } from "../core/colors";
 import { ringParams } from "./ring";
 import { NO_WRITING, type WritingUniforms } from "./writing";
 import { ModelPlayback } from "./modelPlayback";
+import { SandPlayback } from "./sandPlayback";
 
 /**
  * What the runtime reads each frame. It knows nothing about the host, MCP, hooks or tools. v0.9: `crossing` — the latest
@@ -46,6 +47,8 @@ export interface AudioVisualFrame {
   level: number; bass: number; mid: number; treble: number; beat: number;
   /** RING_BANDS values, 0…1. */
   bands: Float32Array;
+  /** v0.30: the strongest partial of what sounds (Hz; 0: nothing) and how far it stands out (0…1). */
+  pitch?: number; tonal?: number;
 }
 export interface AudioVisualSource { sample(dt: number): AudioVisualFrame }
 
@@ -77,6 +80,8 @@ export interface RuntimeHandle {
   /** Development tuning: copy `config` into uniforms every frame. */
   tuning: boolean;
   quality(): QualityReport;
+  /** v0.30: the plate on show, for diagnostics — what it is driven at, how hard, and how the sand lies; null: none. */
+  plate(): { shape: string; frequency: number; level: number; moving: number; settled: number } | null;
   setTier(tier: number): void;
   /** Where a point on the screen (client pixels) lies on the body's plane (z = 0), in world units; null if nowhere. */
   toWorld(clientX: number, clientY: number): [number, number] | null;
@@ -127,13 +132,15 @@ export async function createParticleRuntime(
   const range = fixed === null ? qualityRange(coarse, navigator.hardwareConcurrency || 4, memory) : { initial: fixed, max: fixed };
   const quality = new AdaptiveQuality(range.initial, range.max);
   // Buffers are sized for the session ceiling so the tier can rise without reallocation.
-  const system = createParticleSystem(qualityTiers[range.max].count, config);
+  const capacity = qualityTiers[range.max].count;
+  const system = createParticleSystem(capacity, config);
   system.setCount(quality.settings().count);
   scene.add(system.mesh);
   const u = system.uniforms;
   const speechMotion = new SpeechMotion();
   const palette = new PaletteEase();
   const playback = new ModelPlayback();
+  const sand = new SandPlayback();
   const fx = createPostFX(renderer, scene, camera, config);
   const pointer = options.interactive === false ? null : new PointerPusher(container, camera);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -201,7 +208,7 @@ export async function createParticleRuntime(
       if (inputs.morph.target) {
         try { system.setTarget(inputs.morph.target, inputs.morph.crossing === true); } catch { /* invalid targets are rejected upstream */ }
       }
-      playback.reset(inputs.morph.target);
+      playback.reset(inputs.morph.target); sand.reset(inputs.morph.target);
       if (inputs.morph.target?.visual.kind !== "model" && !inputs.morph.crossing) u.formedOwn.value = 0;
     }
     u.morph.value = morph;
@@ -211,7 +218,8 @@ export async function createParticleRuntime(
     const own = visual?.kind === "model" && visual.colors === "original" ? 1 : 0;
     u.formedOwn.value += (own - u.formedOwn.value) * Math.min(1, dt * 4);
     // v0.9: a model's own animation clip, played as a loop (positions only).
-    const places = playback.sample(inputs.morph.target, dt * (calm() ? 0.5 : 1));
+    // (v0.30: or the sand on a plate, moved by the sound.)
+    const places = playback.sample(inputs.morph.target, dt * (calm() ? 0.5 : 1)) ?? (morph > 0 ? sand.sample(inputs.morph.target, dt, capacity) : sand.rest());
     if (places) system.setPlaces(places.positions, places.count);
     if (inputs.framing) frameView(inputs.framing.sample(dt));
     const body = inputs.body.sample(dt, now, calm());
@@ -286,6 +294,7 @@ export async function createParticleRuntime(
   const handle: RuntimeHandle = {
     backend: "webgpu", config, tuning: false,
     quality: () => ({ tier: quality.tier, ceiling: quality.ceiling, count: quality.settings().count, effects: quality.effects, frameMs, frames }),
+    plate: () => sand.shape ? { shape: sand.shape, frequency: sand.frequency, level: sand.level, moving: sand.moving, settled: sand.settled } : null,
     setTier(tier) { quality.force(Math.min(range.max, tier)); applyQuality(); },
     toWorld(clientX, clientY) {
       const bounds = renderer.domElement.getBoundingClientRect();

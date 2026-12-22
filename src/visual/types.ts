@@ -1,3 +1,4 @@
+import type { PlateShape } from "../audio/chladni/plate";
 import type { ClipState } from "./models/states";
 import type { Scene3D } from "./scene3d/types";
 import type { GeoMap } from "./geo/map";
@@ -176,7 +177,26 @@ export interface ModelTarget {
   gesture?: { name: string; id: number };
 }
 
-export type VisualTarget = Raster2DTarget | HeightFieldTarget | PointLayoutTarget | Mesh3DTarget | MapTarget | StrokesTarget | ModelTarget;
+/**
+ * v0.30: a plate with sand on it (audio/chladni). The grains are Aion's particles; where they lie is simulated every
+ * frame (render/sandPlayback.ts) from the frequency the plate is driven at — which the surface writes here as the
+ * sound changes. `drive` is how loud (0: the plate is silent and the sand lies where it is).
+ */
+export interface PlateTarget {
+  kind: "plate";
+  shape: PlateShape;
+  frequency: number;
+  drive: number;
+  /**
+   * The plate is driven as hard as it takes (a frequency that was asked for: the amplifier is turned up until the
+   * sand moves). Otherwise — driven by sound — it moves as much as it answers that frequency: near its resonances.
+   */
+  forced?: boolean;
+  /** Raised to strew the sand afresh. */
+  strewn?: number;
+}
+
+export type VisualTarget = Raster2DTarget | HeightFieldTarget | PointLayoutTarget | Mesh3DTarget | MapTarget | StrokesTarget | ModelTarget | PlateTarget;
 
 /** Targets the body shows in depth (orbit, depth light): 3D scenes and models. */
 export const isSolidTarget = (target: VisualTarget | undefined | null) => target?.kind === "mesh3d" || target?.kind === "model";
