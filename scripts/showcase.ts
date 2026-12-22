@@ -229,6 +229,23 @@ const DEMOS: Demo[] = [
     },
   },
   {
+    name: "plate", title: "v0.30: sand on a vibrating plate — Chladni figures of a square plate and a drum head at several frequencies", seconds: 70,
+    async run(ctx) {
+      const area = { x: 262, y: 122, width: 436, height: 436 };
+      const drive = (settings: Record<string, unknown>) => ctx.apply({ type: "audio", settings: { mode: "plate", ...settings } } as never);
+      drive({ plate: "square", frequency: 523 });
+      await ctx.film("1-forms-523", 5, area);
+      await ctx.shot("square-523");
+      for (const frequency of [104, 268, 716, 1192, 1987]) { drive({ frequency }); await ctx.wait(4.5); await ctx.shot(`square-${frequency}`); }
+      drive({ frequency: 880 });
+      await ctx.film("2-to-880", 3.5, area);
+      for (const frequency of [302, 405, 554, 1000]) { drive({ plate: "drum", frequency }); await ctx.wait(frequency === 302 ? 7 : 4.5); await ctx.shot(`drum-${frequency}`); }
+      ctx.log(`plate tone: ${await ctx.view<number>("v.plateTone")}`);
+      ctx.apply({ type: "audio", settings: { mode: "auto" } } as never);
+      await ctx.wait(2.5); await ctx.shot("sphere-again");
+    },
+  },
+  {
     name: "face-motion", title: "v0.25: the face in motion — growing out of the eyes, a happy hop, speaking, a change of shape", seconds: 24,
     async run(ctx) {
       const area = { x: 230, y: 40, width: 500, height: 440 };
