@@ -15,6 +15,8 @@ export interface WireFeatures {
   /** voice, silent */
   v: 0 | 1;
   q: 0 | 1;
+  /** v0.30: the strongest partial — its frequency (Hz, one decimal) and how far it stands out (×1000). */
+  p?: [number, number];
 }
 
 const BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -48,6 +50,7 @@ export function encodeFeatures(source: AudioSourceKind, f: AudioFeatures): WireF
     s: source, t: Math.round(f.t * 1000) / 1000,
     n: [q(f.level), Math.round(Math.min(1, f.rms) * 1e4), q(f.bass), q(f.mid), q(f.treble), q(f.onset), q(f.beat), q(f.centroid), q(f.flatness), q(f.speech)],
     b: toBase64(bytes), v: f.voice ? 1 : 0, q: f.silent ? 1 : 0,
+    ...(f.pitch > 0 ? { p: [Math.round(f.pitch * 10) / 10, q(f.tonal)] as [number, number] } : {}),
   };
 }
 
@@ -65,5 +68,8 @@ export function decodeFeatures(message: unknown, into?: AudioFeatures): { source
   f.t = m.t; f.level = n[0]; f.rms = Math.max(0, Math.min(1, m.n[1] / 1e4));
   [f.bass, f.mid, f.treble, f.onset, f.beat, f.centroid, f.flatness, f.speech] = n.slice(2);
   f.voice = m.v === 1; f.silent = m.q === 1;
+  const p = m.p;
+  const partial = Array.isArray(p) && p.length === 2 && p.every(value => typeof value === "number" && Number.isFinite(value));
+  f.pitch = partial ? Math.max(0, Math.min(24_000, p[0])) : 0; f.tonal = partial ? Math.max(0, Math.min(1, p[1] / 1000)) : 0;
   return { source: m.s, features: f };
 }

@@ -35,6 +35,13 @@ export interface AudioFeatures {
   flatness: number;
   /** Share of energy in the speech range (150 Hz–4 kHz), 0…1. */
   speech: number;
+  /**
+   * v0.30: the frequency of the strongest partial between 40 Hz and 8 kHz (Hz; the FFT's peak, refined between its
+   * bins), and how far it stands out — its share of the power in that range, 0…1 (a pure tone is near 1, noise near
+   * 0). 0 while nothing is audible. What a plate with sand on it is driven by.
+   */
+  pitch: number;
+  tonal: number;
   /** Voice-like activity (loud enough, speech-range energy, attack and hangover). */
   voice: boolean;
   /** Nothing audible above the noise floor for a moment (or no samples arriving). */
@@ -44,7 +51,7 @@ export interface AudioFeatures {
 export function createFeatures(bands: number): AudioFeatures {
   return {
     t: 0, rms: 0, level: 0, bands: new Float32Array(bands), bass: 0, mid: 0, treble: 0, onset: 0, beat: 0,
-    centroid: 0, flatness: 0, speech: 0, voice: false, silent: true,
+    centroid: 0, flatness: 0, speech: 0, pitch: 0, tonal: 0, voice: false, silent: true,
   };
 }
 
