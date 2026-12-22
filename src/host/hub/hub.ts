@@ -16,7 +16,7 @@ import { diagnosticsSchema, hookEventSchema, hubCommandSchema, mediaUploadSchema
 import { NativeAudioBridge, type BridgeOptions } from "../audio/bridge";
 import { VoiceSyncController } from "../audio/voiceSync";
 import { encodeFeatures } from "../../audio/wire";
-import { AUDIO_INTENSITIES, AUDIO_MODES, DEFAULT_AUDIO_SETTINGS, type AudioSettings } from "../../audio/settings";
+import { AUDIO_INTENSITIES, AUDIO_MODES, DEFAULT_AUDIO_SETTINGS, PLATE_SHAPES, type AudioSettings } from "../../audio/settings";
 import { CARD_REPORT_BYTES, checkCardReport } from "../../cards/state";
 import { RateLimiter } from "../../cards/protocol";
 import { cardRegistry } from "../../core/cards";
@@ -632,6 +632,8 @@ export function loadAudioSettings(home: string): AudioSettings {
       ...((AUDIO_MODES as readonly unknown[]).includes(saved.mode) ? { mode: saved.mode } : {}),
       ...((AUDIO_INTENSITIES as readonly unknown[]).includes(saved.intensity) ? { intensity: saved.intensity } : {}),
       ...(typeof saved.sensitivity === "number" && saved.sensitivity >= 0 && saved.sensitivity <= 1 ? { sensitivity: saved.sensitivity } : {}),
+      // v0.30: which plate is remembered; a fixed frequency is not (a plate left sounding by itself at the next start).
+      ...((PLATE_SHAPES as readonly unknown[]).includes(saved.plate) ? { plate: saved.plate } : {}),
     };
   } catch { return DEFAULT_AUDIO_SETTINGS; }
 }
@@ -639,8 +641,8 @@ export function loadAudioSettings(home: string): AudioSettings {
 export function saveAudioSettings(home: string, settings: AudioSettings) {
   try {
     mkdirSync(home, { recursive: true, mode: 0o700 });
-    const { enabled, mode, intensity, sensitivity } = settings;
-    writeFileSync(join(home, AUDIO_FILE), JSON.stringify({ enabled, mode, intensity, sensitivity }, null, 2), { mode: 0o600 });
+    const { enabled, mode, intensity, sensitivity, plate } = settings;
+    writeFileSync(join(home, AUDIO_FILE), JSON.stringify({ enabled, mode, intensity, sensitivity, plate }, null, 2), { mode: 0o600 });
   } catch { /* the choice still applies for this session */ }
 }
 

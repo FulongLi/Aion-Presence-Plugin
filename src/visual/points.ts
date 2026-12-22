@@ -2,7 +2,8 @@ import { subjectMap } from "./image";
 import { HERITAGE_OVAL, ovalMask } from "./oval";
 import { sceneParticles } from "./scene3d/sample";
 import { validScene } from "./scene3d/validate";
-import type { HeightFieldTarget, MapTarget, ModelTarget, PointLayoutTarget, Raster, Raster2DTarget, StrokesTarget, VisualTarget } from "./types";
+import type { HeightFieldTarget, MapTarget, ModelTarget, PlateTarget, PointLayoutTarget, Raster, Raster2DTarget, StrokesTarget, VisualTarget } from "./types";
+import { Sand } from "../audio/chladni/sand";
 import { frameBounds, mapWorldPoint } from "./geo/map";
 import { rasterizePolygon } from "./heightfield";
 
@@ -36,8 +37,30 @@ export function createTargetPoints(target: VisualTarget, count: number): TargetP
     case "map": return mapPoints(target, count);
     case "strokes": return strokePoints(target, count);
     case "model": return modelPoints(target, count);
+    case "plate": return platePoints(target, count);
     default: throw new Error("invalid-target");
   }
+}
+
+/**
+ * v0.30: sand strewn evenly on a plate, as before any sound (the playback then moves it). The same grains, in the same
+ * order, as render/sandPlayback.ts starts from, so nothing jumps when the plate begins to sound.
+ */
+export const PLATE_SCALE = 1.12;
+export function sandPlaces(sand: Sand, out: Float32Array): Float32Array {
+  for (let i = 0; i < sand.count; i++) {
+    out[i * 3] = sand.at[i * 2] * PLATE_SCALE; out[i * 3 + 1] = sand.at[i * 2 + 1] * PLATE_SCALE;
+    // A thin layer: each grain at its own small height, so the plate has a little depth when the body breathes.
+    out[i * 3 + 2] = ((i * 2654435761 >>> 0) / 4294967296 - 0.5) * 0.02;
+  }
+  return out;
+}
+function platePoints(target: PlateTarget, count: number): TargetPoints {
+  if (target.shape !== "square" && target.shape !== "drum") throw new Error("invalid-target");
+  const sand = new Sand(count, target.shape), positions = sandPlaces(sand, new Float32Array(count * 3)), tones = new Float32Array(count);
+  // The edge of the plate is a quiet line; the sand is bright.
+  for (let i = 0; i < count; i++) tones[i] = sand.isEdge(i) ? 0.5 : 0.78 + ((i * 40503 >>> 0) % 1000) / 1000 * 0.2;
+  return { positions, tones };
 }
 
 function validateRaster(image: Raster) {

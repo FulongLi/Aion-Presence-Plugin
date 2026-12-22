@@ -1,4 +1,5 @@
 import type { AudioSourceKind } from "./features";
+import type { PlateShape } from "./chladni/plate";
 import type { VoiceSyncPermission } from "./voiceSync";
 
 /**
@@ -7,6 +8,7 @@ import type { VoiceSyncPermission } from "./voiceSync";
  *   source   auto: whatever is really sounding, by the rules in route.ts · or one source the user chose
  *   mode     auto: the sphere for speech; the circular spectrum for sustained external music (detected, see detector.ts)
  *            sphere: always the sphere · spectrum: the circular particle spectrum · hybrid: the sphere inside a lighter ring
+ *            plate (v0.30): sand on a vibrating plate — the particles gather on the plate's nodal lines for the frequency that sounds
  *   intensity  subtle · balanced · expressive
  *   sensitivity 0…1: how quiet a sound may be and still count
  *
@@ -16,7 +18,7 @@ import type { VoiceSyncPermission } from "./voiceSync";
  */
 export const AUDIO_SOURCE_PREFERENCES = ["auto", "microphone", "codex", "system", "tab", "music"] as const;
 export type AudioSourcePreference = typeof AUDIO_SOURCE_PREFERENCES[number];
-export const AUDIO_MODES = ["auto", "sphere", "spectrum", "hybrid"] as const;
+export const AUDIO_MODES = ["auto", "sphere", "spectrum", "hybrid", "plate"] as const;
 export type AudioMode = typeof AUDIO_MODES[number];
 export const AUDIO_INTENSITIES = ["subtle", "balanced", "expressive"] as const;
 export type AudioIntensity = typeof AUDIO_INTENSITIES[number];
@@ -30,9 +32,18 @@ export interface AudioSettings {
   mode: AudioMode;
   intensity: AudioIntensity;
   sensitivity: number;
+  /**
+   * v0.30, mode "plate" — sand on a vibrating plate (audio/chladni): which plate, and the frequency it is driven at
+   * (Hz) when that is fixed; null: it is driven by what sounds (the strongest partial of the sound).
+   */
+  plate: PlateShape;
+  frequency: number | null;
 }
+export const PLATE_SHAPES = ["square", "drum"] as const satisfies readonly PlateShape[];
+/** The frequencies a plate can be asked to sound at (Hz). */
+export const PLATE_FREQUENCY = { min: 20, max: 8000 };
 
-export const DEFAULT_AUDIO_SETTINGS: AudioSettings = Object.freeze({ enabled: true, source: "auto", mode: "auto", intensity: "balanced", sensitivity: 0.5 });
+export const DEFAULT_AUDIO_SETTINGS: AudioSettings = Object.freeze({ enabled: true, source: "auto", mode: "auto", intensity: "balanced", sensitivity: 0.5, plate: "square", frequency: null });
 
 /** Gain on every audio-driven motion, per intensity. */
 export const INTENSITY_GAIN: Record<AudioIntensity, number> = { subtle: 0.55, balanced: 1, expressive: 1.6 };

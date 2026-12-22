@@ -4,6 +4,7 @@ import { createTargetPoints } from "../../visual/points";
 import { particleDefaults } from "../particleDefaults";
 import { CROSS_STAGGER, formedPoint } from "../physics/morph";
 import { ModelPlayback } from "../modelPlayback";
+import { SandPlayback } from "../sandPlayback";
 import { createSphere } from "../sphere/createSphere";
 import type { QualityReport, RuntimeHandle, RuntimeInputs, RuntimeOptions } from "../ParticleRuntime";
 import { PaletteEase } from "../palette";
@@ -52,6 +53,7 @@ export function createCanvasRuntime(container: HTMLElement, inputs: RuntimeInput
   // v0.9: the target a formed model is morphing away from, a model's own colours (eased in), and its animation clip.
   let previous: Points | null = null, own = 0;
   const playback = new ModelPlayback();
+  const sand = new SandPlayback();
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const calm = () => options.reducedMotion !== false && reducedMotion.matches;
   let centre = { x: 0, y: 0, zoom: 1 };
@@ -80,12 +82,12 @@ export function createCanvasRuntime(container: HTMLElement, inputs: RuntimeInput
       revision = inputs.morph.revision; spin = 0;
       previous = inputs.morph.crossing && target ? { ...target, positions: new Float32Array(target.positions) } : null;
       try { target = inputs.morph.target ? createTargetPoints(inputs.morph.target.visual, count) : null; } catch { target = null; }
-      playback.reset(inputs.morph.target);
+      playback.reset(inputs.morph.target); sand.reset(inputs.morph.target);
       if (inputs.morph.target?.visual.kind !== "model" && !inputs.morph.crossing) own = 0;
     }
     const visual = inputs.morph.target?.visual;
     own += ((visual?.kind === "model" && visual.colors === "original" ? 1 : 0) - own) * Math.min(1, dt * 4);
-    const places = playback.sample(inputs.morph.target, dt);
+    const places = playback.sample(inputs.morph.target, dt) ?? (morph > 0 ? sand.sample(inputs.morph.target, dt, count) : sand.rest());
     if (places && target) for (let i = 0; i < count; i++) { const j = i < places.count ? i : i % places.count; target.positions.set(places.positions.subarray(j * 3, j * 3 + 3), i * 3); }
     const blend = inputs.morph.crossing ? inputs.morph.cross ?? 1 : 1;
     if (blend >= 1) previous = null;
@@ -257,5 +259,6 @@ export function createCanvasRuntime(container: HTMLElement, inputs: RuntimeInput
   };
   const setPalette = (next: Parameters<RuntimeHandle["setPalette"]>[0], immediate?: boolean) => { palette.set(next); if (immediate) palette.settle(); };
   const setFrameCap = (fps: number | null) => { minFrameMs = fps && fps > 0 ? 1000 / fps : 0; };
-  return { backend: "canvas", config: particleDefaults, tuning: false, quality: report, setTier: () => {}, toWorld, project, setPalette, setFrameCap, dispose: cleanup };
+  const plate = () => sand.shape ? { shape: sand.shape, frequency: sand.frequency, level: sand.level, moving: sand.moving, settled: sand.settled } : null;
+  return { backend: "canvas", config: particleDefaults, tuning: false, quality: report, plate, setTier: () => {}, toWorld, project, setPalette, setFrameCap, dispose: cleanup };
 }

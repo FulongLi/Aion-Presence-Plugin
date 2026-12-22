@@ -22,7 +22,7 @@ import { SCALE_KINDS, type ScaleKind } from "../music/theory/scales";
 import { CLEFS } from "../music/notation/staff";
 import { BARLINES, DYNAMICS, SCORE_LIMITS } from "../music/notation/score";
 import { LANGUAGES, LESSONS } from "../music/lessons/lessons";
-import { AUDIO_INTENSITIES, AUDIO_MODES, AUDIO_SOURCE_PREFERENCES } from "../audio/settings";
+import { AUDIO_INTENSITIES, AUDIO_MODES, AUDIO_SOURCE_PREFERENCES, PLATE_FREQUENCY, PLATE_SHAPES } from "../audio/settings";
 import { WRITING_SYSTEMS, STROKE_LIMITS } from "../animation/stroke/types";
 import { ACTIONS, FACINGS, OBJECT_SIZES, OBJECT_TYPES, SCENE_GESTURES, SEQUENCE_LIMITS, WALK_SPEEDS } from "../animation/scene/sequence";
 import { DEMO_NAMES, type DemoName } from "../animation/scene/demos";
@@ -403,7 +403,9 @@ export const setAudioVisualizerInput = z.object({
     + "system: another app's sound on this Mac (name it in app, e.g. Music, Spotify) or the whole mix. tab: a browser tab the user shares in Aion's window. "
     + "music: Aion's own Music Library playback."),
   app: z.string().max(60).optional().describe("For system: the application to listen to (\"Music\", \"Spotify\", \"com.spotify.client\"). Omit for everything the Mac plays."),
-  mode: z.enum(AUDIO_MODES).optional().describe("auto: the sphere for speech, the circular spectrum for sustained external music. sphere · spectrum (circular particle spectrum) · hybrid (sphere inside a lighter ring)."),
+  mode: z.enum(AUDIO_MODES).optional().describe("auto: the sphere for speech, the circular spectrum for sustained external music. sphere · spectrum (circular particle spectrum) · hybrid (sphere inside a lighter ring) · plate (sand on a vibrating plate: the Chladni figure of the frequency that sounds)."),
+  plate: z.enum(PLATE_SHAPES).optional().describe("plate: a square metal plate (default) or a drum head."),
+  frequency: z.number().min(0).max(PLATE_FREQUENCY.max).optional().describe("plate: drive it at this frequency (Hz) instead of by sound; 0: by sound again."),
   intensity: z.enum(AUDIO_INTENSITIES).optional().describe("subtle, balanced (default) or expressive."),
   sensitivity: z.number().min(0).max(1).optional().describe("0…1: how quiet a sound may be and still move Aion (default 0.5)."),
   stop: z.array(z.enum(["codex", "system", "tab"])).max(3).optional().describe("Stop capturing these sources (\"stop listening to system audio\"; codex also turns Codex Voice Sync off)."),

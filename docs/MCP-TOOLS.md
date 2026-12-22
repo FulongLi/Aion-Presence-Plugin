@@ -22,7 +22,7 @@
 | `show_stroke_animation` | Handwriting: a Chinese character or word (true outlines, `form` simplified/traditional, `highlight: "radical"`, `practice`), English letters, words and names, digits, music and maths symbols — written stroke by stroke beside a synchronized reference card. Never a guessed order. |
 | `play_animation` · `control_animation` | Short scenes of Aion's flexible figure (walk, think, notice, examine, touch, jump, point …; demos `thinking`, `exploring` …) and control of any animation: pause, resume, replay, speed, next/previous stroke, repeat a stroke or a character, complete. |
 | `show_music` · `play_music` · `music_lesson` | Engraved notation (clefs incl. alto, keys, ties, slurs, dynamics, bar lines; a glossary of 40 concepts), playback that lights each note, lessons in English and Chinese. |
-| `set_audio_visualizer` | How Aion moves with sound (microphone, Codex Voice Sync, another app, a tab, Aion's own music). |
+| `set_audio_visualizer` | How Aion moves with sound (microphone, Codex Voice Sync, another app, a tab, Aion's own music). v0.30: `mode: "plate"` with `plate` and `frequency` — sand on a vibrating plate ([CHLADNI.md](CHLADNI.md)). |
 | `show_glyph` · `show_text` | Local, instant glyphs. `show_glyph` forms a `clock`, `number`, `symbol` or `emoji` by `kind` with its `value` (v0.9.3: one tool for what were `show_clock`, `show_number`, `show_symbol` and `show_emoji`); the clock result tells Codex the local time. `show_text` `emphasis` marks a term the figure points at. |
 | `show_result` · `show_artifact` | A concise outcome (v0.12: with a test `tally`), or a code excerpt, list, file changes, SVG or local image — and (v0.12) a `plan` of steps that updates in place, or a `chart` of numbers Aion draws — in a card beside the body. [WORK-VIEWS.md](WORK-VIEWS.md) |
 | `show_interactive_card` · `control_interactive_card` · `inspect_interactive_card` | An interactive 3D application beside the body (`earth-moon`, `cad-viewer` with a bundled or local glTF/GLB model, v0.5's `generative-scene` with a Scene IR `scene`, routed to body, card or hybrid), kept until closed; universal actions (pause, resume, reset, expand, collapse, fullscreen, close), the app's commands, and for scenes `patch` (with `revision`), `undo`, `redo` and `revert`, each confirmed by the card; its state, selection, metadata and scene (with `full`, the whole document) as the user sees it. |
@@ -365,4 +365,8 @@ engineering 42,964 B. About 670 B are left below the 60,000 B target.
 
 v0.26: five more expressions and three more faces are enum values; `express`'s `expression` hint no longer repeats
 the list its enum already gives. Net +7 B. Full: **59,337 B**; focus 20,201 B; learning 57,157 B; engineering 42,971 B.
+
+v0.30: `set_audio_visualizer` gains the mode `plate` and the arguments `plate` and `frequency` (+452 B, in the Focus
+profile too). Full: **59,789 B**; focus 20,653 B; learning 57,609 B; engineering 43,423 B — 211 B below the 60,000 B
+target: the next addition has to shorten something first.
 

@@ -396,7 +396,9 @@ test("wire: features travel compactly and come back within quantisation; malform
   run(a, sine(220, 1, 0.4));
   const wire = encodeFeatures("codex", a.features);
   assert.ok(JSON.stringify(wire).length < 220, `${JSON.stringify(wire).length} bytes`);
-  assert.deepEqual(Object.keys(wire).sort(), ["b", "n", "q", "s", "t", "v"], "no field a sample could travel in");
+  // (v0.30: `p` — the strongest partial's frequency and how far it stands out: two numbers, still no sample.)
+  assert.deepEqual(Object.keys(wire).sort().filter(key => key !== "p"), ["b", "n", "q", "s", "t", "v"], "no field a sample could travel in");
+  assert.ok(wire.p === undefined || (wire.p.length === 2 && wire.p.every(value => typeof value === "number")));
   const back = decodeFeatures(JSON.parse(JSON.stringify(wire)));
   assert.ok(back && back.source === "codex");
   for (let i = 0; i < 32; i++) assert.ok(Math.abs(back!.features.bands[i] - a.features.bands[i]) <= 1 / 255 + 1e-6);
@@ -554,7 +556,7 @@ test("the hub: sound settings are remembered (never the sources), captures start
     assert.equal(hub.snapshot().audio.bridge.state, "off", "nothing is captured until the user asks");
     hub.apply({ type: "audio", settings: { intensity: "expressive", mode: "spectrum", source: "system" } });
     const saved = JSON.parse(readFileSync(join(home, "audio.json"), "utf8"));
-    assert.deepEqual(saved, { enabled: true, mode: "spectrum", intensity: "expressive", sensitivity: 0.5 }, "the source is not remembered");
+    assert.deepEqual(saved, { enabled: true, mode: "spectrum", intensity: "expressive", sensitivity: 0.5, plate: "square" }, "the source is not remembered (v0.30: which plate is; a frequency never)");
     assert.equal(loadAudioSettings(home).source, "auto");
     // A companion window's event stream receives audio events once capture streams.
     const url = new URL(`events?token=${hub.surfaceUrl.split("token=")[1]}&window=abcdefgh12`, hub.url);

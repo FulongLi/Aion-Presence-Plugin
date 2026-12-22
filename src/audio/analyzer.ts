@@ -259,6 +259,18 @@ export class AudioAnalyzer {
       }
       flux /= c.bands;
       f.speech = total > 0 ? speech / total : 0;
+      // v0.30: the strongest partial (40 Hz–8 kHz), refined between bins by a parabola through the log powers.
+      {
+        const hz = this.sampleRate / size, lo = Math.max(2, Math.ceil(40 / hz)), hi = Math.min(this.spectrum.length - 2, Math.floor(8000 / hz));
+        let at = lo, most = 0, all = 0;
+        for (let k = lo; k <= hi; k++) { const p = this.spectrum[k]; all += p; if (p > most) { most = p; at = k; } }
+        if (most > 0) {
+          const a = Math.log(this.spectrum[at - 1] + 1e-30), b = Math.log(most), c2 = Math.log(this.spectrum[at + 1] + 1e-30), bend = a - 2 * b + c2;
+          f.pitch = (at + (bend < 0 ? Math.max(-0.5, Math.min(0.5, 0.5 * (a - c2) / bend)) : 0)) * hz;
+          // (A Hann window spreads a pure tone over its bin and both neighbours.)
+          f.tonal = clamp01((this.spectrum[at - 1] + most + this.spectrum[at + 1]) / all);
+        } else { f.pitch = 0; f.tonal = 0; }
+      }
       f.centroid = total > 0 ? weighted / total : 0;
       f.flatness = counted && total > 0 ? clamp01(Math.exp(logSum / counted) / (total / counted)) : 0;
       // Onsets: flux against its own recent mean and spread; a beat is a strong, spaced onset.
@@ -279,7 +291,7 @@ export class AudioAnalyzer {
       this.targets.fill(0); this.previous.fill(0);
       f.onset = 0; f.speech *= Math.exp(-dt * 4); this.sinceBeat += dt;
     }
-    if (f.silent) this.targets.fill(0);
+    if (f.silent) { this.targets.fill(0); f.pitch = 0; f.tonal = 0; }
 
     // Each region: half its mean, half its strongest band, so one loud bass note reads as bass as clearly as a broad rumble.
     const sum = [0, 0, 0], peak = [0, 0, 0], count = [0, 0, 0];

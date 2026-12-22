@@ -35,3 +35,15 @@ result's `audio` confirms:
 | "Stop listening to system audio." | `set_audio_visualizer` `{ "stop": ["system"] }` |
 | "Always move with your own voice." | `set_audio_visualizer` `{ "voice_sync": true }` |
 | "Stop reacting to your voice." | `set_audio_visualizer` `{ "voice_sync": false }` |
+| "Show the sand patterns for this music." | `set_audio_visualizer` `{ "mode": "plate" }` |
+| "What does the plate do at 523 Hz?" · "On a drum." | `set_audio_visualizer` `{ "mode": "plate", "frequency": 523 }` · `{ "plate": "drum" }` |
+
+## The plate (Chladni figures)
+
+`mode: "plate"` strews your particles as sand on a vibrating plate: they gather on the lines where the plate stands
+still — the figure of the frequency that drives it (a square metal plate by default; `plate: "drum"` a drum head).
+With `frequency` it is driven at that many hertz, silently; without (or `frequency: 0`) by the strongest tone of
+whatever sounds — music, a voice, a note you play with `play_music`. Driven by sound it moves only near its own
+resonances, as a real plate does: the result lists them, so suggest one ("try 523 Hz", or play that note) when the
+user sees nothing happen. It is computed from the physics of an ideal plate — say so, never that it was measured or
+filmed. `mode: "auto"` (or `sphere`) ends it.

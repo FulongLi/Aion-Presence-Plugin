@@ -185,6 +185,7 @@ try {
   if (section("sim")) await sim();
   if (section("v06") && !offline) for (const renderer of ["auto", "canvas"] as const) await v06(renderer);
   if (section("models")) for (const renderer of ["auto", "canvas"] as const) await models(renderer);
+  if (section("plate")) for (const renderer of ["auto", "canvas"] as const) await plate(renderer);
 } finally {
   await browser.close();
   await hub.stop();
@@ -2358,6 +2359,69 @@ async function v06(renderer: "auto" | "canvas") {
  * Fox (no return through the sphere), turns, walks with the Fox's own clip, refuses a model it does not have without
  * showing anything else, and returns to the sphere. Frames of the transformation are kept for the demonstration GIF.
  */
+/**
+ * v0.30: sand on a vibrating plate (Chladni figures), through the real tool: a frequency asked for, another, the plate
+ * driven by a note Aion plays itself (heard by the page's own analyser), a drum head, and back to the sphere.
+ */
+async function plate(renderer: "auto" | "canvas") {
+  console.log(`v0.30: sand on a vibrating plate (${renderer})`);
+  const aion = await connectAion({ home });
+  const { page, errors } = await open(browser, `&mic=0${renderer === "canvas" ? "&renderer=canvas" : ""}`);
+  const view = <T,>(expression: string) => page.evaluate(`(() => { const v = window.aionPresence; return ${expression}; })()`) as Promise<T>;
+  const shot = (moment: string) => page.screenshot({ path: join(OUT, `plate-${renderer}-${moment}.png`) });
+  await page.addStyleTag({ content: "#debug, .debug, [data-debug] { display: none !important; }" });
+  const set = async (args: Record<string, unknown>) => { const r = await aion.call("set_audio_visualizer", args) as { isError?: boolean; content: { text: string }[] }; return { error: Boolean(r.isError), text: r.content[0].text }; };
+  const info = () => view<{ shape: string; frequency: number; level: number; moving: number; settled: number } | null>("v.runtime.plate()");
+  try {
+    const asked = await set({ mode: "plate", plate: "square", frequency: 523 });
+    check(!asked.error && /Chladni figure/.test(asked.text) && /driven at 523 Hz/.test(asked.text), `set_audio_visualizer plate 523 Hz: ${asked.text.slice(0, 130)}`);
+    check((await until(page, s => s.phase === "holding", 9_000)).phase === "holding", "the sphere becomes sand strewn on a plate");
+    await pause(600);
+    const thrown = await info();
+    check(thrown !== null && thrown.shape === "square" && Math.abs(thrown.frequency - 523) < 1 && thrown.moving > 0.05, `the plate sounds and throws the sand (${((thrown?.moving ?? 0) * 100).toFixed(0)} % of the grains in the air)`);
+    await pause(4_200);
+    const settled = await info();
+    check(settled !== null && settled.settled > 0.9 && settled.moving < 0.05, `the sand lies on the plate's still lines: its figure at 523 Hz (${((settled?.settled ?? 0) * 100).toFixed(0)} % settled)`);
+    await shot("1-square-523");
+    await set({ frequency: 1987 });
+    let thrownAgain = 0, at = 0;
+    for (let i = 0; i < 10; i++) { const now = await info(); thrownAgain = Math.max(thrownAgain, now?.moving ?? 0); at = now?.frequency ?? 0; await pause(60); }
+    check(Math.abs(at - 1987) < 1 && thrownAgain > 0.15, `another frequency: the sand is thrown off the old figure (${(thrownAgain * 100).toFixed(0)} % of the grains in the air)`);
+    await pause(4_400);
+    check(((await info())?.settled ?? 0) > 0.9, `and draws the one at 1987 Hz (${(((await info())?.settled ?? 0) * 100).toFixed(0)} % settled)`);
+    await shot("2-square-1987");
+    // By sound: Aion plays C5 itself (523.25 Hz, a resonance of this plate); the page's own analyser hears it.
+    const heard = await set({ frequency: 0 });
+    check(/driven by the strongest tone of whatever sounds/.test(heard.text), "frequency 0: the plate is driven by sound again");
+    await pause(600);
+    check(((await info())?.level ?? 1) < 0.03, "in silence the plate is still and the sand lies as it was");
+    await aion.call("play_music", { notes: [{ pitch: "C5", duration: "whole" }, { pitch: "C5", duration: "whole" }], tempo: 60 });
+    const tones: number[] = [], levels: number[] = [];
+    for (let i = 0; i < 30; i++) { tones.push(await view<number>("v.plateTone")); levels.push((await info())?.level ?? 0); await pause(150); }
+    const tone = tones.filter(value => value > 0).sort((a, b) => a - b)[Math.floor(tones.filter(value => value > 0).length / 2)] ?? 0;
+    check(Math.abs(tone / 523.25 - 1) < 0.015, `a C5 played by Aion is heard as ${tone.toFixed(1)} Hz`);
+    check(Math.max(...levels) > 0.3, `and moves the plate: 523 Hz is one of its resonances (level ${Math.max(...levels).toFixed(2)})`);
+    await shot("3-square-by-sound");
+    await aion.call("play_music", { stop: true });
+    await aion.call("clear_presentation", {});
+    await pause(800);
+    const drummed = await set({ plate: "drum", frequency: 405 });
+    check(!drummed.error && /drum head/.test(drummed.text), "a drum head instead");
+    await until(page, s => s.phase === "holding", 9_000);
+    await pause(5_500);
+    const drum = await info();
+    check(drum !== null && drum.shape === "drum" && drum.settled > 0.8, `the drum's sand lies on its two diameters at 405 Hz (${((drum?.settled ?? 0) * 100).toFixed(0)} % settled)`);
+    await shot("4-drum-405");
+    await set({ mode: "auto" });
+    check((await until(page, s => s.phase === "sphere", 8_000)).phase === "sphere" && (await info()) === null, "mode auto: back to the sphere");
+    check(!errors.length, `no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
+  } finally {
+    await aion.call("set_audio_visualizer", { mode: "auto" }).catch(() => {});
+    await aion.close();
+    await page.close();
+  }
+}
+
 async function models(renderer: "auto" | "canvas") {
   console.log(`v0.9: model library (${renderer})`);
   const aion = await connectAion({ home });

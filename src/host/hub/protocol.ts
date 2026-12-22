@@ -23,7 +23,7 @@ import { isHexColor } from "../../core/colors";
 import { MARKER_LIMITS, type GeoMarker } from "../../core/presentation";
 import { checkHighlights, checkScore, SCORE_LIMITS, type MusicHighlight, type MusicScore, type PlaybackEvent } from "../../music/notation/score";
 import { MUSIC_FORM_IDS } from "../../music/visual/glyphForms";
-import { AUDIO_INTENSITIES, AUDIO_MODES, AUDIO_SOURCE_PREFERENCES, BRIDGE_SOURCES, type AudioSettings, type BridgeSource } from "../../audio/settings";
+import { AUDIO_INTENSITIES, AUDIO_MODES, AUDIO_SOURCE_PREFERENCES, BRIDGE_SOURCES, PLATE_FREQUENCY, PLATE_SHAPES, type AudioSettings, type BridgeSource } from "../../audio/settings";
 import { TEMPO } from "../../music/theory/rhythm";
 import { ANIMATION_ACTIONS, ANIMATION_SPEEDS, type AnimationCommand } from "../../animation/control";
 import { RATE_LIMITS } from "../../animation/timeline";
@@ -317,6 +317,7 @@ export const hubCommandSchema = z.discriminatedUnion("type", [
     settings: z.object({
       enabled: z.boolean().optional(), source: z.enum(AUDIO_SOURCE_PREFERENCES).optional(), mode: z.enum(AUDIO_MODES).optional(),
       intensity: z.enum(AUDIO_INTENSITIES).optional(), sensitivity: z.number().min(0).max(1).optional(),
+      plate: z.enum(PLATE_SHAPES).optional(), frequency: z.number().min(PLATE_FREQUENCY.min).max(PLATE_FREQUENCY.max).nullable().optional(),
     }).strict().optional(),
     capture: z.object({ source: z.enum(BRIDGE_SOURCES), app: z.string().regex(/^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,59}$/u).optional() }).strict().optional(),
     stop: z.array(z.enum(BRIDGE_SOURCES)).max(2).optional(),

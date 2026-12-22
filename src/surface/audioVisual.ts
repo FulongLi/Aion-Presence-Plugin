@@ -60,7 +60,9 @@ export class AudioVisualizer implements AudioVisualSource {
     const now = this.clock();
     this.route = routeAudio({ settings: this.settings, sources: this.sources(now, dt), sincePlayback: now - this.lastPlayback });
     const f = this.frame, route = this.route;
-    const driver = route.ring ?? route.sphere;
+    // (v0.30: a plate is moved by whatever sounds — Codex's own voice too, which otherwise drives no field.)
+    const voiced = this.settings.mode === "plate" && this.settings.enabled && !route.ignoreCodex && this.bus.state("codex", now).sounding ? "codex" as const : null;
+    const driver = route.ring ?? route.sphere ?? voiced;
     const features = driver ? this.bus.get(driver, now) : null;
     // The ring re-forms over the same time a body does; the layout and the sphere's field ease more quickly.
     const step = dt / RING_TRANSITION_SECONDS;
@@ -76,7 +78,9 @@ export class AudioVisualizer implements AudioVisualSource {
     if (features) {
       f.level = features.level; f.bass = features.bass; f.mid = features.mid; f.treble = features.treble; f.beat = features.beat;
       resampleBands(features.bands, f.bands);
+      f.pitch = features.silent ? 0 : features.pitch; f.tonal = features.tonal;
     } else {
+      f.pitch = 0; f.tonal = 0;
       f.level *= fall; f.bass *= fall; f.mid *= fall; f.treble *= fall; f.beat *= fall;
       for (let i = 0; i < f.bands.length; i++) f.bands[i] *= fall;
     }
