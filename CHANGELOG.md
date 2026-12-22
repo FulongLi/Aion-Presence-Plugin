@@ -4,6 +4,35 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.30.0] — Unreleased
+
+Sand on a vibrating plate: Chladni figures. Docs: [CHLADNI.md](docs/CHLADNI.md).
+
+### Added
+- **`set_audio_visualizer { mode: "plate" }`**: Aion's particles are sand on a vibrating plate and gather on the lines
+  where the plate stands still — the figure of the frequency that drives it. Two plates: a square aluminium plate with
+  free edges driven at its centre (Kirchhoff plate theory, its modes by Rayleigh–Ritz) and a drum head (`plate:
+  "drum"`: a membrane's exact Bessel modes). Driven at a `frequency` that is asked for, or by sound — the strongest
+  partial of what is heard, which moves the plate only near its own resonances, as on a real one.
+- The audio analyser reports the strongest partial (`pitch`, `tonal`): a pure tone to within a hertz.
+
+### Fixed
+- The first music Aion was asked to play after it started was not played when its window was already open (the page
+  took it for an old request). Found by the new smoke check that plays a note to the plate.
+
+### Changed
+- Tool metadata: +452 B (Full 59,789 B — 211 B below the 60,000 B target).
+
+### Verified
+- `tests/v030-chladni.test.ts` (8 tests): the free square plate's frequency parameters against Leissa's (13.468,
+  19.596, 24.270, 34.801, 61.093, to 3 parts in 10 000) and their convergence; the Bessel zeros and the drum's overtone
+  ratios; the figures' symmetries; the sand ending on the lines (over 95 % within four seconds) and leaving them for a
+  new frequency; tones from 104 Hz to 5 kHz heard to within a hertz; the tool.
+- `npm run smoke -- --only=plate` (canvas renderer — no GPU where it ran): figures at 523 and 1987 Hz, a C5 played by
+  Aion heard as 523.6 Hz and moving the plate, a drum, back to the sphere.
+- **Not verified**: the WebGPU renderer on a real GPU; real Codex or Claude Code sessions; against a physical plate
+  (the frequencies are an ideal plate's; a real one differs by a few percent, a real drum head by much more).
+
 ## [0.29.0] — Unreleased
 
 A hollow head. Docs: [EYES.md](docs/EYES.md#proof).

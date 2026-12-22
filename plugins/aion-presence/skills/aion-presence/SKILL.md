@@ -152,6 +152,7 @@ animation as the result.
 | "Play the C major scale." | `play_music` `{ "scale": { "tonic": "C4" } }` |
 | "React to your own voice." | `set_audio_visualizer` `{ "source": "codex" }` |
 | "Visualize the music." | `set_audio_visualizer` `{ "source": "system", "app": "Music", "mode": "spectrum" }` |
+| "Sand on a plate at 440 Hz." | `set_audio_visualizer` `{ "mode": "plate", "frequency": 440 }` |
 | "Teach me how to write the character for eternity." | `show_stroke_animation` `{ "symbol": "永" }` |
 | "How do I write a lowercase g?" | `show_stroke_animation` `{ "symbol": "g" }` |
 | "Show a stick figure jumping over a box." | `play_animation` `{ "demo": "jump-over-obstacle" }` |

@@ -133,6 +133,8 @@ document. Release-by-release changes are in [CHANGELOG.md](../CHANGELOG.md).
 - One analyser for every source — the microphone, a shared tab, the Music Library, other apps and (on macOS, with
   permission) Codex's own voice — moves the sphere and draws a circular particle spectrum for music. Nothing is
   recorded or uploaded. [AUDIO-REACTIVE.md](AUDIO-REACTIVE.md), [AUDIO-BRIDGE.md](AUDIO-BRIDGE.md), [MICROPHONE.md](MICROPHONE.md)
+- **Chladni figures** (v0.30): the particles as sand on a vibrating plate — a square metal plate or a drum head — that
+  gather on the plate's still lines for the frequency that sounds, computed from plate theory. [CHLADNI.md](CHLADNI.md)
 
 ```text
 "Visualize the music."       → the music you play becomes a circular particle spectrum

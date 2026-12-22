@@ -6,6 +6,9 @@ decides which source drives which part of the body, and the body answers through
 sphere deforms with the sound, or the particles re-form as a **circular audio spectrum**. Nothing is recorded,
 stored, transcribed or sent, and no model hears anything: Codex stays the intelligence.
 
+> v0.30 adds a third form beside the sphere and the spectrum: **sand on a vibrating plate** — the mode `plate`, the
+> Chladni figure of the frequency that sounds. It has its own page: [CHLADNI.md](CHLADNI.md).
+
 ## Status: verified and experimental
 
 | Capability | Status | Evidence |
