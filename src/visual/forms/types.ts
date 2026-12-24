@@ -15,6 +15,8 @@ export interface FormVariant {
   label: string;
   /** Names that select this form *and* this variant, e.g. "后天八卦". */
   aliases?: readonly string[];
+  /** v0.31: names that select this variant only as the `variant` of its form ("2p", "watched"): never a form's name by themselves. */
+  names?: readonly string[];
 }
 
 /** How a form appears on the body: the target, plus how it moves while formed. */
@@ -22,6 +24,9 @@ export interface FormRendering {
   visual: VisualTarget;
   /** Radians per second the formed visual turns about the view axis (anticlockwise positive). Default 0. */
   spin?: number;
+  /** v0.31: a visual with depth — radians per second it turns about its vertical axis, and its viewing elevation (radians). */
+  orbit?: number;
+  tilt?: number;
 }
 
 export interface VisualFormEntry {
@@ -40,6 +45,10 @@ export interface VisualFormEntry {
    */
   terms?: readonly string[];
   variants?: readonly FormVariant[];
+  /** v0.31: seconds it is held when none are asked for (an experiment takes its time); default: every form's. */
+  hold?: number;
+  /** v0.31: what the user is looking at and how true it is, for the host to explain — added to the tool's result. */
+  note?(variant: string | undefined): string;
   /** Pure and deterministic: the same form and variant always give the same target. */
   render(variant: string | undefined): FormRendering;
 }

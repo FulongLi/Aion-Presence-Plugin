@@ -74,10 +74,10 @@ export const TOOL_DESCRIPTIONS = {
     + "every particle visual and 3D object); accent is the colour of markers and highlights. Names in any language (\"blue\", \"warm gold\", "
     + `"紫色"), presets (${COLOR_PRESETS.join(", ")}) or #RRGGBB. "Restore your original colour" → reset base (Aion Silver). Photographs and `
     + "cards are never tinted. Use only when the user asks for a colour.",
-  show_form: () => "Form a symbol or figure from Aion's own visual language with its particle body, drawn procedurally (no image search): "
-    + "Taoist symbols (yin-yang/taiji, yin and yang lines, the trigrams 乾 兑 离 震 巽 坎 艮 坤, the bagua), constellations as star maps, "
-    + "zodiac, planetary and music symbols. Prefer it to show_image for these (\"What does Orion look like?\", \"Show me the yin-yang\"). "
-    + `Pass a form id or a plain name in English or Chinese ("yin yang", "Orion", "猎户座"). Form ids: ${formCatalog()}.`,
+  show_form: () => "Form a symbol, figure or physics experiment with Aion's particle body (no image search): Taoist symbols "
+    + "(yin-yang, lines, trigrams, bagua), constellations, zodiac, planetary and music symbols; experiments: hydrogen's "
+    + "electron cloud (variant \"2pz\"…), double slit, iron filings, Chladni figures. Prefer it to show_image (\"What does Orion look like?\", "
+    + `"Show me the yin-yang"). Pass an id or a plain name, English or Chinese ("猎户座"). Form ids: ${formCatalog()}.`,
   show_text: `Show text with Aion. One short word or label (up to 16 plain characters, e.g. a city, a name, "48/48") becomes the particle `
     + `body itself: use it sparingly, when a single word is the answer or a useful anchor. Longer text (≤ ${LIMITS.text} characters) appears as `
     + "quiet typography beside the presenting body, for one point the user should see at a glance. Not for logs or code (show_artifact).",

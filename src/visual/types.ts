@@ -1,4 +1,5 @@
 import type { PlateShape } from "../audio/chladni/plate";
+import type { PhenomenonName } from "../physics/experiments";
 import type { ClipState } from "./models/states";
 import type { Scene3D } from "./scene3d/types";
 import type { GeoMap } from "./geo/map";
@@ -194,12 +195,26 @@ export interface PlateTarget {
   forced?: boolean;
   /** Raised to strew the sand afresh. */
   strewn?: number;
+  /** v0.31: the frequency is this target's own (a figure shown by name) — it is driven at it, whatever sounds. */
+  own?: boolean;
 }
 
-export type VisualTarget = Raster2DTarget | HeightFieldTarget | PointLayoutTarget | Mesh3DTarget | MapTarget | StrokesTarget | ModelTarget | PlateTarget;
+/**
+ * v0.31: an experiment the particles perform (physics/experiments.ts) — an electron cloud, electrons arriving at a
+ * screen, iron filings. The grains' places are the experiment's, moved every frame by render/experimentPlayback.ts.
+ * `solid`: it has depth, and is turned and zoomed like a 3D object.
+ */
+export interface PhenomenonTarget {
+  kind: "phenomenon";
+  name: PhenomenonName;
+  setting: string;
+  solid?: boolean;
+}
+
+export type VisualTarget = Raster2DTarget | HeightFieldTarget | PointLayoutTarget | Mesh3DTarget | MapTarget | StrokesTarget | ModelTarget | PlateTarget | PhenomenonTarget;
 
 /** Targets the body shows in depth (orbit, depth light): 3D scenes and models. */
-export const isSolidTarget = (target: VisualTarget | undefined | null) => target?.kind === "mesh3d" || target?.kind === "model";
+export const isSolidTarget = (target: VisualTarget | undefined | null) => target?.kind === "mesh3d" || target?.kind === "model" || (target?.kind === "phenomenon" && target.solid === true);
 
 /** A particle arrangement ready for the runtime: a visual target plus how long to hold it. */
 export interface MorphTarget {

@@ -271,7 +271,8 @@ export class PresenceView {
   private drivePlate(frame: AudioVisualFrame, dt: number) {
     const visual = this.visual.target?.visual;
     if (visual?.kind !== "plate") { this.plateTone = 0; return; }
-    const fixed = this.audio.settings.frequency;
+    // v0.31: a figure shown by name is driven at its own frequency, whatever sounds.
+    const fixed = visual.own ? visual.frequency : this.audio.settings.frequency;
     visual.forced = Boolean(fixed);
     if (fixed) { visual.frequency = this.plateTone = fixed; visual.drive = this.visual.phase === "holding" ? 1 : 0; return; }
     const heard = (frame.pitch ?? 0) > 0 && frame.level > 0.04;
@@ -858,7 +859,10 @@ export class PresenceView {
     switch (request.type) {
       case "form": {
         const form = visualForms.render(request.form, request.variant);
-        return { visual: form.visual, hold, label: visualForms.label(form.entry.id, form.variant), ...(form.transition ? { transition: form.transition } : {}), ...(form.spin ? { motion: { spin: form.spin } } : {}) };
+        // (v0.31: a rendered form is shared; a plate's sand is driven through its target, so each showing has its own.)
+        const visual = form.visual.kind === "plate" ? { ...form.visual } : form.visual;
+        const motion = form.orbit !== undefined ? { orbit: form.orbit, tilt: form.tilt ?? 0 } : form.spin ? { spin: form.spin } : undefined;
+        return { visual, hold, label: visualForms.label(form.entry.id, form.variant), ...(form.transition ? { transition: form.transition } : {}), ...(motion ? { motion } : {}) };
       }
       case "text":
         return { visual: { kind: "raster2d", style: "glyph", raster: rasterizeText(request.text) }, hold, label: request.text };

@@ -167,9 +167,10 @@ export function createToolContext(options: AionServerOptions) {
     return result({ ...summarize(snapshot, modeFor(ctx), message(snapshot)), ...extra });
   };
   const present = (ctx: ServerContext, content: PresentationContent, hold?: number, extra: Partial<PresenceOutput> = {},
-    request: { presentation?: PresentationPreference; detail?: boolean; rate?: number } = {}) =>
+    { note, ...request }: { presentation?: PresentationPreference; detail?: boolean; rate?: number; note?: string } = {}) =>
     run(ctx, backend => backend.apply({ type: "present", content, hold, ...request }),
-      snapshot => `Shown: ${describePresentation(content)}${snapshot.presentation ? ` — ${routeWords(snapshot.presentation)}` : ""}. `
+      // (v0.31: `note` — what is on show and how true it is, for the host to explain.)
+      snapshot => `Shown: ${describePresentation(content)}${snapshot.presentation ? ` — ${routeWords(snapshot.presentation)}` : ""}. ${note ? `${note} ` : ""}`
         + "Answer in your own voice, in the first person; do not narrate this tool call.", extra);
   const media = async (source: string) => {
     const { data, mime } = await loadImageSource(source);
