@@ -186,6 +186,7 @@ try {
   if (section("v06") && !offline) for (const renderer of ["auto", "canvas"] as const) await v06(renderer);
   if (section("models")) for (const renderer of ["auto", "canvas"] as const) await models(renderer);
   if (section("plate")) for (const renderer of ["auto", "canvas"] as const) await plate(renderer);
+  if (section("physics")) for (const renderer of ["auto", "canvas"] as const) await physics(renderer);
 } finally {
   await browser.close();
   await hub.stop();
@@ -2359,6 +2360,86 @@ async function v06(renderer: "auto" | "canvas") {
  * Fox (no return through the sphere), turns, walks with the Fox's own clip, refuses a model it does not have without
  * showing anything else, and returns to the sphere. Frames of the transformation are kept for the demonstration GIF.
  */
+/**
+ * v0.31: experiments the particles perform, each asked for by name through show_form: hydrogen's electron cloud (turned
+ * like a 3D object), the double slit electron by electron — unwatched and watched —, iron filings round magnets, and a
+ * Chladni figure by name.
+ */
+async function physics(renderer: "auto" | "canvas") {
+  console.log(`v0.31: experiments by name (${renderer})`);
+  const aion = await connectAion({ home });
+  const { page, errors } = await open(browser, `&mic=0${renderer === "canvas" ? "&renderer=canvas" : ""}`);
+  const view = <T,>(expression: string) => page.evaluate(`(() => { const v = window.aionPresence; return ${expression}; })()`) as Promise<T>;
+  const shot = (moment: string) => page.screenshot({ path: join(OUT, `physics-${renderer}-${moment}.png`) });
+  await page.addStyleTag({ content: "#debug, .debug, [data-debug] { display: none !important; }" });
+  const show = async (args: Record<string, unknown>) => { const r = await aion.call("show_form", args) as { isError?: boolean; content: { text: string }[] }; return { error: Boolean(r.isError), text: r.content[0].text }; };
+  const report = () => view<Record<string, number | string> | null>("v.runtime.experiment()");
+  const formed = async () => { await pause(400); return (await until(page, s => s.phase === "holding", 9_000)).phase === "holding"; };
+  try {
+    const atom = await show({ form: "氢原子电子云", variant: "2p" });
+    check(!atom.error && /2p z state/.test(atom.text) && /265 pm/.test(atom.text), `show_form 氢原子电子云 2p: ${atom.text.slice(0, 120)}`);
+    check(await formed(), "the sphere becomes the electron cloud");
+    const cloudStart = await report();
+    check(cloudStart?.name === "orbital" && cloudStart.n === 2 && cloudStart.l === 1, `the 2p z orbital's cloud is on show (${JSON.stringify(cloudStart)})`);
+    await pause(2_000);
+    const cloudLater = await report();
+    check(Number(cloudLater?.redrawn) > Number(cloudStart?.redrawn) + 100, `its points are drawn afresh as it stands (${cloudLater?.redrawn} so far)`);
+    const yaw = await view<number>("v.orbit.sample(0).yaw");
+    await pause(1_200);
+    check(await view<number>("v.orbit.sample(0).depth") > 0.9 && await view<number>("v.orbit.sample(0).yaw") !== yaw, "it has depth and turns, like a 3D object");
+    await shot("1-orbital-2pz");
+    await show({ form: "hydrogen atom", variant: "3dz2" });
+    await formed(); await pause(1_500);
+    check((await report())?.l === 2, "another state: 3d z²");
+    await shot("2-orbital-3dz2");
+
+    const slits = await show({ form: "double slit experiment" });
+    check(!slits.error && /gather into bright and dark fringes/.test(slits.text), "show_form double slit experiment");
+    check(await formed(), "the double slit is set up");
+    await pause(6_500);
+    const early = await report();
+    check(early?.name === "slits" && Number(early.landed) > 3 && Number(early.landed) < Number(early.electrons) * 0.05, `the first electrons land one by one (${early?.landed} of ${early?.electrons} after ${Number(early?.time).toFixed(1)} s)`);
+    await shot("3-slits-early");
+    await pause(23_500);
+    const done = await report();
+    check(done?.landed === done?.electrons && Math.abs(Number(done?.visibility) - 1) < 0.1, `all have landed, in fringes (visibility ${Number(done?.visibility).toFixed(2)})`);
+    await shot("4-slits-fringes");
+    const watched = await show({ form: "双缝干涉", variant: "观测" });
+    check(/the fringes are gone/.test(watched.text), "the same, watched by a detector at each slit");
+    await formed(); await pause(29_500);
+    const seen = await report();
+    check(seen?.mode === 2 && seen.landed === seen.electrons && Math.abs(Number(seen.visibility)) < 0.1, `watched, the fringes are gone (visibility ${Number(seen?.visibility).toFixed(2)})`);
+    await shot("5-slits-watched");
+
+    const magnet = await show({ form: "magnetic field lines" });
+    check(!magnet.error && /iron filings sprinkled on the paper/.test(magnet.text), "show_form magnetic field lines");
+    check(await formed(), "iron filings are sprinkled round a bar magnet");
+    const sprinkled = await report();
+    check(sprinkled?.name === "filings" && Number(sprinkled.aligned) < 0.75, `at first they lie any way (alignment ${Number(sprinkled?.aligned).toFixed(2)})`);
+    await pause(5_500);
+    const tapped = await report();
+    check(Number(tapped?.aligned) > 0.99, `tapped, they lie along the field (alignment ${Number(tapped?.aligned).toFixed(3)} after ${tapped?.taps} taps)`);
+    await shot("6-filings-bar");
+    await show({ form: "马蹄形磁铁" });
+    await formed(); await pause(5_500);
+    check((await report())?.layout === 3 && Number((await report())?.aligned) > 0.99, "a horseshoe magnet");
+    await shot("7-filings-horseshoe");
+
+    const figure = await show({ form: "chladni", variant: "268" });
+    check(!figure.error && /resonance near 268 Hz/.test(figure.text), "show_form chladni 268");
+    await formed(); await pause(5_000);
+    const plateNow = await view<{ shape: string; frequency: number; settled: number } | null>("v.runtime.plate()");
+    check(plateNow !== null && Math.abs(plateNow.frequency - 268) < 2 && plateNow.settled > 0.9 && (await report()) === null, `a Chladni figure by name: the plate's 268 Hz figure (${((plateNow?.settled ?? 0) * 100).toFixed(0)} % settled)`);
+    await shot("8-chladni-268");
+    await aion.call("clear_presentation", {});
+    check((await until(page, s => s.phase === "sphere", 8_000)).phase === "sphere" && (await report()) === null, "cleared: back to the sphere");
+    check(!errors.length, `no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
+  } finally {
+    await aion.close();
+    await page.close();
+  }
+}
+
 /**
  * v0.30: sand on a vibrating plate (Chladni figures), through the real tool: a frequency asked for, another, the plate
  * driven by a note Aion plays itself (heard by the page's own analyser), a drum head, and back to the sphere.

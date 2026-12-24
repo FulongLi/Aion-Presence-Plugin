@@ -229,6 +229,40 @@ const DEMOS: Demo[] = [
     },
   },
   {
+    name: "physics", title: "v0.31: experiments the particles perform — hydrogen's electron cloud, the double slit electron by electron, iron filings round magnets", seconds: 170,
+    async run(ctx) {
+      const area = { x: 250, y: 100, width: 460, height: 460 };
+      const form = (id: string, variant?: string) => ctx.apply({ type: "present", content: { kind: "form", form: id, ...(variant ? { variant } : {}), label: id }, hold: 120 } as never);
+      const report = async (what: string) => ctx.log(`${what}: ${JSON.stringify(await ctx.view("v.runtime.experiment()"))}`);
+      for (const orbital of ["3dz2", "1s", "2pz", "3pz", "3dxy", "4fz3", "4dz2", "2s"]) {
+        form("physics.orbital", orbital);
+        if (orbital === "3dz2") await ctx.film("1-orbital-3dz2", 6, area); else await ctx.wait(4.2);
+        await ctx.shot(`orbital-${orbital}`);
+      }
+      await report("orbital");
+      form("physics.double-slit");
+      await ctx.wait(3.2 + 5); await ctx.shot("slits-early");
+      await ctx.wait(7); await ctx.shot("slits-middle");
+      await ctx.film("2-slits-building", 5, area);
+      await ctx.wait(11); await ctx.shot("slits-two");
+      await report("two slits");
+      form("physics.double-slit", "watched");
+      await ctx.wait(3.2 + 12); await ctx.film("3-slits-watched", 3, area);
+      await ctx.wait(14); await ctx.shot("slits-watched");
+      await report("watched");
+      form("physics.double-slit", "one-slit");
+      await ctx.wait(3.2 + 28); await ctx.shot("slits-one");
+      for (const layout of ["bar", "attract", "repel", "horseshoe"]) {
+        form("physics.iron-filings", layout);
+        if (layout === "bar") { await ctx.wait(2.6); await ctx.shot("filings-sprinkled"); await ctx.film("4-filings-tapped", 4.5, area); } else await ctx.wait(7.5);
+        await ctx.shot(`filings-${layout}`);
+      }
+      await report("filings");
+      form("physics.chladni", "716-hz");
+      await ctx.wait(7); await ctx.shot("chladni-716");
+    },
+  },
+  {
     name: "plate", title: "v0.30: sand on a vibrating plate — Chladni figures of a square plate and a drum head at several frequencies", seconds: 70,
     async run(ctx) {
       const area = { x: 262, y: 122, width: 436, height: 436 };
