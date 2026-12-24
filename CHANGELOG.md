@@ -4,6 +4,40 @@ All notable changes to Aion Presence. Dates are when the change reached the repo
 (the merge date of its pull request, with its number). Only **v0.4.5** is a tagged GitHub release; the other versions were
 merged as development versions without a release tag. Details live in [docs/](docs/); this file stays brief.
 
+## [0.31.0] — Unreleased
+
+Experiments the particles perform. Docs: [PHENOMENA.md](docs/PHENOMENA.md).
+
+### Added
+- **A physics pack in the form library**, asked for by name with `show_form` (English or Chinese), a `variant`
+  choosing the state or arrangement:
+  - `physics.orbital` — the hydrogen atom's electron cloud: every particle a place the electron might be found, drawn
+    from |ψ|² of the exact state (all 30 up to n = 4: "1s", "2p", "3dxy", "4fz3" …); bright and dim are the wave's two
+    signs; points are drawn afresh as measurements would find them; it turns and can be dragged like a 3D object.
+  - `physics.double-slit` — single electrons at 50 kV landing one at a time and building interference fringes;
+    `watched` (a detector at each slit: paths appear, the fringes vanish) and `one-slit`.
+  - `physics.iron-filings` — filings sprinkled round a magnet and tapped into its field: `bar`, `attract`, `repel`,
+    `horseshoe`.
+  - `physics.chladni` — a Chladni figure by name (ten figures of v0.30's plates), driven silently.
+- Forms can be experiments stepped in time by both renderers, carry their own default duration (60–90 s here) and a
+  **note** returned with the tool's result: what is shown, its numbers, its variants, and that it is computed from an
+  ideal case — so the host explains from facts.
+
+### Changed
+- `show_form`'s description names the experiments, shortened elsewhere to stay whole in Codex (948 B). Tool metadata
+  +14 B (Full 59,803 B). The skill's main file names them too (43,994 B of its 44,000 B bound).
+
+### Verified
+- `tests/v031-phenomena.test.ts` (8 tests): hydrogen's radial functions and harmonics (normalised, orthogonal, the
+  right nodes), ⟨r⟩ and ⟨r²⟩ of the drawn clouds against the closed forms; electron wavelengths against tabulated
+  values (5.355 pm at 50 kV); the fringes' spacing, χ² of 60 000 landings, visibility 1 unwatched and 0 watched, as many
+  electrons either way; a bar magnet's far field against a dipole's, div B = curl B = 0, no field midway between like
+  poles; filings from alignment 2/π to over 0.99; the forms by name and the tool.
+- `npm run smoke -- --only=physics` (canvas renderer — no GPU where it ran): each experiment asked for through the
+  real tool and read back from the renderer (fringe visibility 1.02, watched 0.01; filings aligned to 0.998).
+- **Not verified**: the WebGPU renderer on a real GPU; real Codex or Claude Code sessions; any physical apparatus —
+  these are ideal cases, and each says so.
+
 ## [0.30.0] — Unreleased
 
 Sand on a vibrating plate: Chladni figures. Docs: [CHLADNI.md](docs/CHLADNI.md).

@@ -135,6 +135,10 @@ document. Release-by-release changes are in [CHANGELOG.md](../CHANGELOG.md).
   recorded or uploaded. [AUDIO-REACTIVE.md](AUDIO-REACTIVE.md), [AUDIO-BRIDGE.md](AUDIO-BRIDGE.md), [MICROPHONE.md](MICROPHONE.md)
 - **Chladni figures** (v0.30): the particles as sand on a vibrating plate — a square metal plate or a drum head — that
   gather on the plate's still lines for the frequency that sounds, computed from plate theory. [CHLADNI.md](CHLADNI.md)
+- **Experiments the particles perform** (v0.31), asked for by name: hydrogen's electron cloud (every particle a place
+  the electron might be found, all 30 states to n = 4), the double slit one electron at a time (fringes build up; watched,
+  they vanish), iron filings tapped into the field of magnets, Chladni figures. Each is computed from its physics and
+  says what it shows. [PHENOMENA.md](PHENOMENA.md)
 
 ```text
 "Visualize the music."       → the music you play becomes a circular particle spectrum

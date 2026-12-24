@@ -20,7 +20,9 @@ export function registerBasicTools(t: ToolContext) {
     // An unknown variant falls back to the default, like an image intent (SCF): only a well-formed but unknown name fails.
     const variant = (args.variant === undefined ? undefined : visualForms.variant(match.entry, args.variant)) ?? match.variant;
     const shown = visualForms.label(match.entry.id, variant);
-    return present(ctx, { kind: "form", form: match.entry.id, ...(variant ? { variant } : {}), label: shown }, args.hold_seconds, { shown });
+    // v0.31: an experiment is held as long as it takes, and says what it shows.
+    return present(ctx, { kind: "form", form: match.entry.id, ...(variant ? { variant } : {}), label: shown }, args.hold_seconds ?? match.entry.hold, { shown },
+      { note: match.entry.note?.(variant) });
   };
 
   server.registerTool("show_form", {

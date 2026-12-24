@@ -15,7 +15,7 @@
 | `mark_map` | Add, recolour, relabel, highlight or remove markers on the map or terrain on show, without forming it again. |
 | `plan_route` | v0.6: a real walking, cycling or hiking route between places (and waypoints), planned by a routing service, drawn on the particle terrain beside the Route Explorer card; follow-ups (`reverse`, `mode`, `via`, `clear`) change the route on show. [ROUTE-EXPLORER.md](ROUTE-EXPLORER.md) |
 | `set_colors` | Aion's base particle colour and accent colour (names in any language, presets, `#RRGGBB`), or `reset`; remembered. |
-| `show_form` | Aion's own forms: Tao, trigrams, bagua, constellations, zodiac and planetary signs. |
+| `show_form` | Aion's own forms: Tao, trigrams, bagua, constellations, zodiac, planetary and music signs — and (v0.31) experiments the particles perform: hydrogen's electron cloud, the double slit, iron filings, Chladni figures ([PHENOMENA.md](PHENOMENA.md)). |
 | `show_scene` | A genuine 3D object: a `preset` (pyramid, saturn, dna) or a validated `scene` of primitives (box, sphere, pyramid, cylinder, cone, torus, ring, line, tube, curve, helix). |
 | `set_scene_view` | Turn, tilt or zoom the 3D object or model on show, stop its turn, or reset the view. |
 | `show_model` | v0.9: Aion becomes a model from its library, in particles: `model` (name or id; "another one"), `colors` original/silver (in place), `animation` (its own clip, or stop); `action` find, import (a file the user downloaded), remove. v0.9.1: `control_animation` pauses or changes the speed of the clip. [MODEL-LIBRARY.md](MODEL-LIBRARY.md) |
@@ -369,4 +369,9 @@ the list its enum already gives. Net +7 B. Full: **59,337 B**; focus 20,201 B; l
 v0.30: `set_audio_visualizer` gains the mode `plate` and the arguments `plate` and `frequency` (+452 B, in the Focus
 profile too). Full: **59,789 B**; focus 20,653 B; learning 57,609 B; engineering 43,423 B — 211 B below the 60,000 B
 target: the next addition has to shorten something first.
+
+v0.31: four physics experiments are forms of `show_form` — no tool, no argument: its description names them and its
+catalogue gains four ids, within the 1,000 B Codex keeps of a description (948 B; 968 B with Codex's own suffix).
++14 B. Full: **59,803 B**; focus 20,667 B; learning 57,623 B; engineering 43,437 B. What an experiment shows, its
+numbers and its variants travel in the tool's *result* (a form's note), which costs nothing until it is used.
 

@@ -18,6 +18,7 @@ import { ringParams } from "./ring";
 import { NO_WRITING, type WritingUniforms } from "./writing";
 import { ModelPlayback } from "./modelPlayback";
 import { SandPlayback } from "./sandPlayback";
+import { ExperimentPlayback } from "./experimentPlayback";
 
 /**
  * What the runtime reads each frame. It knows nothing about the host, MCP, hooks or tools. v0.9: `crossing` — the latest
@@ -82,6 +83,8 @@ export interface RuntimeHandle {
   quality(): QualityReport;
   /** v0.30: the plate on show, for diagnostics — what it is driven at, how hard, and how the sand lies; null: none. */
   plate(): { shape: string; frequency: number; level: number; moving: number; settled: number } | null;
+  /** v0.31: the experiment on show (physics/experiments.ts), for diagnostics — its name and how far it has got; null: none. */
+  experiment(): Record<string, number | string> | null;
   setTier(tier: number): void;
   /** Where a point on the screen (client pixels) lies on the body's plane (z = 0), in world units; null if nowhere. */
   toWorld(clientX: number, clientY: number): [number, number] | null;
@@ -141,6 +144,7 @@ export async function createParticleRuntime(
   const palette = new PaletteEase();
   const playback = new ModelPlayback();
   const sand = new SandPlayback();
+  const experiment = new ExperimentPlayback();
   const fx = createPostFX(renderer, scene, camera, config);
   const pointer = options.interactive === false ? null : new PointerPusher(container, camera);
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -208,7 +212,7 @@ export async function createParticleRuntime(
       if (inputs.morph.target) {
         try { system.setTarget(inputs.morph.target, inputs.morph.crossing === true); } catch { /* invalid targets are rejected upstream */ }
       }
-      playback.reset(inputs.morph.target); sand.reset(inputs.morph.target);
+      playback.reset(inputs.morph.target); sand.reset(inputs.morph.target); experiment.reset(inputs.morph.target);
       if (inputs.morph.target?.visual.kind !== "model" && !inputs.morph.crossing) u.formedOwn.value = 0;
     }
     u.morph.value = morph;
@@ -219,7 +223,9 @@ export async function createParticleRuntime(
     u.formedOwn.value += (own - u.formedOwn.value) * Math.min(1, dt * 4);
     // v0.9: a model's own animation clip, played as a loop (positions only).
     // (v0.30: or the sand on a plate, moved by the sound.)
-    const places = playback.sample(inputs.morph.target, dt * (calm() ? 0.5 : 1)) ?? (morph > 0 ? sand.sample(inputs.morph.target, dt, capacity) : sand.rest());
+    const places = playback.sample(inputs.morph.target, dt * (calm() ? 0.5 : 1)) ?? (morph > 0 ? sand.sample(inputs.morph.target, dt, capacity) : sand.rest())
+      // (v0.31: or an experiment the particles perform.)
+      ?? (morph > 0 ? experiment.sample(inputs.morph.target, dt, capacity, morph >= 0.985) : experiment.rest());
     if (places) system.setPlaces(places.positions, places.count);
     if (inputs.framing) frameView(inputs.framing.sample(dt));
     const body = inputs.body.sample(dt, now, calm());
@@ -294,6 +300,7 @@ export async function createParticleRuntime(
   const handle: RuntimeHandle = {
     backend: "webgpu", config, tuning: false,
     quality: () => ({ tier: quality.tier, ceiling: quality.ceiling, count: quality.settings().count, effects: quality.effects, frameMs, frames }),
+    experiment: () => experiment.report(),
     plate: () => sand.shape ? { shape: sand.shape, frequency: sand.frequency, level: sand.level, moving: sand.moving, settled: sand.settled } : null,
     setTier(tier) { quality.force(Math.min(range.max, tier)); applyQuality(); },
     toWorld(clientX, clientY) {

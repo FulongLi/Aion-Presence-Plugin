@@ -16,6 +16,10 @@ set_audio_visualizer { "mode": "auto" }                      "Back to normal."
 
 ![The sand strewn, a tone at 523 Hz, then 880 Hz](media/v0.30/plate.gif)
 
+> v0.31: a figure can also be asked for by name — `show_form { "form": "chladni", "variant": "716-hz" }` — as one
+> of the experiments of [PHENOMENA.md](PHENOMENA.md): the plate is then driven silently at that resonance, and how
+> Aion listens is left as it was.
+
 ## What is computed
 
 There is no table of pictures. For the frequency that sounds, Aion solves how the plate moves, and lets the sand go

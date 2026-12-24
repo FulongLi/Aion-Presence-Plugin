@@ -4,6 +4,7 @@ import { sceneParticles } from "./scene3d/sample";
 import { validScene } from "./scene3d/validate";
 import type { HeightFieldTarget, MapTarget, ModelTarget, PlateTarget, PointLayoutTarget, Raster, Raster2DTarget, StrokesTarget, VisualTarget } from "./types";
 import { Sand } from "../audio/chladni/sand";
+import { createExperiment } from "../physics/experiments";
 import { frameBounds, mapWorldPoint } from "./geo/map";
 import { rasterizePolygon } from "./heightfield";
 
@@ -38,6 +39,8 @@ export function createTargetPoints(target: VisualTarget, count: number): TargetP
     case "strokes": return strokePoints(target, count);
     case "model": return modelPoints(target, count);
     case "plate": return platePoints(target, count);
+    // v0.31: an experiment as it begins; the playback then runs it.
+    case "phenomenon": { const experiment = createExperiment(target.name, target.setting, count); return { positions: experiment.positions, tones: experiment.tones }; }
     default: throw new Error("invalid-target");
   }
 }

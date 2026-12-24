@@ -1,4 +1,5 @@
 import { celestialPack } from "./celestial";
+import { physicsPack } from "./physics";
 import { VisualFormRegistry } from "./registry";
 import { symbolPack } from "./symbols";
 import { taoPack } from "./tao";
@@ -14,7 +15,7 @@ export type * from "./types";
  * renderers. Nothing else changes: show_form, validation, the surface and the body all read the
  * registry.
  */
-export const VISUAL_FORM_PACKS: readonly VisualFormPack[] = [taoPack, celestialPack, symbolPack, musicPack];
+export const VISUAL_FORM_PACKS: readonly VisualFormPack[] = [taoPack, celestialPack, symbolPack, musicPack, physicsPack];
 
 /** The registry Aion uses. Pure and side-effect free: forms are only drawn when first shown. */
 export const visualForms = new VisualFormRegistry(VISUAL_FORM_PACKS);

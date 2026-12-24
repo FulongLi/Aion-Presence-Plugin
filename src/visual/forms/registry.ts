@@ -146,7 +146,7 @@ export class VisualFormRegistry {
     if (typeof value !== "string" || !entry.variants?.length) return undefined;
     const key = normalizeFormName(value);
     return entry.variants.find(variant => normalizeFormName(variant.id) === key
-      || (variant.aliases ?? []).some(alias => normalizeFormName(alias) === key))?.id;
+      || [...(variant.aliases ?? []), ...(variant.names ?? [])].some(alias => normalizeFormName(alias) === key))?.id;
   }
 
   /** A form's label, with its variant's when one is chosen, e.g. "Bagua (八卦) · Later Heaven (后天八卦, King Wen)". */
