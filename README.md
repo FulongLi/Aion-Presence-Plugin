@@ -7,7 +7,7 @@ or as interactive 3D scenes generated from what you describe.
 
 Aion is not another AI model. It makes **no model API calls and needs no API key**; everything Aion says, Codex says.
 
-*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.30.0** ·
+*Aion Presence — Intelligent Presence, created by Spirit Connect.* Current version: **0.31.0** ·
 [Changelog](CHANGELOG.md)
 
 ```text
@@ -118,7 +118,7 @@ and for the full body a browser with WebGPU (others get a canvas fallback). Fall
 | [Licensing](docs/LICENSING.md) | The license model, third-party components, open legal questions |
 
 Topic guides: [Eyes](docs/EYES.md) · [Figure](docs/FIGURE.md) · [Maps](docs/MAPS.md) · [Music](docs/MUSIC.md) ·
-[Chinese writing](docs/CHINESE-WRITING.md) · [Stroke animation](docs/STROKE-ANIMATION.md) · [Audio-reactive](docs/AUDIO-REACTIVE.md) · [Chladni figures](docs/CHLADNI.md) ·
+[Chinese writing](docs/CHINESE-WRITING.md) · [Stroke animation](docs/STROKE-ANIMATION.md) · [Audio-reactive](docs/AUDIO-REACTIVE.md) · [Chladni figures](docs/CHLADNI.md) · [Experiments](docs/PHENOMENA.md) ·
 [Parity with SCF Presence](docs/PARITY.md).
 
 ## License
