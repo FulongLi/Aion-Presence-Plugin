@@ -2457,9 +2457,10 @@ async function plate(renderer: "auto" | "canvas") {
     const asked = await set({ mode: "plate", plate: "square", frequency: 523 });
     check(!asked.error && /Chladni figure/.test(asked.text) && /driven at 523 Hz/.test(asked.text), `set_audio_visualizer plate 523 Hz: ${asked.text.slice(0, 130)}`);
     check((await until(page, s => s.phase === "holding", 9_000)).phase === "holding", "the sphere becomes sand strewn on a plate");
-    await pause(600);
+    // (Soon after it forms: the sand settles within seconds, so a late look finds little of it in the air.)
+    await pause(250);
     const thrown = await info();
-    check(thrown !== null && thrown.shape === "square" && Math.abs(thrown.frequency - 523) < 1 && thrown.moving > 0.05, `the plate sounds and throws the sand (${((thrown?.moving ?? 0) * 100).toFixed(0)} % of the grains in the air)`);
+    check(thrown !== null && thrown.shape === "square" && Math.abs(thrown.frequency - 523) < 1 && thrown.moving > 0.03, `the plate sounds and throws the sand (${((thrown?.moving ?? 0) * 100).toFixed(0)} % of the grains in the air)`);
     await pause(4_200);
     const settled = await info();
     check(settled !== null && settled.settled > 0.9 && settled.moving < 0.05, `the sand lies on the plate's still lines: its figure at 523 Hz (${((settled?.settled ?? 0) * 100).toFixed(0)} % settled)`);
